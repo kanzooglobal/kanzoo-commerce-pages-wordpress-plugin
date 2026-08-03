@@ -4,6 +4,56 @@ All notable changes to Kanzoo Commerce Pages are documented here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] — 2026-08-03
+
+### Fixed
+
+- **The "use a different billing address" option was missing at checkout.** The billing
+  section was gated on `WC()->cart->needs_shipping_address()`, which is
+  `needs_shipping() && ! wc_ship_to_billing_address_only()`. The selector therefore vanished
+  whenever WooCommerce stopped collecting a delivery address — with **no shipping method
+  reachable in any zone** (the most likely trigger in a live store), with **shipping disabled
+  store-wide**, or with **"force shipping to the customer billing address"**. Billing
+  behaviour is now driven by an explicit, configurable model instead of an implicit gate, and
+  when WooCommerce genuinely collects only one address the reason is reported on the System
+  Status screen instead of the section silently disappearing.
+- **The billing fieldset ignored the `hidden` attribute.** `.kcp-billing-fields` also carries
+  `.kcp-fields`, whose `display: grid` outranks the user-agent `[hidden] { display: none }`
+  rule, so the fields stayed visible and the radio toggle had no visible effect. A
+  `.kcp-page [hidden] { display: none !important }` rule now closes this for every element.
+- **The desktop order summary shipped collapsed and unreachable.** With the default
+  `mobile_summary: collapsed`, `form-checkout.php` wrote the `hidden` attribute on every
+  viewport while the reveal button is `display:none` above the mobile breakpoint — so line
+  items, the discount field and the totals were invisible on desktop. The collapse is now a
+  CSS class scoped to the mobile media query and is never applied server-side.
+- The billing choice is now read from the serialised `post_data` that WooCommerce sends during
+  `update_order_review`, so the selection survives AJAX refreshes and validation errors.
+
+### Added
+
+- **Checkout → Billing address behaviour** setting with five modes: selector with "same as
+  delivery" preselected (default), selector with "different billing" preselected, always show
+  the full billing form, always use the delivery address, and use WooCommerce default
+  behaviour.
+- Configurable billing labels: section title, "same as delivery" label, "different billing
+  address" label, and an optional helper sentence.
+- System Status now reports the shipping destination setting, the enabled shipping method
+  count, and whether the billing selector is showing — with the exact reason when it is not.
+- `kcp_checkout_billing_mode` and `kcp_checkout_show_billing_selector` filters.
+- **`tests/checkout-billing-test.php`** — 56 checks that render the real checkout chain
+  (`WC_Shortcode_Checkout::output()` → `wc_get_template()` → Kanzoo templates) across seven
+  cart shapes and all five billing modes, asserting selector visibility, delivery/billing
+  field collection, absence of duplicate field ids, and that the summary is never hidden
+  server-side. It reproduces every defect fixed above.
+- `docs/CURRENT-PLUGIN-AUDIT.md` — full audit of the 1.0.1 source.
+
+### Accessibility
+
+- The billing radios now carry `aria-controls` and `aria-expanded` pointing at the fieldset
+  they reveal, and focus moves to the first billing field when a separate address is chosen.
+- The order summary toggle's `aria-expanded` can no longer disagree with the visual state on
+  desktop.
+
 ## [1.0.1] — 2026-08-03
 
 ### Fixed

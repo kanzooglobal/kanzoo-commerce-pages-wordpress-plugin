@@ -29,7 +29,26 @@
 			this.bindCoupon();
 			this.bindSubmitState();
 			this.bindWooEvents();
-			this.mirrorBilling();
+			this.syncBillingChoice( false );
+		},
+
+		/**
+		 * Applies whatever billing option is currently selected in the markup.
+		 *
+		 * Called on load and after every WooCommerce order review refresh so the choice
+		 * survives AJAX updates and validation errors.
+		 *
+		 * @param {boolean} moveFocus Whether to move focus into a revealed fieldset.
+		 */
+		syncBillingChoice: function ( moveFocus ) {
+			var chosen = document.querySelector( '[data-kcp-billing-same]:checked' );
+
+			if ( ! chosen ) {
+				this.mirrorBilling();
+				return;
+			}
+
+			this.applyBillingChoice( '0' === chosen.value, !! moveFocus );
 		},
 
 		/**
@@ -55,18 +74,26 @@
 		 * --------------------------------------------------------------- */
 
 		bindSummary: function () {
+			var summary = document.querySelector( '[data-kcp-summary]' );
 			var toggle = document.querySelector( '[data-kcp-summary-toggle]' );
 			var body = document.getElementById( 'kcp-summary-body' );
 
-			if ( ! toggle || ! body ) {
+			if ( ! summary || ! toggle || ! body ) {
 				return;
 			}
 
 			var label = toggle.querySelector( '.kcp-summary__toggle-text' );
 
+			// The collapse is a CSS class scoped to the mobile breakpoint. The hidden
+			// attribute is never used here: on desktop the toggle is display:none, so a
+			// hidden summary would be unreachable.
+			var isCollapsible = function () {
+				return window.getComputedStyle( toggle ).display !== 'none';
+			};
+
 			var sync = function ( expanded ) {
+				summary.classList.toggle( 'is-open', expanded );
 				toggle.setAttribute( 'aria-expanded', expanded ? 'true' : 'false' );
-				body.hidden = ! expanded;
 
 				if ( label ) {
 					label.textContent = expanded
@@ -75,11 +102,28 @@
 				}
 			};
 
-			sync( 'true' === toggle.getAttribute( 'aria-expanded' ) );
+			var applyViewport = function () {
+				if ( ! isCollapsible() ) {
+					// Desktop: always expanded, and report it as such to assistive tech.
+					summary.classList.add( 'is-open' );
+					toggle.setAttribute( 'aria-expanded', 'true' );
+					return;
+				}
+
+				sync( summary.classList.contains( 'is-open' ) );
+			};
+
+			if ( 'collapsed' !== summary.getAttribute( 'data-kcp-summary-mode' ) ) {
+				summary.classList.add( 'is-open' );
+			}
+
+			applyViewport();
 
 			toggle.addEventListener( 'click', function () {
-				sync( 'true' !== toggle.getAttribute( 'aria-expanded' ) );
+				sync( ! summary.classList.contains( 'is-open' ) );
 			} );
+
+			window.addEventListener( 'resize', applyViewport );
 		},
 
 		/**
@@ -135,16 +179,7 @@
 					return;
 				}
 
-				var fields = document.querySelector( '[data-kcp-billing-fields]' );
-
-				if ( fields ) {
-					fields.hidden = '1' === input.value;
-				}
-
-				if ( '1' === input.value ) {
-					self.mirrorBilling();
-				}
-
+				self.applyBillingChoice( '0' === input.value, true );
 				self.triggerUpdate();
 			} );
 
@@ -156,6 +191,39 @@
 					self.mirrorBilling();
 				}
 			} );
+		},
+
+		/**
+		 * Shows or hides the billing fieldset and keeps the ARIA state in step.
+		 *
+		 * @param {boolean} separate  Whether a separate billing address was chosen.
+		 * @param {boolean} moveFocus Whether to move focus into the revealed fieldset.
+		 */
+		applyBillingChoice: function ( separate, moveFocus ) {
+			var fields = document.querySelector( '[data-kcp-billing-fields]' );
+			var inputs = document.querySelectorAll( '[data-kcp-billing-same]' );
+
+			Array.prototype.forEach.call( inputs, function ( input ) {
+				input.setAttribute( 'aria-expanded', separate ? 'true' : 'false' );
+			} );
+
+			if ( ! fields ) {
+				return;
+			}
+
+			fields.hidden = ! separate;
+
+			if ( separate && moveFocus ) {
+				var first = fields.querySelector( 'input:not([type="hidden"]), select, textarea' );
+
+				if ( first ) {
+					first.focus( { preventScroll: true } );
+				}
+			}
+
+			if ( ! separate ) {
+				this.mirrorBilling();
+			}
 		},
 
 		/**
@@ -424,12 +492,15 @@
 			$( document.body ).on( 'updated_checkout', function () {
 				self.form = document.querySelector( 'form.checkout' );
 				self.refreshSummaryTotal();
-				self.mirrorBilling();
+				// Re-apply without moving focus: an order review refresh must never steal
+				// the caret from the field the customer is typing in.
+				self.syncBillingChoice( false );
 				self.announce( i18n.totalsUpdated || '' );
 			} );
 
 			$( document.body ).on( 'checkout_error', function () {
 				self.resetSubmitState();
+				self.syncBillingChoice( false );
 				self.focusFirstError();
 			} );
 

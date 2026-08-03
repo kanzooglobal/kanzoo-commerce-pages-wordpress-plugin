@@ -147,7 +147,53 @@ final class System_Status {
 				__( 'Registration on checkout', 'kanzoo-commerce-pages' ) => 'yes' === get_option( 'woocommerce_enable_signup_and_login_from_checkout' )
 					? __( 'Enabled', 'kanzoo-commerce-pages' )
 					: __( 'Disabled', 'kanzoo-commerce-pages' ),
+				__( 'Shipping destination', 'kanzoo-commerce-pages' ) => (string) get_option( 'woocommerce_ship_to_destination', 'billing' ),
+				__( 'Enabled shipping methods', 'kanzoo-commerce-pages' ) => function_exists( 'wc_get_shipping_method_count' )
+					? (string) wc_get_shipping_method_count( true )
+					: '',
+				__( 'Billing address selector', 'kanzoo-commerce-pages' ) => self::billing_selector_status(),
 			),
+		);
+	}
+
+	/**
+	 * Explains the current state of the checkout billing address selector.
+	 *
+	 * This is the single most common support question, so the answer is surfaced directly
+	 * rather than leaving the shop owner to infer it from the shipping settings.
+	 *
+	 * @return string
+	 */
+	private static function billing_selector_status(): string {
+		$checkout = kcp_controller( 'checkout' );
+
+		if ( ! $checkout instanceof \Kanzoo\CommercePages\Checkout\Checkout ) {
+			return __( 'Unavailable', 'kanzoo-commerce-pages' );
+		}
+
+		$mode = $checkout->billing_mode();
+
+		if ( ! function_exists( 'WC' ) || ! \WC()->cart ) {
+			return sprintf(
+				/* translators: %s: billing mode key. */
+				__( 'Mode: %s. Cart unavailable in this context, so the live state cannot be shown.', 'kanzoo-commerce-pages' ),
+				$mode
+			);
+		}
+
+		if ( $checkout->billing_selector_visible() ) {
+			return sprintf(
+				/* translators: %s: billing mode key. */
+				__( 'Shown (mode: %s)', 'kanzoo-commerce-pages' ),
+				$mode
+			);
+		}
+
+		return sprintf(
+			/* translators: 1: billing mode key, 2: reason the selector is hidden. */
+			__( 'Not shown (mode: %1$s) — %2$s', 'kanzoo-commerce-pages' ),
+			$mode,
+			$checkout->billing_selector_reason()
 		);
 	}
 

@@ -141,12 +141,25 @@ if ( ! $checkout->is_registration_enabled() && $checkout->is_registration_requir
 
 			<?php
 			$kcp_mobile_mode = (string) ( $kcp_settings['mobile_summary'] ?? 'collapsed' );
-			$kcp_expanded    = 'collapsed' !== $kcp_mobile_mode;
+
+			// The collapsed state is expressed as a class and only takes effect below the
+			// mobile breakpoint. The content is never marked hidden server-side, because on
+			// desktop the reveal button is display:none and the summary would be
+			// unreachable.
+			$kcp_classes = array( 'kcp-summary' );
+
+			if ( ! empty( $kcp_settings['sticky_summary'] ) ) {
+				$kcp_classes[] = 'kcp-summary--sticky';
+			}
+
+			if ( 'collapsed' === $kcp_mobile_mode ) {
+				$kcp_classes[] = 'kcp-summary--collapsed';
+			}
 			?>
-			<div class="kcp-summary<?php echo ! empty( $kcp_settings['sticky_summary'] ) ? ' kcp-summary--sticky' : ''; ?> kcp-summary--<?php echo esc_attr( $kcp_mobile_mode ); ?>" data-kcp-summary>
+			<div class="<?php echo esc_attr( implode( ' ', $kcp_classes ) ); ?>" data-kcp-summary data-kcp-summary-mode="<?php echo esc_attr( $kcp_mobile_mode ); ?>">
 				<button type="button"
 					class="kcp-summary__toggle"
-					aria-expanded="<?php echo $kcp_expanded ? 'true' : 'false'; ?>"
+					aria-expanded="<?php echo 'collapsed' === $kcp_mobile_mode ? 'false' : 'true'; ?>"
 					aria-controls="kcp-summary-body"
 					data-kcp-summary-toggle>
 					<span class="kcp-summary__toggle-label">
@@ -159,7 +172,7 @@ if ( ! $checkout->is_registration_enabled() && $checkout->is_registration_requir
 
 				<h2 id="order_review_heading" class="kcp-summary__title"><?php echo esc_html( Settings::text( 'checkout', 'summary_title' ) ); ?></h2>
 
-				<div class="kcp-summary__content" id="kcp-summary-body"<?php echo $kcp_expanded ? '' : ' hidden'; ?>>
+				<div class="kcp-summary__content" id="kcp-summary-body">
 
 				<?php do_action( 'woocommerce_checkout_before_order_review' ); ?>
 

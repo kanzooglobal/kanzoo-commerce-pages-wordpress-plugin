@@ -111,6 +111,17 @@
 	border-radius: 4px;
 }
 
+/**
+ * The hidden attribute must always win.
+ *
+ * A class such as .kcp-fields sets `display: grid`, which has higher specificity than the
+ * user-agent `[hidden] { display: none }` rule and silently defeats it. Without this the
+ * billing fieldset stays visible even when the markup marks it hidden.
+ */
+.kcp-page [hidden] {
+	display: none !important;
+}
+
 /* -------------------------------------------------------------------------
  * 2. Layout grids
  * ---------------------------------------------------------------------- */
@@ -1953,7 +1964,14 @@
 		white-space: nowrap;
 	}
 
-	.kcp-summary__content[hidden] { display: none; }
+	/**
+	 * The summary only collapses below the breakpoint. The collapsed state is a class, not
+	 * the hidden attribute, so the desktop summary can never be left collapsed with its
+	 * reveal button hidden.
+	 */
+	.kcp-summary--collapsed:not(.is-open) .kcp-summary__content {
+		display: none;
+	}
 
 	.kcp-account__grid--sidebar,
 	.kcp-account__grid--sidebar.kcp-account__grid--right {

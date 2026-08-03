@@ -373,19 +373,173 @@ final class Checkout {
 	}
 
 	/**
-	 * Whether the customer asked for a separate billing address.
+	 * Returns the configured billing address behaviour.
+	 *
+	 * @return string same_default|different_default|always_full|hidden_same|wc_default
+	 */
+	public function billing_mode(): string {
+		$mode  = (string) Settings::get( 'checkout', 'billing_mode', 'same_default' );
+		$valid = array( 'same_default', 'different_default', 'always_full', 'hidden_same', 'wc_default' );
+
+		if ( ! in_array( $mode, $valid, true ) ) {
+			$mode = 'same_default';
+		}
+
+		/**
+		 * Filters the resolved billing address behaviour.
+		 *
+		 * @since 1.1.0
+		 *
+		 * @param string $mode Billing mode.
+		 */
+		return (string) apply_filters( 'kcp_checkout_billing_mode', $mode );
+	}
+
+	/**
+	 * Whether the "same as delivery / different billing" selector should be rendered.
+	 *
+	 * The selector only makes sense when WooCommerce is actually collecting a delivery
+	 * address to be "the same as". When it is not — a virtual cart, shipping switched off,
+	 * no shipping methods reachable, or "force shipping to the customer billing address" —
+	 * a single billing section is shown instead.
+	 *
+	 * @return bool
+	 */
+	public function billing_selector_visible(): bool {
+		if ( ! $this->delivery_uses_shipping() ) {
+			return false;
+		}
+
+		$visible = in_array( $this->billing_mode(), array( 'same_default', 'different_default' ), true );
+
+		/**
+		 * Filters whether the billing address selector is rendered.
+		 *
+		 * @since 1.1.0
+		 *
+		 * @param bool     $visible Whether to render the selector.
+		 * @param Checkout $this    Checkout controller.
+		 */
+		return (bool) apply_filters( 'kcp_checkout_show_billing_selector', $visible, $this );
+	}
+
+	/**
+	 * Whether the billing fieldset should be rendered at all in the billing section.
+	 *
+	 * @return bool
+	 */
+	public function billing_fields_visible(): bool {
+		if ( ! $this->delivery_uses_shipping() ) {
+			// The delivery section already rendered the billing fieldset.
+			return false;
+		}
+
+		if ( 'hidden_same' === $this->billing_mode() ) {
+			return false;
+		}
+
+		return true;
+	}
+
+	/**
+	 * Explains why the billing selector is not being shown, for the System Status screen.
+	 *
+	 * @return string Empty string when the selector is visible.
+	 */
+	public function billing_selector_reason(): string {
+		if ( $this->billing_selector_visible() ) {
+			return '';
+		}
+
+		if ( ! function_exists( 'WC' ) || ! \WC()->cart ) {
+			return __( 'The cart is not available.', 'kanzoo-commerce-pages' );
+		}
+
+		if ( ! wc_shipping_enabled() ) {
+			return __( 'Shipping is disabled in WooCommerce, so only one address is collected.', 'kanzoo-commerce-pages' );
+		}
+
+		if ( function_exists( 'wc_get_shipping_method_count' ) && 0 === wc_get_shipping_method_count( true ) ) {
+			return __( 'No enabled shipping methods exist in any shipping zone, so WooCommerce does not collect a delivery address. Add a shipping method under WooCommerce → Settings → Shipping.', 'kanzoo-commerce-pages' );
+		}
+
+		if ( function_exists( 'wc_ship_to_billing_address_only' ) && wc_ship_to_billing_address_only() ) {
+			return __( 'WooCommerce → Settings → Shipping → Shipping destination is set to “Force shipping to the customer billing address”, so only one address is collected.', 'kanzoo-commerce-pages' );
+		}
+
+		if ( ! \WC()->cart->needs_shipping() ) {
+			return __( 'The cart contains no items that need shipping, so only a billing address is collected.', 'kanzoo-commerce-pages' );
+		}
+
+		$mode = $this->billing_mode();
+
+		if ( 'always_full' === $mode ) {
+			return __( 'The billing address behaviour is set to “always show the full billing form”.', 'kanzoo-commerce-pages' );
+		}
+
+		if ( 'hidden_same' === $mode ) {
+			return __( 'The billing address behaviour is set to “always use the delivery address”.', 'kanzoo-commerce-pages' );
+		}
+
+		if ( 'wc_default' === $mode ) {
+			return __( 'The billing address behaviour is set to “use WooCommerce default behaviour”.', 'kanzoo-commerce-pages' );
+		}
+
+		return __( 'The selector was hidden by a kcp_checkout_show_billing_selector filter.', 'kanzoo-commerce-pages' );
+	}
+
+	/**
+	 * Whether the customer is entering a separate billing address.
+	 *
+	 * The posted value wins so the choice survives validation errors and AJAX refreshes;
+	 * otherwise the configured default applies.
 	 *
 	 * @return bool
 	 */
 	public function billing_is_separate(): bool {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- presentation state only; WooCommerce verifies its own checkout nonce before processing.
-		$posted = isset( $_POST['kcp_billing_same'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['kcp_billing_same'] ) ) : null;
+		$mode = $this->billing_mode();
 
-		if ( null !== $posted ) {
-			return '0' === $posted;
+		if ( 'always_full' === $mode ) {
+			return true;
 		}
 
-		return false;
+		if ( 'hidden_same' === $mode ) {
+			return false;
+		}
+
+		$posted = $this->posted_billing_choice();
+
+		if ( null !== $posted ) {
+			return $posted;
+		}
+
+		return 'different_default' === $mode;
+	}
+
+	/**
+	 * Reads the billing choice from the request, including the serialised post_data that
+	 * WooCommerce sends during an order review refresh.
+	 *
+	 * @return bool|null True for a separate billing address, null when not posted.
+	 */
+	private function posted_billing_choice(): ?bool {
+		// phpcs:disable WordPress.Security.NonceVerification -- presentation state only. WooCommerce verifies its own checkout nonce before any of this data is processed into an order.
+		if ( isset( $_POST['kcp_billing_same'] ) ) {
+			return '0' === sanitize_text_field( wp_unslash( (string) $_POST['kcp_billing_same'] ) );
+		}
+
+		// woocommerce_update_order_review posts the serialised form as `post_data`.
+		if ( isset( $_POST['post_data'] ) ) {
+			$parsed = array();
+			parse_str( sanitize_text_field( wp_unslash( (string) $_POST['post_data'] ) ), $parsed );
+
+			if ( isset( $parsed['kcp_billing_same'] ) ) {
+				return '0' === (string) $parsed['kcp_billing_same'];
+			}
+		}
+		// phpcs:enable WordPress.Security.NonceVerification
+
+		return null;
 	}
 
 	/**

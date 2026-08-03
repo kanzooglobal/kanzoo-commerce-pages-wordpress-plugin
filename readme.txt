@@ -6,7 +6,7 @@ Tested up to: 6.7
 Requires PHP: 8.1
 WC requires at least: 8.0
 WC tested up to: 9.6
-Stable tag: 1.0.1
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,6 +89,17 @@ and customer data are never deleted in any case.
 
 == Changelog ==
 
+= 1.1.0 =
+* Fixed: the "use a different billing address" option was missing at checkout whenever
+  WooCommerce stopped collecting a delivery address (no reachable shipping method, shipping
+  disabled, or "force shipping to the billing address").
+* Fixed: the billing fieldset ignored the hidden attribute, so the toggle had no visible effect.
+* Fixed: the order summary shipped collapsed on desktop with its reveal button hidden, making
+  line items, the discount field and totals invisible.
+* Added: Checkout > Billing address behaviour setting with five modes, plus configurable labels.
+* Added: System Status now explains exactly why the billing selector is or is not showing.
+* Added: a 56-check regression test that renders the real checkout chain.
+
 = 1.0.1 =
 * Fixed: fatal error on activation. The autoloader could not resolve class names containing
   an underscore or an acronym, so Page_Manager, Template_Loader, CSS_Generator, System_Status
@@ -103,6 +114,10 @@ and customer data are never deleted in any case.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Fixes the missing "different billing address" option and an order summary that was invisible on
+desktop with default settings. Recommended for all users.
 
 = 1.0.1 =
 Fixes a fatal error that prevented the plugin from being activated. Update immediately.
