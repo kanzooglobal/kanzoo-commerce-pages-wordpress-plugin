@@ -6,7 +6,7 @@ Tested up to: 6.7
 Requires PHP: 8.1
 WC requires at least: 8.0
 WC tested up to: 9.6
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,10 +89,23 @@ and customer data are never deleted in any case.
 
 == Changelog ==
 
+= 1.0.1 =
+* Fixed: fatal error on activation. The autoloader could not resolve class names containing
+  an underscore or an acronym, so Page_Manager, Template_Loader, CSS_Generator, System_Status
+  and Settings_Page were never loaded.
+* Security: the restricted custom CSS filter now strips @import at-rules in full, and closing
+  style tags are removed for every user.
+* Fixed: the restricted custom CSS filter no longer strips the child combinator ">".
+* Added: a dependency-free smoke test (php tests/smoke-test.php) covering activation,
+  autoloading, sanitising, template resolution and every admin screen.
+
 = 1.0.0 =
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+Fixes a fatal error that prevented the plugin from being activated. Update immediately.
 
 = 1.0.0 =
 Initial release.

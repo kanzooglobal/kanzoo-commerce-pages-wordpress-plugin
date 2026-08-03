@@ -8,9 +8,10 @@ than a green tick.
 
 | Check | Status |
 | --- | --- |
-| PHP syntax (`php -l`) on all 60 PHP files, PHP 8.4 | Passed |
+| PHP syntax (`php -l`) on all PHP files, PHP 8.4 | Passed |
 | JavaScript syntax (`node --check`) on all 6 source scripts | Passed |
 | Production asset build (esbuild) for 9 CSS/JS files | Passed |
+| **Smoke test — 90 checks (`php tests/smoke-test.php`)** | **Passed** |
 | WordPress Coding Standards (`composer lint`) | Not run — requires `composer install` |
 | PHPStan level 5 (`composer analyse`) | Not run — requires `composer install` and WooCommerce stubs |
 | ESLint / Stylelint | Not run — requires `npm install` |
@@ -19,8 +20,46 @@ than a green tick.
 Run these before going live:
 
 ```bash
-composer install && composer check    # phpcs + phpstan
+php tests/smoke-test.php               # no dependencies needed
+composer install && composer check     # smoke test + phpcs + phpstan
 npm install && npm run lint && npm run build
+```
+
+## The smoke test
+
+`tests/smoke-test.php` loads the plugin against minimal WordPress and WooCommerce stubs in
+`tests/bootstrap/` and exercises everything that runs before a human can see a page. It needs
+no database, no WordPress and no Composer — just PHP 8.1+.
+
+It covers:
+
+1. Plugin bootstrap loads
+2. **Every declared class resolves through the autoloader** — this is the check that catches
+   the class of fault that made 1.0.0 impossible to activate
+3. `Activator::activate()` and `Deactivator::deactivate()` run without fatals, and seed the
+   expected options
+4. The settings schema is well formed: every field declares a type, default and label, and
+   every `select` default exists in its own choices
+5. Sanitising: invalid colours fall back, numbers clamp to their range, invalid selects fall
+   back, undeclared keys are discarded, and hostile custom CSS is neutralised in the
+   restricted branch while ordinary CSS (including `>` combinators) survives
+6. `CSS_Generator::build()` emits every `css_var` declared in the schema
+7. Settings export round-trips, and foreign or malformed import files are rejected
+8. Every mapped WooCommerce template override and every referenced template part exists on
+   disk, and path traversal is blocked
+9. `Plugin::boot()`, `Admin::register_settings()`, `Admin::register_menu()`, all six admin
+   screens, all six settings groups and the setup wizard render without fatals
+10. All four preview templates render and produce Kanzoo markup
+11. All five shortcodes register, render, sanitise hostile attributes and enforce the
+    one-checkout-per-page guard
+
+It asserts *wiring*, not WooCommerce behaviour. A green smoke test does not mean an order can
+be placed — that is what the manual plan below is for.
+
+To confirm the test is actually load-bearing, reintroduce a bug and watch it fail:
+
+```bash
+php tests/smoke-test.php ; echo "exit: $?"   # 0
 ```
 
 ## Manual test plan
@@ -132,14 +171,16 @@ npm install && npm run lint && npm run build
 
 ## Automated tests
 
-No PHPUnit suite ships with 1.0.0. The plugin contains almost no independent business logic —
-it delegates to WooCommerce — so the highest value automated coverage would be:
+`tests/smoke-test.php` ships and covers autoloading, activation, sanitising, template
+resolution and admin rendering (see above). No PHPUnit suite ships yet. The plugin contains
+almost no independent business logic — it delegates to WooCommerce — so the highest value
+coverage still missing is:
 
-1. `Sanitizer` unit tests (every field type, out of range values, hostile input).
-2. `Settings::import()` tests (foreign file, malformed JSON, unknown keys).
-3. `Page_Manager` integration tests against a WordPress test install (create, adopt, assign,
+1. `Page_Manager` integration tests against a WordPress test install (create, adopt, assign,
    restore, regenerate, no duplicates).
-4. `Tracking::timeline()` unit tests for each order status.
-5. An end to end checkout run with `wp-env` + Playwright.
+2. `Tracking::timeline()` unit tests for each order status, which need real `WC_Order` objects.
+3. `Checkout::mirror_billing_from_delivery()` against real posted data, including custom
+   billing fields.
+4. An end to end checkout run with `wp-env` + Playwright.
 
 These are the recommended next step and are tracked in `KNOWN-LIMITATIONS.md`.

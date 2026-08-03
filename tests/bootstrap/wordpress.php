@@ -1,0 +1,182 @@
+<?php
+/**
+ * Minimal WordPress function stubs.
+ *
+ * Just enough of WordPress to load the plugin and execute its admin and activation code
+ * paths outside a real install, so fatal errors surface in CI. This is NOT an emulation of
+ * WordPress and must never be used for behavioural assertions — only for smoke testing.
+ *
+ * @package Kanzoo\CommercePages
+ */
+
+// phpcs:disable
+
+define( 'ABSPATH', __DIR__ . '/fake-wp/' );
+define( 'WP_DEBUG', true );
+define( 'FS_CHMOD_FILE', 0644 );
+
+$GLOBALS['kcp_options'] = array();
+$GLOBALS['kcp_actions'] = array();
+$GLOBALS['kcp_shortcodes'] = array();
+
+class WP_Error {
+	private $code;
+	private $message;
+	public function __construct( $code = '', $message = '' ) {
+		$this->code    = $code;
+		$this->message = $message;
+	}
+	public function get_error_message() {
+		return $this->message;
+	}
+	public function get_error_code() {
+		return $this->code;
+	}
+}
+class WP_Post {
+	public $ID = 0;
+	public $post_type = 'page';
+	public $post_status = 'publish';
+	public $post_content = '';
+	public $post_title = '';
+}
+function is_wp_error( $t ) { return $t instanceof WP_Error; }
+
+// Hooks.
+function add_action( $h, $c, $p = 10, $a = 1 ) { $GLOBALS['kcp_actions'][ $h ][] = $c; return true; }
+function add_filter( $h, $c, $p = 10, $a = 1 ) { $GLOBALS['kcp_actions'][ $h ][] = $c; return true; }
+function remove_action( $h, $c, $p = 10 ) { return true; }
+function remove_filter( $h, $c, $p = 10 ) { return true; }
+function has_action( $h, $c = false ) { return isset( $GLOBALS['kcp_actions'][ $h ] ); }
+function do_action( $h, ...$a ) {}
+function apply_filters( $h, $v, ...$a ) { return $v; }
+function did_action( $h ) { return 0; }
+function register_activation_hook( $f, $c ) {}
+function register_deactivation_hook( $f, $c ) {}
+function add_shortcode( $t, $c ) { $GLOBALS['kcp_shortcodes'][ $t ] = $c; }
+function do_shortcode( $c ) { return $c; }
+function has_shortcode( $c, $t ) { return str_contains( (string) $c, '[' . $t ); }
+
+// i18n.
+function __( $t, $d = null ) { return $t; }
+function _e( $t, $d = null ) { echo $t; }
+function _x( $t, $c, $d = null ) { return $t; }
+function _n( $s, $p, $n, $d = null ) { return 1 === $n ? $s : $p; }
+function esc_html__( $t, $d = null ) { return $t; }
+function esc_attr__( $t, $d = null ) { return $t; }
+function esc_html_e( $t, $d = null ) { echo $t; }
+function esc_attr_e( $t, $d = null ) { echo $t; }
+function esc_html_x( $t, $c, $d = null ) { return $t; }
+function load_plugin_textdomain( ...$a ) { return true; }
+
+// Escaping / sanitising.
+function esc_html( $t ) { return htmlspecialchars( (string) $t, ENT_QUOTES ); }
+function esc_attr( $t ) { return htmlspecialchars( (string) $t, ENT_QUOTES ); }
+function esc_url( $t ) { return (string) $t; }
+function esc_url_raw( $t ) { return (string) $t; }
+function esc_textarea( $t ) { return htmlspecialchars( (string) $t, ENT_QUOTES ); }
+function wp_kses_post( $t ) { return (string) $t; }
+function wp_strip_all_tags( $t ) { return strip_tags( (string) $t ); }
+function sanitize_text_field( $t ) { return trim( strip_tags( (string) $t ) ); }
+function sanitize_textarea_field( $t ) { return trim( strip_tags( (string) $t ) ); }
+function sanitize_key( $t ) { return strtolower( preg_replace( '/[^a-z0-9_\-]/i', '', (string) $t ) ); }
+function sanitize_title( $t ) { return strtolower( preg_replace( '/[^a-z0-9\-]/i', '-', (string) $t ) ); }
+function sanitize_html_class( $t ) { return preg_replace( '/[^A-Za-z0-9_\-]/', '', (string) $t ); }
+function sanitize_file_name( $t ) { return preg_replace( '/[^A-Za-z0-9_.\-]/', '', (string) $t ); }
+function sanitize_hex_color( $t ) { return preg_match( '/^#([A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$/', (string) $t ) ? $t : null; }
+function sanitize_email( $t ) { return (string) $t; }
+function wp_unslash( $v ) { return $v; }
+function absint( $v ) { return abs( (int) $v ); }
+function wc_clean( $v ) { return sanitize_text_field( $v ); }
+
+// Options.
+function get_option( $k, $d = false ) { return array_key_exists( $k, $GLOBALS['kcp_options'] ) ? $GLOBALS['kcp_options'][ $k ] : $d; }
+function update_option( $k, $v, $a = null ) { $GLOBALS['kcp_options'][ $k ] = $v; return true; }
+function delete_option( $k ) { unset( $GLOBALS['kcp_options'][ $k ] ); return true; }
+function get_current_user_id() { return 1; }
+$GLOBALS['kcp_denied_caps'] = array();
+function current_user_can( $c ) { return ! in_array( $c, (array) $GLOBALS['kcp_denied_caps'], true ); }
+function wp_get_current_user() { $u = new stdClass(); $u->display_name = 'Tester'; $u->user_login = 'tester'; $u->user_email = 't@example.test'; return $u; }
+function is_user_logged_in() { return false; }
+
+// Paths / URLs.
+function plugin_dir_path( $f ) { return rtrim( dirname( $f ), '/' ) . '/'; }
+function plugin_dir_url( $f ) { return 'https://example.test/wp-content/plugins/' . basename( dirname( $f ) ) . '/'; }
+function plugin_basename( $f ) { return basename( dirname( $f ) ) . '/' . basename( $f ); }
+function trailingslashit( $s ) { return rtrim( (string) $s, '/\\' ) . '/'; }
+function wp_normalize_path( $s ) { return str_replace( '\\', '/', (string) $s ); }
+function get_stylesheet_directory() { return '/tmp/fake-theme'; }
+function get_template_directory() { return '/tmp/fake-theme'; }
+function get_stylesheet_directory_uri() { return 'https://example.test/wp-content/themes/fake'; }
+function get_template_directory_uri() { return 'https://example.test/wp-content/themes/fake'; }
+function admin_url( $p = '' ) { return 'https://example.test/wp-admin/' . $p; }
+function home_url( $p = '/' ) { return 'https://example.test' . $p; }
+function add_query_arg( $args, $url = '' ) { return $url . '?' . http_build_query( (array) $args ); }
+function wp_get_upload_dir() { return array( 'basedir' => sys_get_temp_dir() . '/kcp-uploads', 'baseurl' => 'https://example.test/uploads', 'error' => false ); }
+function wp_mkdir_p( $d ) { return is_dir( $d ) || mkdir( $d, 0777, true ); }
+function wp_is_writable( $d ) { return is_writable( $d ); }
+function wp_delete_file( $f ) { @unlink( $f ); }
+
+// Environment.
+function get_bloginfo( $k ) { return 'version' === $k ? '6.7' : 'UTF-8'; }
+function get_locale() { return 'en_US'; }
+function is_rtl() { return false; }
+if ( ! function_exists( "is_admin" ) ) { function is_admin() { return true; } }
+function is_multisite() { return false; }
+function is_child_theme() { return false; }
+function wp_doing_ajax() { return false; }
+function is_feed() { return false; }
+function is_page() { return false; }
+function in_the_loop() { return false; }
+function is_main_query() { return false; }
+function get_queried_object_id() { return 0; }
+function wp_create_nonce( $a ) { return 'nonce'; }
+function wp_json_encode( $d, $f = 0 ) { return json_encode( $d, $f ); }
+function flush_rewrite_rules( $h = true ) {}
+function nocache_headers() {}
+function wp_get_theme() { return new class { public function get( $k ) { return 'Fake Theme'; } }; }
+function get_avatar( ...$a ) { return ''; }
+function date_i18n( $f, $t = null ) { return gmdate( $f, $t ?? time() ); }
+
+// Posts.
+function get_post( $id = null ) { return null; }
+function get_post_type( $id ) { return 'page'; }
+function get_posts( $a = array() ) { return array(); }
+function get_pages( $a = array() ) { return array(); }
+function get_page_by_path( $p ) { return null; }
+function get_the_title( $id ) { return 'Page ' . $id; }
+function get_edit_post_link( $id ) { return admin_url( 'post.php?post=' . $id ); }
+function wp_insert_post( $a, $e = false ) { return 101; }
+function wp_update_post( $a ) { return 101; }
+function update_post_meta( $id, $k, $v ) { return true; }
+function delete_post_meta_by_key( $k ) { return true; }
+function has_block( $b, $p = null ) { return false; }
+function get_sites( $a = array() ) { return array(); }
+function switch_to_blog( $id ) {}
+function restore_current_blog() {}
+
+// Filesystem.
+function WP_Filesystem() {
+	global $wp_filesystem;
+	$wp_filesystem = new class {
+		public function put_contents( $f, $c, $m = false ) { return false !== file_put_contents( $f, $c ); }
+		public function get_contents( $f ) { return file_get_contents( $f ); }
+		public function delete( $f ) { return @unlink( $f ); }
+	};
+	return true;
+}
+
+// WooCommerce surface used at load time.
+function wc_get_logger() {
+	return new class {
+		public function warning( $m, $c = array() ) {}
+		public function error( $m, $c = array() ) {}
+	};
+}
+function wc_get_page_permalink( $p ) { return home_url( '/shop/' ); }
+function wc_coupons_enabled() { return true; }
+function wc_get_account_menu_items() { return array( 'dashboard' => 'Dashboard', 'orders' => 'Orders' ); }
+function wc_get_order_statuses() { return array( 'wc-pending' => 'Pending', 'wc-completed' => 'Completed' ); }
+function get_woocommerce_currency() { return 'USD'; }
+function get_woocommerce_currency_symbol() { return '$'; }
+

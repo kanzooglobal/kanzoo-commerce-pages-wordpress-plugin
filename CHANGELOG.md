@@ -4,6 +4,46 @@ All notable changes to Kanzoo Commerce Pages are documented here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] — 2026-08-03
+
+### Fixed
+
+- **Plugin could not be activated — fatal error.** The autoloader applied both an
+  underscore-to-hyphen conversion *and* a camelCase splitter to class names, so every class
+  with an underscore or an acronym resolved to a file that does not exist:
+  `Page_Manager` → `class-page--manager.php`, `CSS_Generator` → `class-c-s-s--generator.php`.
+  Activation calls `Page_Manager::snapshot_original_pages()`, which raised
+  `Class "Kanzoo\CommercePages\Page_Manager" not found`. Five classes were affected:
+  `Page_Manager`, `Template_Loader`, `CSS_Generator`, `System_Status` and `Settings_Page`.
+  Class names follow the WordPress underscore convention, so the slug conversion is now a
+  plain lowercase plus underscore-to-hyphen.
+
+### Security
+
+- **Custom CSS: `@import` was not stripped for users without `unfiltered_html`.** The filter
+  only matched `@import` when immediately followed by `:` or `(`, so the common
+  `@import url("//host/x.css");` form passed through and could pull in remote CSS. `@import`
+  at-rules are now removed in full, along with `expression()`, `behavior`, `binding` and
+  script-like URL schemes. Unsafe `data:` URIs are neutralised while image data URIs are kept.
+- Closing `</style>` sequences are now stripped for **all** users, including those with
+  `unfiltered_html`, so stored CSS can never break out of the style element.
+
+### Changed
+
+- The restricted custom CSS filter no longer strips `>`, which was silently breaking child
+  combinators (`.a > .b`) for users without `unfiltered_html`. Only `<` is removed, which is
+  enough to make tag formation impossible and has no meaning in CSS.
+
+### Added
+
+- **`tests/smoke-test.php`** — a dependency-free smoke test that loads the plugin against
+  minimal WordPress and WooCommerce stubs and runs 90 checks: class autoloading, activation
+  and deactivation, the settings schema, sanitising (including hostile CSS), CSS generation,
+  settings import/export, template resolution, every admin screen, every settings group, the
+  setup wizard, all four preview templates and the shortcode guards. Run with
+  `composer test` or `php tests/smoke-test.php`; it exits non-zero on failure. This test
+  reproduces the 1.0.0 activation fatal, so the regression cannot return unnoticed.
+
 ## [1.0.0] — 2026-08-03
 
 Initial release.

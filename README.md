@@ -4,7 +4,7 @@ Modern, premium **Cart**, **Checkout**, **My Account** and **Order Tracking** in
 WooCommerce — available as shortcodes, with optional page replacement.
 
 * **Requires** PHP 8.1 · WordPress 6.3 · WooCommerce 8.0
-* **Version** 1.0.0 · GPL-2.0-or-later
+* **Version** 1.0.1 · GPL-2.0-or-later
 * **Text domain** `kanzoo-commerce-pages`
 
 ## The idea
@@ -67,20 +67,28 @@ No page is ever deleted.
 declares itself incompatible with `cart_checkout_blocks`, and warns before replacing a block
 based page.
 
-**Nothing has been runtime tested yet.** PHP syntax, JavaScript syntax and the asset build are
-verified; no page has been rendered and no order placed. Work through `docs/TESTING.md` on a
-staging site first.
+**Front-end flows have not been runtime tested.** The smoke test, PHP and JavaScript syntax
+checks and the asset build all pass, and every admin screen renders — but no order has been
+placed and no gateway exercised against a live WooCommerce install. Work through
+`docs/TESTING.md` on a staging site first.
 
 ## Development
 
 ```bash
+php tests/smoke-test.php  # 90 checks, no dependencies required
 composer install          # phpcs, phpstan, WooCommerce stubs
-composer check            # WordPress Coding Standards + PHPStan level 5
+composer check            # smoke test + WordPress Coding Standards + PHPStan level 5
 npm install
 npm run build             # rebuild the .min assets
 npm run lint              # eslint + stylelint
 npm run make-pot          # regenerate languages/kanzoo-commerce-pages.pot
 ```
+
+`tests/smoke-test.php` loads the plugin against minimal WordPress and WooCommerce stubs and
+checks that every class autoloads, activation runs, the settings schema is well formed,
+hostile input is sanitised, every template referenced actually exists, and every admin screen
+and preview renders. It needs no database and no WordPress — just PHP 8.1+ — and exits
+non-zero on failure, so it drops straight into CI.
 
 Neither Composer nor npm is required at runtime — both are development conveniences, and the
 minified assets are committed.

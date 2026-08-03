@@ -78,15 +78,17 @@ final class Autoloader {
 	}
 
 	/**
-	 * Converts a StudlyCase segment into a hyphenated lowercase slug.
+	 * Converts a class or namespace segment into a WordPress style file name slug.
+	 *
+	 * Class names follow the WordPress convention of underscore separated words, so the
+	 * only transformation needed is underscore to hyphen plus lowercasing. Splitting on
+	 * capitals as well would produce `class-page--manager.php` for `Page_Manager` and
+	 * mangle acronyms such as `CSS_Generator` into `class-c-s-s--generator.php`.
 	 *
 	 * @param string $segment Namespace or class segment.
 	 * @return string
 	 */
 	private static function to_slug( string $segment ): string {
-		$segment = str_replace( '_', '-', $segment );
-		$segment = (string) preg_replace( '/(?<!^)[A-Z]/', '-$0', $segment );
-
-		return strtolower( $segment );
+		return strtolower( str_replace( '_', '-', $segment ) );
 	}
 }

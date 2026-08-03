@@ -38,6 +38,7 @@ do
 done
 
 # Strip anything that should never ship.
+rm -rf "${STAGE}/tests"
 find "${STAGE}" -name '.DS_Store' -delete
 find "${STAGE}" -name '*.map' -delete
 

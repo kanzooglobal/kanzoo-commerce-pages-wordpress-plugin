@@ -12,17 +12,24 @@ before replacing one. It does not ship block variants and does not claim to.
 If your store depends on Checkout Block extensions (Store API based payment integrations,
 block-only shipping extensions), this plugin is not the right fit.
 
-## 2. Nothing has been runtime tested
+## 2. Front-end flows have not been runtime tested
 
-Development happened without a WordPress or WooCommerce install available. PHP syntax,
-JavaScript syntax and the asset build are verified; **no page has been rendered, no order has
-been placed, and no gateway has been exercised**. Work through `docs/TESTING.md` on a staging
-site before going live. Treat 1.0.0 as ready-to-test, not battle-tested.
+Development happened without a WordPress or WooCommerce install available. What *is* verified:
+PHP and JavaScript syntax, the asset build, and a 90-check smoke test that boots the plugin
+against stubs and renders every admin screen, every settings group, the wizard and all four
+previews.
 
-## 3. No automated test suite
+What is **not** verified: no customer-facing page has been rendered against a real
+WooCommerce install, no order has been placed, and no gateway has been exercised. Work through
+`docs/TESTING.md` on a staging site before going live. Treat this as ready-to-test, not
+battle-tested.
 
-There is no PHPUnit or Playwright suite in 1.0.0. `docs/TESTING.md` lists the five highest
-value suites to add first.
+## 3. No PHPUnit or end-to-end suite
+
+`tests/smoke-test.php` covers wiring — autoloading, activation, sanitising, template
+resolution, admin rendering — and runs anywhere PHP 8.1 does. It deliberately does not assert
+WooCommerce behaviour, because that needs a real install. `docs/TESTING.md` lists the four
+highest value suites to add next.
 
 ## 4. Five WooCommerce presentation callbacks are swapped
 

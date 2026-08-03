@@ -210,16 +210,27 @@ final class Sanitizer {
 			return '';
 		}
 
+		// Applied to everyone: the value is printed inside a <style> element, so no
+		// closing style tag may survive or it could break out into markup.
+		$css = (string) preg_replace( '#</\s*style[^>]*>?#i', '', $css );
+
 		if ( current_user_can( 'unfiltered_html' ) ) {
-			// Still remove closing style tags so the value can never break out of <style>.
-			return (string) preg_replace( '#</\s*style#i', '', $css );
+			return trim( $css );
 		}
 
-		$css = wp_strip_all_tags( $css );
+		// Restricted pass for everyone else. The aim is to remove anything that can load
+		// or execute remote content, while leaving ordinary CSS — including the child
+		// combinator `>` — completely intact.
 		$css = (string) preg_replace( '#/\*.*?\*/#s', '', $css );
-		$css = (string) preg_replace( '#(javascript|vbscript|data)\s*:#i', '', $css );
-		$css = (string) preg_replace( '#(expression|behaviou?r|@import|binding)\s*[:(]#i', '', $css );
-		$css = str_replace( array( '<', '>', '\\' ), '', $css );
+		$css = (string) preg_replace( '#@import\b[^;{]*(;|$)#i', '', $css );
+		$css = (string) preg_replace( '#expression\s*\([^)]*\)?#i', '', $css );
+		$css = (string) preg_replace( '#(behaviou?r|[-a-z]*binding)\s*:[^;}]*#i', '', $css );
+		$css = (string) preg_replace( '#(javascript|vbscript|livescript|mocha)\s*:#i', '', $css );
+		$css = (string) preg_replace( '#url\(\s*[\'"]?\s*data\s*:(?!image/(png|jpe?g|gif|webp|svg\+xml))[^)]*\)#i', 'url()', $css );
+
+		// `<` has no meaning in CSS, so removing it means no tag can ever be formed.
+		// `>` is deliberately kept because it is the child combinator.
+		$css = str_replace( array( '<', '\\' ), '', $css );
 
 		return trim( $css );
 	}
