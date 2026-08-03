@@ -1,0 +1,300 @@
+<?php
+/**
+ * System status report.
+ *
+ * @package Kanzoo\CommercePages
+ */
+
+declare( strict_types = 1 );
+
+namespace Kanzoo\CommercePages;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Builds the diagnostic report shown on the System Status screen.
+ *
+ * The report deliberately contains no API keys, secrets, customer data or order data.
+ */
+final class System_Status {
+
+	/**
+	 * Builds the full report.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	public static function report(): array {
+		return array(
+			'environment' => self::environment(),
+			'pages'       => self::pages(),
+			'woocommerce' => self::woocommerce(),
+			'templates'   => self::templates(),
+			'assets'      => self::assets(),
+			'warnings'    => self::warnings(),
+		);
+	}
+
+	/**
+	 * Environment rows.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function environment(): array {
+		$theme = wp_get_theme();
+
+		return array(
+			'label' => __( 'Environment', 'kanzoo-commerce-pages' ),
+			'rows'  => array(
+				__( 'WordPress version', 'kanzoo-commerce-pages' )     => get_bloginfo( 'version' ),
+				__( 'WooCommerce version', 'kanzoo-commerce-pages' )   => defined( 'WC_VERSION' ) ? WC_VERSION : __( 'Not active', 'kanzoo-commerce-pages' ),
+				__( 'PHP version', 'kanzoo-commerce-pages' )           => PHP_VERSION,
+				__( 'Active theme', 'kanzoo-commerce-pages' )          => $theme->get( 'Name' ) . ' ' . $theme->get( 'Version' ),
+				__( 'Child theme', 'kanzoo-commerce-pages' )           => is_child_theme() ? __( 'Yes', 'kanzoo-commerce-pages' ) : __( 'No', 'kanzoo-commerce-pages' ),
+				__( 'Multisite', 'kanzoo-commerce-pages' )             => is_multisite() ? __( 'Yes', 'kanzoo-commerce-pages' ) : __( 'No', 'kanzoo-commerce-pages' ),
+				__( 'Plugin version', 'kanzoo-commerce-pages' )        => KCP_VERSION,
+				__( 'Asset build version', 'kanzoo-commerce-pages' )   => KCP_VERSION,
+				__( 'Generated CSS version', 'kanzoo-commerce-pages' ) => Settings::css_version(),
+				__( 'Language', 'kanzoo-commerce-pages' )              => get_locale(),
+				__( 'RTL', 'kanzoo-commerce-pages' )                   => is_rtl() ? __( 'Yes', 'kanzoo-commerce-pages' ) : __( 'No', 'kanzoo-commerce-pages' ),
+			),
+		);
+	}
+
+	/**
+	 * Page assignment rows.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function pages(): array {
+		$rows  = array();
+		$pages = Page_Manager::pages();
+
+		foreach ( Page_Manager::contexts() as $context => $config ) {
+			$page_id = $pages[ $context ] ?? 0;
+			$title   = $page_id > 0 ? get_the_title( $page_id ) : '';
+
+			$value = $page_id > 0
+				/* translators: 1: page title, 2: page id. */
+				? sprintf( __( '%1$s (#%2$d)', 'kanzoo-commerce-pages' ), $title, $page_id )
+				: __( 'Not set', 'kanzoo-commerce-pages' );
+
+			if ( $page_id > 0 ) {
+				$post      = get_post( $page_id );
+				$has_short = $post instanceof \WP_Post && has_shortcode( (string) $post->post_content, $config['shortcode'] );
+				$value    .= $has_short
+					? ' — ' . __( 'shortcode present', 'kanzoo-commerce-pages' )
+					: ' — ' . __( 'shortcode MISSING', 'kanzoo-commerce-pages' );
+			}
+
+			/* translators: %s: page label. */
+			$rows[ sprintf( __( 'Kanzoo %s page', 'kanzoo-commerce-pages' ), $config['label'] ) ] = $value;
+
+			if ( '' !== $config['wc_option'] ) {
+				$assigned = absint( get_option( $config['wc_option'], 0 ) );
+				/* translators: %s: page label. */
+				$rows[ sprintf( __( 'WooCommerce %s page', 'kanzoo-commerce-pages' ), $config['label'] ) ] = $assigned > 0
+					/* translators: 1: page title, 2: page id. */
+					? sprintf( __( '%1$s (#%2$d)', 'kanzoo-commerce-pages' ), get_the_title( $assigned ), $assigned )
+					: __( 'Not set', 'kanzoo-commerce-pages' );
+			}
+		}
+
+		$rows[ __( 'Replacement mode', 'kanzoo-commerce-pages' ) ] = 'assign' === Page_Manager::mode()
+			? __( 'Page assignment (Method A)', 'kanzoo-commerce-pages' )
+			: __( 'Content replacement (Method B)', 'kanzoo-commerce-pages' );
+
+		$rows[ __( 'Kanzoo pages active', 'kanzoo-commerce-pages' ) ] = Page_Manager::is_assigned()
+			? __( 'Yes', 'kanzoo-commerce-pages' )
+			: __( 'No', 'kanzoo-commerce-pages' );
+
+		$blocks = Page_Manager::block_pages();
+		$rows[ __( 'Block based cart or checkout detected', 'kanzoo-commerce-pages' ) ] = $blocks
+			? implode( ', ', array_map( static fn( array $item ): string => $item['label'] . ' (' . $item['block'] . ')', $blocks ) )
+			: __( 'No', 'kanzoo-commerce-pages' );
+
+		return array(
+			'label' => __( 'Pages', 'kanzoo-commerce-pages' ),
+			'rows'  => $rows,
+		);
+	}
+
+	/**
+	 * WooCommerce configuration rows.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function woocommerce(): array {
+		$gateways = Compatibility::active_gateways();
+		$shipping = Compatibility::active_shipping_methods();
+
+		return array(
+			'label' => __( 'WooCommerce', 'kanzoo-commerce-pages' ),
+			'rows'  => array(
+				__( 'High-Performance Order Storage', 'kanzoo-commerce-pages' ) => Compatibility::hpos_enabled()
+					? __( 'Enabled', 'kanzoo-commerce-pages' )
+					: __( 'Disabled', 'kanzoo-commerce-pages' ),
+				__( 'Currency', 'kanzoo-commerce-pages' )         => function_exists( 'get_woocommerce_currency' ) ? get_woocommerce_currency() : '',
+				__( 'Store country', 'kanzoo-commerce-pages' )    => function_exists( 'WC' ) && \WC()->countries ? \WC()->countries->get_base_country() : '',
+				__( 'Available gateways', 'kanzoo-commerce-pages' ) => $gateways
+					? implode( ', ', array_map( static fn( $id, $title ): string => $title . ' (' . $id . ')', array_keys( $gateways ), $gateways ) )
+					: __( 'None available', 'kanzoo-commerce-pages' ),
+				__( 'Shipping methods', 'kanzoo-commerce-pages' ) => $shipping
+					? implode( ', ', $shipping )
+					: __( 'None configured', 'kanzoo-commerce-pages' ),
+				__( 'Guest checkout', 'kanzoo-commerce-pages' )   => 'yes' === get_option( 'woocommerce_enable_guest_checkout' )
+					? __( 'Enabled', 'kanzoo-commerce-pages' )
+					: __( 'Disabled', 'kanzoo-commerce-pages' ),
+				__( 'Registration on checkout', 'kanzoo-commerce-pages' ) => 'yes' === get_option( 'woocommerce_enable_signup_and_login_from_checkout' )
+					? __( 'Enabled', 'kanzoo-commerce-pages' )
+					: __( 'Disabled', 'kanzoo-commerce-pages' ),
+			),
+		);
+	}
+
+	/**
+	 * Template override rows.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function templates(): array {
+		$theme_overrides = Compatibility::theme_template_overrides();
+		$outdated        = Compatibility::outdated_templates();
+
+		return array(
+			'label' => __( 'Templates', 'kanzoo-commerce-pages' ),
+			'rows'  => array(
+				__( 'Kanzoo template overrides', 'kanzoo-commerce-pages' ) => (string) count( Template_Loader::template_versions() ),
+				__( 'Theme template overrides', 'kanzoo-commerce-pages' )  => $theme_overrides
+					? implode( ', ', $theme_overrides )
+					: __( 'None', 'kanzoo-commerce-pages' ),
+				__( 'Theme overrides take priority', 'kanzoo-commerce-pages' ) => Settings::flag( 'advanced', 'respect_theme_templates' )
+					? __( 'Yes', 'kanzoo-commerce-pages' )
+					: __( 'No', 'kanzoo-commerce-pages' ),
+				__( 'Outdated against WooCommerce', 'kanzoo-commerce-pages' ) => $outdated
+					? implode(
+						', ',
+						array_map(
+							static fn( array $row ): string => $row['template'] . ' (' . $row['ours'] . ' → ' . $row['theirs'] . ')',
+							$outdated
+						)
+					)
+					: __( 'None', 'kanzoo-commerce-pages' ),
+			),
+		);
+	}
+
+	/**
+	 * Asset and cache rows.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function assets(): array {
+		$dir = CSS_Generator::cache_dir();
+
+		return array(
+			'label' => __( 'Assets', 'kanzoo-commerce-pages' ),
+			'rows'  => array(
+				__( 'Generated CSS mode', 'kanzoo-commerce-pages' )   => (string) Settings::get( 'advanced', 'css_mode', 'file' ),
+				__( 'Cache directory', 'kanzoo-commerce-pages' )      => null !== $dir ? $dir['path'] : __( 'Uploads directory unavailable', 'kanzoo-commerce-pages' ),
+				__( 'Cache writable', 'kanzoo-commerce-pages' )       => CSS_Generator::cache_writable()
+					? __( 'Yes', 'kanzoo-commerce-pages' )
+					: __( 'No — CSS falls back to inline output', 'kanzoo-commerce-pages' ),
+				__( 'Minified assets', 'kanzoo-commerce-pages' )      => Settings::flag( 'advanced', 'use_minified_assets' )
+					? __( 'Enabled', 'kanzoo-commerce-pages' )
+					: __( 'Disabled', 'kanzoo-commerce-pages' ),
+				__( 'Minified build present', 'kanzoo-commerce-pages' ) => is_readable( KCP_PLUGIN_DIR . 'public/css/kcp-frontend.min.css' )
+					? __( 'Yes', 'kanzoo-commerce-pages' )
+					: __( 'No', 'kanzoo-commerce-pages' ),
+				__( 'Web font consent', 'kanzoo-commerce-pages' )     => Settings::flag( 'design', 'google_font_enable' )
+					? __( 'Granted', 'kanzoo-commerce-pages' )
+					: __( 'Not granted (no external font requests)', 'kanzoo-commerce-pages' ),
+			),
+		);
+	}
+
+	/**
+	 * Known warnings.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public static function warnings(): array {
+		$warnings = array();
+
+		if ( ! Requirements::woocommerce_active() ) {
+			$warnings[] = __( 'WooCommerce is not active. The Kanzoo interfaces cannot render.', 'kanzoo-commerce-pages' );
+		}
+
+		foreach ( Page_Manager::block_pages() as $page ) {
+			$warnings[] = sprintf(
+				/* translators: 1: page label, 2: block name. */
+				__( 'The %1$s page uses the %2$s block. Replacing it with a Kanzoo page will disable the block based experience on that page.', 'kanzoo-commerce-pages' ),
+				$page['label'],
+				$page['block']
+			);
+		}
+
+		$pages = Page_Manager::pages();
+		foreach ( Page_Manager::contexts() as $context => $config ) {
+			$page_id = $pages[ $context ] ?? 0;
+			if ( $page_id < 1 ) {
+				continue;
+			}
+			$post = get_post( $page_id );
+			if ( ! $post instanceof \WP_Post || ! has_shortcode( (string) $post->post_content, $config['shortcode'] ) ) {
+				$warnings[] = sprintf(
+					/* translators: 1: page label, 2: shortcode. */
+					__( 'The %1$s page no longer contains the %2$s shortcode. Use Tools → Regenerate missing pages to restore it.', 'kanzoo-commerce-pages' ),
+					$config['label'],
+					'[' . $config['shortcode'] . ']'
+				);
+			}
+		}
+
+		if ( ! CSS_Generator::cache_writable() ) {
+			$warnings[] = __( 'The uploads directory is not writable, so the generated stylesheet is printed inline instead of being cached.', 'kanzoo-commerce-pages' );
+		}
+
+		foreach ( Compatibility::outdated_templates() as $row ) {
+			$warnings[] = sprintf(
+				/* translators: 1: template name, 2: shipped version, 3: WooCommerce version. */
+				__( 'Template %1$s was written against WooCommerce version %2$s but WooCommerce now ships %3$s. Check the Kanzoo changelog for an update.', 'kanzoo-commerce-pages' ),
+				$row['template'],
+				$row['ours'],
+				$row['theirs']
+			);
+		}
+
+		if ( Requirements::woocommerce_active() && ! Compatibility::active_gateways() ) {
+			$warnings[] = __( 'No payment gateway is currently available. Customers will not be able to complete checkout.', 'kanzoo-commerce-pages' );
+		}
+
+		return array(
+			'label' => __( 'Warnings', 'kanzoo-commerce-pages' ),
+			'rows'  => $warnings,
+		);
+	}
+
+	/**
+	 * Renders the report as plain text for the copy button.
+	 *
+	 * @return string
+	 */
+	public static function as_text(): string {
+		$report = self::report();
+		$lines  = array( '### Kanzoo Commerce Pages system report ###', '' );
+
+		foreach ( $report as $section ) {
+			$lines[] = '## ' . (string) $section['label'] . ' ##';
+
+			foreach ( (array) $section['rows'] as $key => $value ) {
+				$lines[] = is_int( $key )
+					? '- ' . (string) $value
+					: $key . ': ' . ( is_scalar( $value ) ? (string) $value : wp_json_encode( $value ) );
+			}
+
+			$lines[] = '';
+		}
+
+		return implode( "\n", $lines );
+	}
+}

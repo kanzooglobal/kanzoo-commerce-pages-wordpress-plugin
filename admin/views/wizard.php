@@ -1,0 +1,132 @@
+<?php
+/**
+ * Setup wizard screen.
+ *
+ * @package Kanzoo\CommercePages
+ *
+ * @var array<string,array<string,string>> $contexts   Page contexts.
+ * @var array<string,int>                  $pages      Current Kanzoo page ids.
+ * @var WP_Post[]                          $candidates Existing pages.
+ * @var array<string,array<string,mixed>>  $presets    Design presets.
+ * @var array<int,array<string,mixed>>     $blocks     Pages using WooCommerce blocks.
+ * @var bool                               $ready      Whether WooCommerce is active.
+ */
+
+use Kanzoo\CommercePages\Admin\Admin;
+use Kanzoo\CommercePages\Admin\Presets;
+
+defined( 'ABSPATH' ) || exit;
+?>
+<div class="wrap kcp-admin kcp-wizard">
+	<h1><?php esc_html_e( 'Kanzoo Commerce Pages setup', 'kanzoo-commerce-pages' ); ?></h1>
+
+	<?php if ( ! $ready ) : ?>
+		<div class="notice notice-error">
+			<p><?php esc_html_e( 'WooCommerce is not active, so pages cannot be configured yet. Activate WooCommerce and come back.', 'kanzoo-commerce-pages' ); ?></p>
+		</div>
+	<?php endif; ?>
+
+	<?php if ( $blocks ) : ?>
+		<div class="notice notice-warning">
+			<p><strong><?php esc_html_e( 'Block based pages detected', 'kanzoo-commerce-pages' ); ?></strong></p>
+			<ul style="list-style:disc;margin-left:20px">
+				<?php foreach ( $blocks as $kcp_block ) : ?>
+					<li>
+						<?php
+						printf(
+							/* translators: 1: page label, 2: page title, 3: block name. */
+							esc_html__( '%1$s → “%2$s” uses the %3$s block.', 'kanzoo-commerce-pages' ),
+							esc_html( (string) $kcp_block['label'] ),
+							esc_html( (string) $kcp_block['title'] ),
+							esc_html( (string) $kcp_block['block'] )
+						);
+						?>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+			<p><?php esc_html_e( 'Kanzoo renders the classic WooCommerce interfaces. If you assign Kanzoo pages, the block based cart or checkout is no longer used — but the original page is kept and can be restored from Tools at any time.', 'kanzoo-commerce-pages' ); ?></p>
+		</div>
+	<?php endif; ?>
+
+	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="kcp-panel">
+		<input type="hidden" name="action" value="kcp_wizard" />
+		<?php wp_nonce_field( 'kcp_wizard' ); ?>
+
+		<h2><?php esc_html_e( '1. Choose your pages', 'kanzoo-commerce-pages' ); ?></h2>
+		<p class="description"><?php esc_html_e( 'Create a new page for each interface, or point Kanzoo at a page you already have. Existing pages are never duplicated: if a Kanzoo page already exists it is reused.', 'kanzoo-commerce-pages' ); ?></p>
+
+		<table class="form-table kcp-form-table" role="presentation">
+			<tbody>
+				<?php foreach ( $contexts as $kcp_key => $kcp_config ) : ?>
+					<?php $kcp_current = $pages[ $kcp_key ] ?? 0; ?>
+					<tr>
+						<th scope="row">
+							<label for="kcp-wizard-<?php echo esc_attr( $kcp_key ); ?>"><?php echo esc_html( $kcp_config['label'] ); ?></label>
+						</th>
+						<td>
+							<select id="kcp-wizard-<?php echo esc_attr( $kcp_key ); ?>" name="kcp_page_<?php echo esc_attr( $kcp_key ); ?>">
+								<option value="create" <?php selected( 0, $kcp_current ); ?>><?php esc_html_e( 'Create a new page', 'kanzoo-commerce-pages' ); ?></option>
+								<option value="skip"><?php esc_html_e( 'Skip for now', 'kanzoo-commerce-pages' ); ?></option>
+								<?php foreach ( $candidates as $kcp_candidate ) : ?>
+									<option value="<?php echo esc_attr( (string) $kcp_candidate->ID ); ?>" <?php selected( $kcp_current, $kcp_candidate->ID ); ?>>
+										<?php
+										printf(
+											/* translators: 1: page title, 2: page id. */
+											esc_html__( 'Use “%1$s” (#%2$d)', 'kanzoo-commerce-pages' ),
+											esc_html( $kcp_candidate->post_title ),
+											(int) $kcp_candidate->ID
+										);
+										?>
+									</option>
+								<?php endforeach; ?>
+							</select>
+							<p class="description"><code>[<?php echo esc_html( $kcp_config['shortcode'] ); ?>]</code></p>
+						</td>
+					</tr>
+				<?php endforeach; ?>
+			</tbody>
+		</table>
+
+		<h2><?php esc_html_e( '2. Pick a starting design', 'kanzoo-commerce-pages' ); ?></h2>
+
+		<fieldset class="kcp-radio-list">
+			<legend class="screen-reader-text"><?php esc_html_e( 'Design preset', 'kanzoo-commerce-pages' ); ?></legend>
+
+			<?php foreach ( $presets as $kcp_key => $kcp_preset ) : ?>
+				<label>
+					<input type="radio" name="kcp_preset" value="<?php echo esc_attr( (string) $kcp_key ); ?>" <?php checked( $kcp_key, Presets::default_key() ); ?> />
+					<strong><?php echo esc_html( (string) $kcp_preset['label'] ); ?></strong>
+					<span class="description"><?php echo esc_html( (string) $kcp_preset['description'] ); ?></span>
+				</label>
+			<?php endforeach; ?>
+		</fieldset>
+
+		<h2><?php esc_html_e( '3. Activate', 'kanzoo-commerce-pages' ); ?></h2>
+
+		<p>
+			<label>
+				<input type="checkbox" name="kcp_assign" value="1" checked />
+				<?php esc_html_e( 'Use the Kanzoo pages as the WooCommerce cart, checkout and account pages', 'kanzoo-commerce-pages' ); ?>
+			</label>
+		</p>
+		<p class="description"><?php esc_html_e( 'Your current WooCommerce page settings are saved first, so you can restore them with one click from the Pages screen.', 'kanzoo-commerce-pages' ); ?></p>
+
+		<p class="submit">
+			<button type="submit" class="button button-primary button-hero"><?php esc_html_e( 'Finish setup', 'kanzoo-commerce-pages' ); ?></button>
+		</p>
+	</form>
+
+	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+		<input type="hidden" name="action" value="kcp_wizard_skip" />
+		<?php wp_nonce_field( 'kcp_wizard_skip' ); ?>
+		<button type="submit" class="button-link">
+			<?php esc_html_e( 'Skip the wizard and configure everything manually', 'kanzoo-commerce-pages' ); ?>
+		</button>
+	</form>
+
+	<p>
+		<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . Admin::MENU_SLUG ) ); ?>">
+			<?php esc_html_e( 'Back to the Kanzoo dashboard', 'kanzoo-commerce-pages' ); ?>
+		</a>
+	</p>
+</div>

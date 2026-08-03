@@ -1,0 +1,262 @@
+<?php
+/**
+ * Design presets.
+ *
+ * @package Kanzoo\CommercePages
+ */
+
+declare( strict_types = 1 );
+
+namespace Kanzoo\CommercePages\Admin;
+
+use Kanzoo\CommercePages\Defaults;
+use Kanzoo\CommercePages\Sanitizer;
+use Kanzoo\CommercePages\Settings;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Ships original design presets.
+ *
+ * Presets only ever touch design and layout values. Page assignments, replacement mode
+ * and every other functional setting are left untouched.
+ */
+final class Presets {
+
+	/**
+	 * Returns the available presets.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	public static function all(): array {
+		$presets = array(
+			'modern-split'    => array(
+				'label'       => __( 'Modern Split', 'kanzoo-commerce-pages' ),
+				'description' => __( 'Two clean columns, compact fields, a neutral summary panel and a sticky order summary. This is the default Kanzoo look.', 'kanzoo-commerce-pages' ),
+				'values'      => array(
+					'design'   => array(
+						'color_primary'      => '#1a1a1a',
+						'color_secondary'    => '#5b6470',
+						'color_accent'       => '#1773b0',
+						'color_text'         => '#1f2328',
+						'color_text_muted'   => '#6b7280',
+						'color_heading'      => '#111418',
+						'color_page_bg'      => '#ffffff',
+						'color_content_bg'   => '#ffffff',
+						'color_summary_bg'   => '#fafafa',
+						'color_border'       => '#e1e3e5',
+						'color_input_bg'     => '#ffffff',
+						'color_button_bg'    => '#1773b0',
+						'color_button_text'  => '#ffffff',
+						'color_button_hover' => '#125c8d',
+						'font_family'        => 'system',
+						'font_size_base'     => 15,
+						'font_size_heading'  => 19,
+						'line_height'        => 1.5,
+						'radius'             => 10,
+						'radius_input'       => 8,
+						'radius_button'      => 8,
+						'shadow'             => 'none',
+						'container_width'    => 1160,
+						'column_gap'         => 64,
+						'section_spacing'    => 32,
+						'field_spacing'      => 12,
+						'input_height'       => 48,
+						'button_height'      => 52,
+					),
+					'checkout' => array(
+						'layout'          => 'split',
+						'col_left_width'  => 55,
+						'col_right_width' => 45,
+						'sticky_summary'  => true,
+						'show_thumbnails' => true,
+						'show_qty_badge'  => true,
+						'mobile_summary'  => 'collapsed',
+					),
+					'cart'     => array(
+						'layout'        => 'split',
+						'sticky_totals' => true,
+						'image_size'    => 88,
+						'qty_style'     => 'stepper',
+					),
+				),
+			),
+			'minimal-checkout' => array(
+				'label'       => __( 'Minimal Checkout', 'kanzoo-commerce-pages' ),
+				'description' => __( 'White throughout, fewer borders, generous spacing and squared corners for a quiet, editorial feel.', 'kanzoo-commerce-pages' ),
+				'values'      => array(
+					'design'   => array(
+						'color_primary'      => '#111111',
+						'color_secondary'    => '#6b6b6b',
+						'color_accent'       => '#111111',
+						'color_text'         => '#111111',
+						'color_text_muted'   => '#7a7a7a',
+						'color_heading'      => '#000000',
+						'color_page_bg'      => '#ffffff',
+						'color_content_bg'   => '#ffffff',
+						'color_summary_bg'   => '#ffffff',
+						'color_border'       => '#e6e6e6',
+						'color_input_bg'     => '#ffffff',
+						'color_button_bg'    => '#111111',
+						'color_button_text'  => '#ffffff',
+						'color_button_hover' => '#333333',
+						'font_family'        => 'system',
+						'font_size_base'     => 16,
+						'font_size_heading'  => 20,
+						'line_height'        => 1.6,
+						'radius'             => 2,
+						'radius_input'       => 2,
+						'radius_button'      => 2,
+						'shadow'             => 'none',
+						'container_width'    => 1080,
+						'column_gap'         => 80,
+						'section_spacing'    => 40,
+						'field_spacing'      => 14,
+						'input_height'       => 52,
+						'button_height'      => 56,
+					),
+					'checkout' => array(
+						'layout'          => 'split',
+						'col_left_width'  => 58,
+						'col_right_width' => 42,
+						'sticky_summary'  => true,
+						'show_qty_badge'  => false,
+						'mobile_summary'  => 'collapsed',
+					),
+					'cart'     => array(
+						'layout'        => 'split',
+						'sticky_totals' => true,
+						'image_size'    => 96,
+						'qty_style'     => 'plain',
+					),
+				),
+			),
+			'soft-commerce'    => array(
+				'label'       => __( 'Soft Commerce', 'kanzoo-commerce-pages' ),
+				'description' => __( 'Warm page background, rounded cards, soft shadows and roomier spacing for lifestyle and boutique stores.', 'kanzoo-commerce-pages' ),
+				'values'      => array(
+					'design'   => array(
+						'color_primary'      => '#2b2440',
+						'color_secondary'    => '#6f6784',
+						'color_accent'       => '#6d5bd0',
+						'color_text'         => '#2b2440',
+						'color_text_muted'   => '#7b748c',
+						'color_heading'      => '#1e1930',
+						'color_page_bg'      => '#f7f5fb',
+						'color_content_bg'   => '#ffffff',
+						'color_summary_bg'   => '#ffffff',
+						'color_border'       => '#e7e3f2',
+						'color_input_bg'     => '#ffffff',
+						'color_button_bg'    => '#6d5bd0',
+						'color_button_text'  => '#ffffff',
+						'color_button_hover' => '#5a49b8',
+						'font_family'        => 'rounded',
+						'font_size_base'     => 15,
+						'font_size_heading'  => 20,
+						'line_height'        => 1.6,
+						'radius'             => 18,
+						'radius_input'       => 14,
+						'radius_button'      => 999,
+						'shadow'             => 'md',
+						'container_width'    => 1200,
+						'column_gap'         => 56,
+						'section_spacing'    => 36,
+						'field_spacing'      => 14,
+						'input_height'       => 52,
+						'button_height'      => 56,
+					),
+					'checkout' => array(
+						'layout'          => 'split',
+						'col_left_width'  => 54,
+						'col_right_width' => 46,
+						'sticky_summary'  => true,
+						'show_thumbnails' => true,
+						'show_qty_badge'  => true,
+						'mobile_summary'  => 'expanded',
+					),
+					'cart'     => array(
+						'layout'        => 'split',
+						'sticky_totals' => true,
+						'image_size'    => 92,
+						'qty_style'     => 'stepper',
+					),
+				),
+			),
+		);
+
+		/**
+		 * Filters the available design presets.
+		 *
+		 * @since 1.0.0
+		 *
+		 * @param array<string,array<string,mixed>> $presets Presets.
+		 */
+		return (array) apply_filters( 'kcp_design_presets', $presets );
+	}
+
+	/**
+	 * Returns the default preset key.
+	 *
+	 * @return string
+	 */
+	public static function default_key(): string {
+		return 'modern-split';
+	}
+
+	/**
+	 * Applies a preset.
+	 *
+	 * @param string $key Preset key.
+	 * @return bool True when the preset existed and was applied.
+	 */
+	public static function apply( string $key ): bool {
+		$presets = self::all();
+
+		if ( ! isset( $presets[ $key ] ) ) {
+			return false;
+		}
+
+		$stored = get_option( Settings::OPTION, array() );
+		$stored = is_array( $stored ) ? $stored : array();
+		$schema = Defaults::schema();
+
+		foreach ( (array) $presets[ $key ]['values'] as $group => $values ) {
+			if ( ! isset( $schema[ $group ] ) || ! is_array( $values ) ) {
+				continue;
+			}
+
+			foreach ( $values as $field => $value ) {
+				if ( ! isset( $schema[ $group ][ $field ] ) ) {
+					continue;
+				}
+
+				$stored[ $group ][ $field ] = Sanitizer::field( $value, $schema[ $group ][ $field ] );
+			}
+		}
+
+		Settings::save( $stored );
+		update_option( 'kcp_active_preset', $key, false );
+
+		/**
+		 * Fires after a design preset has been applied.
+		 *
+		 * @since 1.0.0
+		 *
+		 * @param string $key Preset key.
+		 */
+		do_action( 'kcp_preset_applied', $key );
+
+		return true;
+	}
+
+	/**
+	 * Returns the currently applied preset key.
+	 *
+	 * @return string
+	 */
+	public static function active(): string {
+		$active = get_option( 'kcp_active_preset', self::default_key() );
+
+		return is_string( $active ) && isset( self::all()[ $active ] ) ? $active : self::default_key();
+	}
+}

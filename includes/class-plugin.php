@@ -1,0 +1,222 @@
+<?php
+/**
+ * Plugin container and bootstrap.
+ *
+ * @package Kanzoo\CommercePages
+ */
+
+declare( strict_types = 1 );
+
+namespace Kanzoo\CommercePages;
+
+use Kanzoo\CommercePages\Account\Account;
+use Kanzoo\CommercePages\Admin\Admin;
+use Kanzoo\CommercePages\Cart\Cart;
+use Kanzoo\CommercePages\Checkout\Checkout;
+use Kanzoo\CommercePages\Frontend\Frontend;
+use Kanzoo\CommercePages\Tracking\Tracking;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Wires every service together.
+ *
+ * Services are constructed once and handed to their collaborators explicitly, which keeps
+ * the object graph testable and avoids hidden global state.
+ */
+final class Plugin {
+
+	/**
+	 * Singleton instance.
+	 */
+	private static ?self $instance = null;
+
+	/**
+	 * Constructed services keyed by identifier.
+	 *
+	 * @var array<string,object>
+	 */
+	private array $services = array();
+
+	/**
+	 * Whether boot() has already run.
+	 */
+	private bool $booted = false;
+
+	/**
+	 * Private constructor.
+	 */
+	private function __construct() {}
+
+	/**
+	 * Returns the shared instance.
+	 *
+	 * @return self
+	 */
+	public static function instance(): self {
+		if ( null === self::$instance ) {
+			self::$instance = new self();
+		}
+
+		return self::$instance;
+	}
+
+	/**
+	 * Returns a constructed service.
+	 *
+	 * @param string $id Service id.
+	 * @return object|null
+	 */
+	public function get( string $id ): ?object {
+		return $this->services[ $id ] ?? null;
+	}
+
+	/**
+	 * Boots the plugin.
+	 *
+	 * @return void
+	 */
+	public function boot(): void {
+		if ( $this->booted ) {
+			return;
+		}
+
+		$this->booted = true;
+
+		load_plugin_textdomain( 'kanzoo-commerce-pages', false, dirname( KCP_PLUGIN_BASENAME ) . '/languages' );
+
+		$requirements = new Requirements();
+
+		if ( ! $requirements->met() ) {
+			add_action( 'admin_notices', array( $requirements, 'render_notice' ) );
+
+			// The admin screens still load so the shop owner can read the System Status.
+			if ( is_admin() && Requirements::woocommerce_active() ) {
+				$this->boot_admin();
+			}
+
+			return;
+		}
+
+		$this->build_services();
+		$this->register_services();
+		$this->maybe_upgrade();
+
+		add_action( 'init', array( Page_Manager::class, 'maybe_flush_rewrite_rules' ), 999 );
+
+		/**
+		 * Fires once every Kanzoo service is registered.
+		 *
+		 * @since 1.0.0
+		 *
+		 * @param Plugin $plugin Plugin container.
+		 */
+		do_action( 'kcp_loaded', $this );
+	}
+
+	/**
+	 * Constructs the services.
+	 *
+	 * @return void
+	 */
+	private function build_services(): void {
+		$this->services['template_loader'] = new Template_Loader();
+		$this->services['checkout']        = new Checkout();
+		$this->services['cart']            = new Cart();
+		$this->services['account']         = new Account();
+		$this->services['tracking']        = new Tracking();
+		$this->services['assets']          = new Assets();
+		$this->services['compatibility']   = new Compatibility();
+		$this->services['preview']         = new Preview();
+		$this->services['ajax']            = new Ajax();
+		$this->services['frontend']        = new Frontend();
+		$this->services['shortcodes']      = new Shortcodes(
+			$this->services['checkout'],
+			$this->services['cart'],
+			$this->services['account'],
+			$this->services['tracking']
+		);
+	}
+
+	/**
+	 * Registers the hooks of every service.
+	 *
+	 * @return void
+	 */
+	private function register_services(): void {
+		$this->services['template_loader']->register();
+		$this->services['shortcodes']->register();
+		$this->services['checkout']->register();
+		$this->services['cart']->register();
+		$this->services['account']->register();
+		$this->services['compatibility']->register();
+		$this->services['ajax']->register();
+
+		if ( is_admin() ) {
+			$this->services['preview']->register();
+			$this->boot_admin();
+		}
+
+		if ( ! is_admin() || wp_doing_ajax() ) {
+			$this->services['assets']->register();
+			$this->services['frontend']->register();
+		}
+	}
+
+	/**
+	 * Boots the admin layer.
+	 *
+	 * @return void
+	 */
+	private function boot_admin(): void {
+		if ( isset( $this->services['admin'] ) ) {
+			return;
+		}
+
+		$this->services['admin'] = new Admin();
+		$this->services['admin']->register();
+	}
+
+	/**
+	 * Runs upgrade routines when the stored version is behind.
+	 *
+	 * @return void
+	 */
+	private function maybe_upgrade(): void {
+		$stored = (string) get_option( 'kcp_version', '' );
+
+		if ( $stored === KCP_VERSION ) {
+			return;
+		}
+
+		if ( '' !== $stored ) {
+			// Top up any settings added since the stored version and refresh the CSS cache.
+			$existing = get_option( Settings::OPTION, array() );
+			$existing = is_array( $existing ) ? $existing : array();
+
+			foreach ( Defaults::localized_all() as $group => $fields ) {
+				foreach ( $fields as $key => $value ) {
+					if ( ! isset( $existing[ $group ] ) || ! array_key_exists( $key, (array) $existing[ $group ] ) ) {
+						$existing[ $group ][ $key ] = $value;
+					}
+				}
+			}
+
+			update_option( Settings::OPTION, $existing, false );
+			Settings::flush();
+		}
+
+		update_option( 'kcp_version', KCP_VERSION, false );
+		update_option( 'kcp_db_version', DB_VERSION, false );
+
+		/**
+		 * Fires after the plugin upgrade routine has run.
+		 *
+		 * @since 1.0.0
+		 *
+		 * @param string $from Previous version.
+		 * @param string $to   New version.
+		 */
+		do_action( 'kcp_upgraded', $stored, KCP_VERSION );
+	}
+}

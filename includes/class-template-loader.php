@@ -1,0 +1,460 @@
+<?php
+/**
+ * Scoped WooCommerce template overrides and plugin template rendering.
+ *
+ * @package Kanzoo\CommercePages
+ */
+
+declare( strict_types = 1 );
+
+namespace Kanzoo\CommercePages;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Swaps WooCommerce templates for Kanzoo designs while a context is active.
+ *
+ * Overrides are deliberately scoped. Outside an active context WooCommerce resolves
+ * templates exactly as it normally would, so emails, product pages and other plugins
+ * are never affected.
+ */
+final class Template_Loader {
+
+	/**
+	 * Session key used to remember which contexts a customer is currently using.
+	 */
+	private const SESSION_KEY = 'kcp_active_contexts';
+
+	/**
+	 * Active context stack.
+	 *
+	 * @var array<string,int>
+	 */
+	private array $active = array();
+
+	/**
+	 * Singleton instance so template helpers can reach the loader.
+	 */
+	private static ?self $instance = null;
+
+	/**
+	 * Constructor.
+	 */
+	public function __construct() {
+		self::$instance = $this;
+	}
+
+	/**
+	 * Returns the shared instance.
+	 *
+	 * @return self
+	 */
+	public static function instance(): self {
+		if ( null === self::$instance ) {
+			self::$instance = new self();
+		}
+
+		return self::$instance;
+	}
+
+	/**
+	 * Registers the WooCommerce template filters.
+	 *
+	 * @return void
+	 */
+	public function register(): void {
+		add_filter( 'wc_get_template', array( $this, 'filter_template' ), 20, 5 );
+		add_filter( 'wc_get_template_part', array( $this, 'filter_template_part' ), 20, 3 );
+		add_action( 'wp', array( $this, 'maybe_activate_for_ajax' ), 1 );
+	}
+
+	/**
+	 * Returns the override map.
+	 *
+	 * @return array<string,array<string,string>>
+	 */
+	public static function map(): array {
+		$map = array(
+			'checkout' => array(
+				'checkout/form-checkout.php'   => 'checkout/form-checkout',
+				'checkout/review-order.php'    => 'checkout/review-order',
+				'checkout/payment.php'         => 'checkout/payment',
+				'checkout/payment-method.php'  => 'checkout/payment-method',
+				'checkout/form-coupon.php'     => 'checkout/form-coupon',
+				'checkout/cart-errors.php'     => 'checkout/cart-errors',
+				'checkout/thankyou.php'        => 'checkout/thankyou',
+				'cart/cart-shipping.php'       => 'common/cart-shipping',
+				'order/order-details.php'      => 'common/order-details',
+				'order/order-details-item.php' => 'common/order-details-item',
+			),
+			'cart'     => array(
+				'cart/cart.php'                 => 'cart/cart',
+				'cart/cart-empty.php'           => 'cart/cart-empty',
+				'cart/cart-totals.php'          => 'cart/cart-totals',
+				'cart/cart-shipping.php'        => 'common/cart-shipping',
+				'cart/shipping-calculator.php'  => 'cart/shipping-calculator',
+				'cart/cross-sells.php'          => 'cart/cross-sells',
+				'cart/proceed-to-checkout-button.php' => 'cart/proceed-to-checkout-button',
+			),
+			'minicart' => array(
+				'cart/mini-cart.php' => 'cart/mini-cart',
+			),
+			'account'  => array(
+				'myaccount/my-account.php'    => 'my-account/my-account',
+				'myaccount/navigation.php'    => 'my-account/navigation',
+				'myaccount/dashboard.php'     => 'my-account/dashboard',
+				'myaccount/orders.php'        => 'my-account/orders',
+				'myaccount/form-login.php'    => 'my-account/form-login',
+				'myaccount/my-address.php'    => 'my-account/my-address',
+				'myaccount/downloads.php'     => 'my-account/downloads',
+				'myaccount/view-order.php'    => 'my-account/view-order',
+				'order/order-details.php'     => 'common/order-details',
+				'order/order-details-item.php' => 'common/order-details-item',
+				'cart/cart-shipping.php'      => 'common/cart-shipping',
+			),
+			'tracking' => array(
+				'order/form-tracking.php'      => 'order-tracking/form-tracking',
+				'order/tracking.php'           => 'order-tracking/tracking',
+				'order/order-details.php'      => 'common/order-details',
+				'order/order-details-item.php' => 'common/order-details-item',
+			),
+		);
+
+		/**
+		 * Filters the WooCommerce template override map.
+		 *
+		 * @since 1.0.0
+		 *
+		 * @param array<string,array<string,string>> $map Context => [ WooCommerce template => Kanzoo template ].
+		 */
+		return (array) apply_filters( 'kcp_template_override_map', $map );
+	}
+
+	/**
+	 * Activates a context.
+	 *
+	 * @param string $context Context key.
+	 * @return void
+	 */
+	public function activate( string $context ): void {
+		$this->active[ $context ] = ( $this->active[ $context ] ?? 0 ) + 1;
+		$this->remember( $context );
+	}
+
+	/**
+	 * Deactivates a context.
+	 *
+	 * @param string $context Context key.
+	 * @return void
+	 */
+	public function deactivate( string $context ): void {
+		if ( ! isset( $this->active[ $context ] ) ) {
+			return;
+		}
+
+		--$this->active[ $context ];
+
+		if ( $this->active[ $context ] < 1 ) {
+			unset( $this->active[ $context ] );
+		}
+	}
+
+	/**
+	 * Whether a context is currently active.
+	 *
+	 * @param string|null $context Context key or null for any.
+	 * @return bool
+	 */
+	public function is_active( ?string $context = null ): bool {
+		if ( null === $context ) {
+			return (bool) $this->active;
+		}
+
+		return isset( $this->active[ $context ] );
+	}
+
+	/**
+	 * Stores the context in the WooCommerce session so later AJAX requests are recognised.
+	 *
+	 * @param string $context Context key.
+	 * @return void
+	 */
+	private function remember( string $context ): void {
+		if ( ! function_exists( 'WC' ) || ! WC()->session || ! WC()->session->has_session() ) {
+			return;
+		}
+
+		$stored = WC()->session->get( self::SESSION_KEY );
+		$stored = is_array( $stored ) ? $stored : array();
+
+		if ( in_array( $context, $stored, true ) ) {
+			return;
+		}
+
+		$stored[] = $context;
+		WC()->session->set( self::SESSION_KEY, array_values( array_unique( $stored ) ) );
+	}
+
+	/**
+	 * Re-activates contexts for the WooCommerce AJAX endpoints our pages talk to.
+	 *
+	 * @return void
+	 */
+	public function maybe_activate_for_ajax(): void {
+		if ( ! $this->is_ajax_request() ) {
+			return;
+		}
+
+		$action = $this->current_ajax_action();
+		if ( '' === $action ) {
+			return;
+		}
+
+		$checkout_actions = array( 'update_order_review', 'checkout', 'apply_coupon', 'remove_coupon' );
+		$cart_actions     = array( 'apply_coupon', 'remove_coupon', 'update_shipping_method', 'get_cart_totals', 'remove_from_cart', 'update_order_review' );
+
+		$remembered = array();
+		if ( function_exists( 'WC' ) && WC()->session ) {
+			$stored     = WC()->session->get( self::SESSION_KEY );
+			$remembered = is_array( $stored ) ? $stored : array();
+		}
+
+		if ( in_array( $action, $checkout_actions, true ) && in_array( 'checkout', $remembered, true ) ) {
+			$this->activate( 'checkout' );
+		}
+
+		if ( in_array( $action, $cart_actions, true ) && in_array( 'cart', $remembered, true ) ) {
+			$this->activate( 'cart' );
+		}
+
+		if ( 'get_refreshed_fragments' === $action || 'add_to_cart' === $action || 'remove_from_cart' === $action ) {
+			$this->activate( 'minicart' );
+		}
+	}
+
+	/**
+	 * Whether the current request is an AJAX request.
+	 *
+	 * @return bool
+	 */
+	private function is_ajax_request(): bool {
+		if ( wp_doing_ajax() ) {
+			return true;
+		}
+
+		return function_exists( 'WC' ) && defined( 'WC_DOING_AJAX' ) && WC_DOING_AJAX;
+	}
+
+	/**
+	 * Returns the WooCommerce or WordPress AJAX action name.
+	 *
+	 * Read-only inspection of the request; nothing is persisted from it.
+	 *
+	 * @return string
+	 */
+	private function current_ajax_action(): string {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read only routing check, the endpoints verify their own nonces.
+		if ( isset( $_GET['wc-ajax'] ) ) {
+			return sanitize_key( wp_unslash( $_GET['wc-ajax'] ) );
+		}
+		if ( isset( $_REQUEST['action'] ) ) {
+			$action = sanitize_key( wp_unslash( $_REQUEST['action'] ) );
+			return str_starts_with( $action, 'woocommerce_' ) ? substr( $action, 12 ) : $action;
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+		return '';
+	}
+
+	/**
+	 * Swaps a WooCommerce template for the Kanzoo equivalent.
+	 *
+	 * @param string               $template      Resolved template path.
+	 * @param string               $template_name Template name.
+	 * @param array<string,mixed>  $args          Template args.
+	 * @param string               $template_path Theme template path.
+	 * @param string               $default_path  Plugin default path.
+	 * @return string
+	 */
+	public function filter_template( string $template, string $template_name, array $args, string $template_path, string $default_path ): string {
+		if ( ! $this->active ) {
+			return $template;
+		}
+
+		$override = $this->find_override( $template_name );
+		if ( null === $override ) {
+			return $template;
+		}
+
+		if ( Settings::flag( 'advanced', 'respect_theme_templates' ) && $this->is_theme_override( $template, $template_name ) ) {
+			return $template;
+		}
+
+		$file = $this->locate( $override );
+
+		return '' !== $file ? $file : $template;
+	}
+
+	/**
+	 * Swaps template parts (content-*.php) when required.
+	 *
+	 * @param string $template Resolved path.
+	 * @param string $slug     Slug.
+	 * @param string $name     Name.
+	 * @return string
+	 */
+	public function filter_template_part( string $template, string $slug, string $name ): string {
+		if ( ! $this->active ) {
+			return $template;
+		}
+
+		$key      = '' !== $name ? $slug . '-' . $name . '.php' : $slug . '.php';
+		$override = $this->find_override( $key );
+
+		if ( null === $override ) {
+			return $template;
+		}
+
+		$file = $this->locate( $override );
+
+		return '' !== $file ? $file : $template;
+	}
+
+	/**
+	 * Finds an override for a template name in any active context.
+	 *
+	 * @param string $template_name WooCommerce template name.
+	 * @return string|null
+	 */
+	private function find_override( string $template_name ): ?string {
+		$map = self::map();
+
+		foreach ( array_keys( $this->active ) as $context ) {
+			if ( isset( $map[ $context ][ $template_name ] ) ) {
+				return $map[ $context ][ $template_name ];
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Detects whether the resolved path comes from a theme.
+	 *
+	 * @param string $template      Resolved path.
+	 * @param string $template_name Template name.
+	 * @return bool
+	 */
+	private function is_theme_override( string $template, string $template_name ): bool {
+		unset( $template_name );
+
+		$stylesheet = wp_normalize_path( get_stylesheet_directory() );
+		$parent     = wp_normalize_path( get_template_directory() );
+		$template   = wp_normalize_path( $template );
+
+		return str_starts_with( $template, $stylesheet ) || str_starts_with( $template, $parent );
+	}
+
+	/**
+	 * Resolves a Kanzoo template name to a readable file.
+	 *
+	 * Child themes may override any Kanzoo template by placing a file at
+	 * `yourtheme/kanzoo-commerce-pages/{name}.php`.
+	 *
+	 * @param string $name Template name without extension, relative to templates/.
+	 * @return string Absolute path, or an empty string when nothing was found.
+	 */
+	public static function locate( string $name ): string {
+		$name = ltrim( str_replace( array( '..', "\0" ), '', $name ), '/' );
+		$file = $name . '.php';
+
+		$candidates = array(
+			trailingslashit( get_stylesheet_directory() ) . 'kanzoo-commerce-pages/' . $file,
+			trailingslashit( get_template_directory() ) . 'kanzoo-commerce-pages/' . $file,
+			KCP_PLUGIN_DIR . 'templates/' . $file,
+		);
+
+		$path = '';
+		foreach ( $candidates as $candidate ) {
+			if ( is_readable( $candidate ) ) {
+				$path = $candidate;
+				break;
+			}
+		}
+
+		/**
+		 * Filters the resolved Kanzoo template path.
+		 *
+		 * @since 1.0.0
+		 *
+		 * @param string $path Absolute path or empty string.
+		 * @param string $name Template name without extension.
+		 */
+		return (string) apply_filters( 'kcp_template_path', $path, $name );
+	}
+
+	/**
+	 * Renders a Kanzoo template part.
+	 *
+	 * @param string              $name Template name without extension.
+	 * @param array<string,mixed> $args Variables made available to the template.
+	 * @return void
+	 */
+	public static function render( string $name, array $args = array() ): void {
+		$file = self::locate( $name );
+
+		if ( '' === $file ) {
+			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+				/* translators: %s: template name. */
+				wc_get_logger()->warning( sprintf( 'Kanzoo Commerce Pages: template "%s" was not found.', $name ), array( 'source' => 'kanzoo-commerce-pages' ) );
+			}
+			return;
+		}
+
+		if ( $args ) {
+			// phpcs:ignore WordPress.PHP.DontExtract.extract_extract -- controlled, plugin supplied keys only.
+			extract( $args, EXTR_SKIP );
+		}
+
+		include $file;
+	}
+
+	/**
+	 * WooCommerce template versions the Kanzoo overrides were written against.
+	 *
+	 * Used by the System Status screen to warn when WooCommerce ships a newer template.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function template_versions(): array {
+		return array(
+			'checkout/form-checkout.php'   => '3.5.0',
+			'checkout/review-order.php'    => '5.2.0',
+			'checkout/payment.php'         => '8.9.0',
+			'checkout/payment-method.php'  => '3.5.3',
+			'checkout/form-coupon.php'     => '9.4.0',
+			'checkout/cart-errors.php'     => '2.3.8',
+			'checkout/thankyou.php'        => '8.1.0',
+			'cart/cart.php'                => '7.9.0',
+			'cart/cart-empty.php'          => '7.0.1',
+			'cart/cart-totals.php'         => '2.3.6',
+			'cart/cart-shipping.php'       => '7.0.1',
+			'cart/shipping-calculator.php' => '8.9.0',
+			'cart/cross-sells.php'         => '3.0.0',
+			'cart/mini-cart.php'           => '9.4.0',
+			'cart/proceed-to-checkout-button.php' => '8.0.0',
+			'myaccount/my-account.php'     => '9.5.0',
+			'myaccount/navigation.php'     => '9.3.0',
+			'myaccount/dashboard.php'      => '4.4.0',
+			'myaccount/orders.php'         => '9.6.0',
+			'myaccount/form-login.php'     => '9.4.0',
+			'myaccount/my-address.php'     => '9.3.0',
+			'myaccount/downloads.php'      => '9.3.0',
+			'myaccount/view-order.php'     => '9.6.0',
+			'order/form-tracking.php'      => '9.5.0',
+			'order/tracking.php'           => '3.4.0',
+			'order/order-details.php'      => '9.5.0',
+			'order/order-details-item.php' => '9.4.0',
+		);
+	}
+}

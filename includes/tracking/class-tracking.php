@@ -1,0 +1,279 @@
+<?php
+/**
+ * Order tracking controller.
+ *
+ * @package Kanzoo\CommercePages
+ */
+
+declare( strict_types = 1 );
+
+namespace Kanzoo\CommercePages\Tracking;
+
+use Kanzoo\CommercePages\Settings;
+use Kanzoo\CommercePages\Template_Loader;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Renders the Kanzoo order tracking interface.
+ *
+ * Lookup and authorisation are delegated to `WC_Shortcode_Order_Tracking`, which pairs
+ * the submitted order id with the billing email before any order data is exposed.
+ */
+final class Tracking {
+
+	/**
+	 * Whether the tracking context is active.
+	 *
+	 * @return bool
+	 */
+	public function is_active(): bool {
+		return Template_Loader::instance()->is_active( 'tracking' );
+	}
+
+	/**
+	 * Renders the tracking interface.
+	 *
+	 * @return string
+	 */
+	public function render(): string {
+		if ( ! function_exists( 'WC' ) ) {
+			return '';
+		}
+
+		$loader = Template_Loader::instance();
+		$loader->activate( 'tracking' );
+
+		ob_start();
+
+		printf( '<div class="%s">', esc_attr( kcp_wrapper_classes( 'tracking' ) ) );
+
+		/**
+		 * Fires before the Kanzoo order tracking markup.
+		 *
+		 * @since 1.0.0
+		 */
+		do_action( 'kcp_before_order_tracking' );
+
+		\WC_Shortcode_Order_Tracking::output( array() );
+
+		/**
+		 * Fires after the Kanzoo order tracking markup.
+		 *
+		 * @since 1.0.0
+		 */
+		do_action( 'kcp_after_order_tracking' );
+
+		echo '</div>';
+
+		$html = (string) ob_get_clean();
+
+		$loader->deactivate( 'tracking' );
+
+		return $html;
+	}
+
+	/**
+	 * Builds the timeline for an order.
+	 *
+	 * Each event is an array with `key`, `label`, `icon`, `state` (done|current|pending)
+	 * and an optional `date`.
+	 *
+	 * @param \WC_Order $order Order.
+	 * @return array<int,array<string,mixed>>
+	 */
+	public function timeline( \WC_Order $order ): array {
+		$status = $order->get_status();
+
+		$terminal = array(
+			'cancelled' => array(
+				'label' => __( 'Cancelled', 'kanzoo-commerce-pages' ),
+				'icon'  => 'x',
+			),
+			'failed'    => array(
+				'label' => __( 'Payment failed', 'kanzoo-commerce-pages' ),
+				'icon'  => 'alert',
+			),
+			'refunded'  => array(
+				'label' => __( 'Refunded', 'kanzoo-commerce-pages' ),
+				'icon'  => 'refund',
+			),
+		);
+
+		$created  = $order->get_date_created();
+		$paid     = $order->get_date_paid();
+		$modified = $order->get_date_modified();
+
+		if ( isset( $terminal[ $status ] ) ) {
+			$events = array(
+				array(
+					'key'   => 'placed',
+					'label' => __( 'Order placed', 'kanzoo-commerce-pages' ),
+					'icon'  => 'bag',
+					'state' => 'done',
+					'date'  => $created,
+				),
+				array(
+					'key'   => $status,
+					'label' => $terminal[ $status ]['label'],
+					'icon'  => $terminal[ $status ]['icon'],
+					'state' => 'current',
+					'date'  => $modified,
+				),
+			);
+
+			/** This filter is documented below. */
+			return (array) apply_filters( 'kcp_order_tracking_timeline_events', $events, $order );
+		}
+
+		$sequence = array(
+			array(
+				'key'   => 'placed',
+				'label' => __( 'Order placed', 'kanzoo-commerce-pages' ),
+				'icon'  => 'bag',
+				'date'  => $created,
+			),
+			array(
+				'key'   => 'confirmed',
+				'label' => __( 'Payment confirmed', 'kanzoo-commerce-pages' ),
+				'icon'  => 'card',
+				'date'  => $paid,
+			),
+			array(
+				'key'   => 'processing',
+				'label' => __( 'Preparing your order', 'kanzoo-commerce-pages' ),
+				'icon'  => 'box',
+				'date'  => null,
+			),
+			array(
+				'key'   => 'shipped',
+				'label' => __( 'On the way', 'kanzoo-commerce-pages' ),
+				'icon'  => 'truck',
+				'date'  => null,
+			),
+			array(
+				'key'   => 'completed',
+				'label' => __( 'Completed', 'kanzoo-commerce-pages' ),
+				'icon'  => 'check',
+				'date'  => 'completed' === $status ? $modified : null,
+			),
+		);
+
+		$reached = array(
+			'pending'    => 0,
+			'on-hold'    => 0,
+			'processing' => 2,
+			'completed'  => 4,
+		);
+
+		$index = $reached[ $status ] ?? 1;
+
+		if ( $paid && $index < 1 ) {
+			$index = 1;
+		}
+
+		foreach ( $sequence as $position => $event ) {
+			if ( $position < $index ) {
+				$sequence[ $position ]['state'] = 'done';
+			} elseif ( $position === $index ) {
+				$sequence[ $position ]['state'] = 'current';
+			} else {
+				$sequence[ $position ]['state'] = 'pending';
+			}
+		}
+
+		/**
+		 * Filters the order tracking timeline events.
+		 *
+		 * Shipment tracking plugins can append their own steps, for example a
+		 * "Handed to carrier" event including a tracking number.
+		 *
+		 * @since 1.0.0
+		 *
+		 * @param array<int,array<string,mixed>> $sequence Timeline events.
+		 * @param \WC_Order                      $order    Order.
+		 */
+		return (array) apply_filters( 'kcp_order_tracking_timeline_events', $sequence, $order );
+	}
+
+	/**
+	 * Returns shipment tracking rows supplied by third-party plugins.
+	 *
+	 * @param \WC_Order $order Order.
+	 * @return array<int,array<string,string>>
+	 */
+	public function tracking_details( \WC_Order $order ): array {
+		$details = array();
+
+		/**
+		 * Filters the shipment tracking rows shown on the tracking page.
+		 *
+		 * Each row supports `carrier`, `number`, `url` and `date` keys.
+		 *
+		 * @since 1.0.0
+		 *
+		 * @param array<int,array<string,string>> $details Tracking rows.
+		 * @param \WC_Order                       $order   Order.
+		 */
+		$details = (array) apply_filters( 'kcp_order_tracking_details', $details, $order );
+
+		$clean = array();
+		foreach ( $details as $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+
+			$clean[] = array(
+				'carrier' => isset( $row['carrier'] ) ? sanitize_text_field( (string) $row['carrier'] ) : '',
+				'number'  => isset( $row['number'] ) ? sanitize_text_field( (string) $row['number'] ) : '',
+				'url'     => isset( $row['url'] ) ? esc_url_raw( (string) $row['url'] ) : '',
+				'date'    => isset( $row['date'] ) ? sanitize_text_field( (string) $row['date'] ) : '',
+			);
+		}
+
+		return $clean;
+	}
+
+	/**
+	 * Returns the customer facing notes for an order.
+	 *
+	 * @param \WC_Order $order Order.
+	 * @return array<int,\WP_Comment>
+	 */
+	public function customer_notes( \WC_Order $order ): array {
+		if ( ! Settings::flag( 'tracking', 'show_notes' ) ) {
+			return array();
+		}
+
+		$notes = wc_get_order_notes(
+			array(
+				'order_id' => $order->get_id(),
+				'type'     => 'customer',
+				'orderby'  => 'date_created',
+				'order'    => 'DESC',
+			)
+		);
+
+		return is_array( $notes ) ? $notes : array();
+	}
+
+	/**
+	 * Returns the CSS modifier for an order status badge.
+	 *
+	 * @param string $status Order status.
+	 * @return string
+	 */
+	public function status_modifier( string $status ): string {
+		$map = array(
+			'completed'  => 'success',
+			'processing' => 'info',
+			'on-hold'    => 'warning',
+			'pending'    => 'warning',
+			'cancelled'  => 'muted',
+			'refunded'   => 'muted',
+			'failed'     => 'error',
+		);
+
+		return $map[ $status ] ?? 'info';
+	}
+}

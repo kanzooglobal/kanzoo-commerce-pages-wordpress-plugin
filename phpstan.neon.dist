@@ -1,0 +1,23 @@
+parameters:
+	level: 5
+	paths:
+		- kanzoo-commerce-pages.php
+		- uninstall.php
+		- includes
+		- admin
+		- public
+		- templates
+	excludePaths:
+		- vendor
+		- node_modules
+	bootstrapFiles:
+		- tools/phpstan-bootstrap.php
+	scanFiles:
+		- vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
+	treatPhpDocTypesAsCertain: false
+	ignoreErrors:
+		# Templates receive their variables from wc_get_template()/extract().
+		- '#Variable \$[a-zA-Z_]+ might not be defined#'
+
+includes:
+	- vendor/szepeviktor/phpstan-wordpress/extension.neon

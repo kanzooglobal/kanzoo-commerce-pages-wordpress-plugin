@@ -1,0 +1,76 @@
+<?php
+/**
+ * Settings screen with live preview.
+ *
+ * @package Kanzoo\CommercePages
+ *
+ * @var string        $group    Settings group key.
+ * @var string        $title    Screen title.
+ * @var \Kanzoo\CommercePages\Admin\Settings_Page $renderer Field renderer.
+ */
+
+use Kanzoo\CommercePages\Preview;
+
+defined( 'ABSPATH' ) || exit;
+
+$kcp_preview_views = array(
+	'design'   => 'checkout',
+	'checkout' => 'checkout',
+	'cart'     => 'cart',
+	'account'  => 'account',
+	'tracking' => 'tracking',
+);
+
+$kcp_view = $kcp_preview_views[ $group ] ?? '';
+?>
+<div class="kcp-settings">
+
+	<div class="kcp-settings__form">
+		<form method="post" action="<?php echo esc_url( admin_url( 'options.php' ) ); ?>" class="kcp-panel">
+			<?php settings_fields( 'kcp_group_' . $group ); ?>
+
+			<h2><?php echo esc_html( $title ); ?></h2>
+
+			<?php $renderer->render_group( $group ); ?>
+
+			<?php submit_button( __( 'Save changes', 'kanzoo-commerce-pages' ) ); ?>
+		</form>
+
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="kcp-panel kcp-panel--reset">
+			<input type="hidden" name="action" value="kcp_reset_settings" />
+			<input type="hidden" name="kcp_group" value="<?php echo esc_attr( $group ); ?>" />
+			<input type="hidden" name="kcp_return" value="<?php echo esc_attr( $group ); ?>" />
+			<?php wp_nonce_field( 'kcp_reset_settings' ); ?>
+
+			<h2><?php esc_html_e( 'Reset', 'kanzoo-commerce-pages' ); ?></h2>
+			<p class="description"><?php esc_html_e( 'Restores every field on this screen to its default value. Page assignments are never affected.', 'kanzoo-commerce-pages' ); ?></p>
+			<button type="submit" class="button" data-kcp-confirm><?php esc_html_e( 'Reset this section', 'kanzoo-commerce-pages' ); ?></button>
+		</form>
+	</div>
+
+	<?php if ( '' !== $kcp_view ) : ?>
+		<div class="kcp-settings__preview kcp-panel" data-kcp-preview>
+			<div class="kcp-preview__bar">
+				<h2><?php esc_html_e( 'Preview', 'kanzoo-commerce-pages' ); ?></h2>
+
+				<div class="kcp-preview__devices" role="group" aria-label="<?php esc_attr_e( 'Preview width', 'kanzoo-commerce-pages' ); ?>">
+					<button type="button" class="button is-active" data-kcp-preview-width="100%"><?php esc_html_e( 'Desktop', 'kanzoo-commerce-pages' ); ?></button>
+					<button type="button" class="button" data-kcp-preview-width="820px"><?php esc_html_e( 'Tablet', 'kanzoo-commerce-pages' ); ?></button>
+					<button type="button" class="button" data-kcp-preview-width="390px"><?php esc_html_e( 'Mobile', 'kanzoo-commerce-pages' ); ?></button>
+				</div>
+
+				<button type="button" class="button" data-kcp-preview-refresh><?php esc_html_e( 'Refresh', 'kanzoo-commerce-pages' ); ?></button>
+			</div>
+
+			<p class="description"><?php esc_html_e( 'Colours, spacing, typography and radii update as you type. Layout and copy changes appear after saving or refreshing. Preview data is sample data — no order can be placed from here.', 'kanzoo-commerce-pages' ); ?></p>
+
+			<div class="kcp-preview__frame">
+				<iframe title="<?php esc_attr_e( 'Kanzoo interface preview', 'kanzoo-commerce-pages' ); ?>"
+					src="<?php echo esc_url( Preview::url( $kcp_view ) ); ?>"
+					data-kcp-preview-frame
+					loading="lazy"></iframe>
+			</div>
+		</div>
+	<?php endif; ?>
+
+</div>

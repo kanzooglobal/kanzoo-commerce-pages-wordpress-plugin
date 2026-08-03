@@ -1,0 +1,120 @@
+# Kanzoo Commerce Pages
+
+Modern, premium **Cart**, **Checkout**, **My Account** and **Order Tracking** interfaces for
+WooCommerce — available as shortcodes, with optional page replacement.
+
+* **Requires** PHP 8.1 · WordPress 6.3 · WooCommerce 8.0
+* **Version** 1.0.0 · GPL-2.0-or-later
+* **Text domain** `kanzoo-commerce-pages`
+
+## The idea
+
+The plugin does not re-implement commerce logic. Every shortcode boots the matching
+WooCommerce shortcode controller and swaps only the presentation templates while it renders:
+
+```
+[kanzoo_checkout] → Template_Loader::activate('checkout')
+                  → WC_Shortcode_Checkout::output()        ← real WooCommerce
+                  → wc_get_template('checkout/form-checkout.php') → Kanzoo design
+                  → Template_Loader::deactivate('checkout')
+```
+
+Order creation, payment gateways, shipping packages, coupons, taxes, sessions, nonces and HPOS
+all run through unmodified WooCommerce code. Outside that scope templates resolve normally, so
+emails, product pages and other plugins are untouched.
+
+No WordPress core, WooCommerce core, theme or third-party file is ever modified.
+
+## Shortcodes
+
+```
+[kanzoo_checkout layout="split" sticky_summary="yes"]
+[kanzoo_cart show_coupon="yes" sticky_totals="yes"]
+[kanzoo_my_account navigation="sidebar"]
+[kanzoo_order_tracking show_timeline="yes"]
+[kanzoo_mini_cart show_buttons="yes"]
+```
+
+## Quick start
+
+1. Install and activate. The setup wizard opens automatically.
+2. Create or pick a page for each interface, choose a preset, tick *use as WooCommerce pages*.
+3. Tune the design under **Kanzoo Commerce → Global Design** with the live preview open.
+
+Your original WooCommerce page settings are snapshotted first and restore with one click.
+No page is ever deleted.
+
+## Documentation
+
+| Document | What it covers |
+| --- | --- |
+| [`docs/INSTALLATION.md`](docs/INSTALLATION.md) | Install, setup wizard, replacement methods, restore, uninstall, safe updates |
+| [`docs/SHORTCODES.md`](docs/SHORTCODES.md) | All five shortcodes and their attributes |
+| [`docs/SETTINGS.md`](docs/SETTINGS.md) | Every admin setting |
+| [`docs/HOOKS.md`](docs/HOOKS.md) | Actions, filters and worked examples |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | File tree, data model, integration strategy |
+| [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) | What is supported, what is not, and how |
+| [`docs/TESTING.md`](docs/TESTING.md) | Test plan and what has actually been verified |
+| [`docs/SECURITY-REVIEW.md`](docs/SECURITY-REVIEW.md) | Security review summary |
+| [`docs/ACCESSIBILITY-REVIEW.md`](docs/ACCESSIBILITY-REVIEW.md) | WCAG 2.2 AA review summary |
+| [`docs/KNOWN-LIMITATIONS.md`](docs/KNOWN-LIMITATIONS.md) | Honest list of what this release does not do |
+| [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | Symptom → fix |
+| [`CHANGELOG.md`](CHANGELOG.md) | Release history |
+
+## Read this before shipping to production
+
+**Cart and Checkout Blocks are not supported.** The plugin renders the classic interfaces,
+declares itself incompatible with `cart_checkout_blocks`, and warns before replacing a block
+based page.
+
+**Nothing has been runtime tested yet.** PHP syntax, JavaScript syntax and the asset build are
+verified; no page has been rendered and no order placed. Work through `docs/TESTING.md` on a
+staging site first.
+
+## Development
+
+```bash
+composer install          # phpcs, phpstan, WooCommerce stubs
+composer check            # WordPress Coding Standards + PHPStan level 5
+npm install
+npm run build             # rebuild the .min assets
+npm run lint              # eslint + stylelint
+npm run make-pot          # regenerate languages/kanzoo-commerce-pages.pot
+```
+
+Neither Composer nor npm is required at runtime — both are development conveniences, and the
+minified assets are committed.
+
+### Conventions
+
+| Thing | Prefix |
+| --- | --- |
+| PHP namespace | `Kanzoo\CommercePages` |
+| Functions | `kcp_` |
+| Options, transients, hooks | `kcp_` |
+| CSS classes | `kcp-` |
+| Script handles | `kcp-` |
+| JavaScript namespace | `KanzooCommercePages` |
+
+Generic class names (`.container`, `.button`, `.card`, `.row`, `.column`) are never used.
+
+## Overriding templates
+
+Copy any file from `templates/` into `yourtheme/kanzoo-commerce-pages/`, keeping the path:
+
+```
+yourtheme/kanzoo-commerce-pages/checkout/section-contact.php
+```
+
+Child theme wins, then parent theme, then the plugin. **Kanzoo Commerce → System Status**
+warns when a WooCommerce template the plugin overrides has moved on to a newer version.
+
+## Design credit
+
+All three presets are original Kanzoo designs. The layout takes inspiration from the
+conventions of modern hosted checkouts — two columns, a compact field stack, a sticky order
+summary — but contains no third-party logos, trademarks, icons, code or brand assets.
+
+## License
+
+GPL-2.0-or-later.

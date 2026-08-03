@@ -1,0 +1,195 @@
+# Kanzoo Commerce Pages — Architecture
+
+## 1. Guiding principle: wrap WooCommerce, never replace it
+
+The plugin does **not** re-implement cart, checkout, account or tracking logic. Every
+shortcode boots the corresponding **WooCommerce shortcode controller**
+(`WC_Shortcode_Checkout`, `WC_Shortcode_Cart`, `WC_Shortcode_My_Account`,
+`WC_Shortcode_Order_Tracking`) and then swaps only the **presentation templates** that
+those controllers load.
+
+```
+[kanzoo_checkout]
+      │
+      ├─ Template_Loader::activate( 'checkout' )   ← registers wc_get_template filter
+      │
+      ├─ WC_Shortcode_Checkout::output()           ← real WooCommerce logic
+      │     ├─ endpoint routing (order-pay / order-received / checkout)
+      │     ├─ WC()->checkout() singleton, session, nonces, validation
+      │     └─ wc_get_template( 'checkout/form-checkout.php' )
+      │              │
+      │              └─ filtered → templates/checkout/form-checkout.php  (our design)
+      │
+      └─ Template_Loader::deactivate( 'checkout' )
+```
+
+Consequences:
+
+* Order creation, payment gateways, shipping packages, coupons, taxes, fees, sessions,
+  nonces and HPOS all run through unmodified WooCommerce code paths.
+* Every `woocommerce_*` action/filter that third-party extensions rely on is still fired,
+  because our templates call the same hook sequence the stock templates do.
+* Nothing is written to WooCommerce core, WordPress core, the theme, or other plugins.
+
+### Scoped template overrides
+
+`Template_Loader` hooks `wc_get_template` and `wc_get_template_part`. The map is only
+consulted while a context is active (a shortcode is rendering, or an AJAX request for a
+context we own). Outside that window WooCommerce resolves templates normally — so emails,
+product pages and other plugins are untouched.
+
+AJAX is handled by re-activating the context for the requests WooCommerce fires from our
+pages: `update_order_review`, `checkout`, `apply_coupon`, `remove_coupon`,
+`get_refreshed_fragments`, `add_to_cart` (fragments) and our own `kcp_*` actions. The flag
+is stored in the WooCommerce session (`kcp_active_contexts`) when a page renders, so an
+AJAX request originating from a Kanzoo page is recognised without inspecting the referer
+alone.
+
+A `respect_theme_templates` setting lets a theme's own override win instead of ours; the
+System Status screen lists any detected overrides either way.
+
+## 2. File tree
+
+```
+kanzoo-commerce-pages/
+├── kanzoo-commerce-pages.php        bootstrap, HPOS/blocks declarations, constants
+├── uninstall.php                    optional data removal (opt-in)
+├── readme.txt / README.md / LICENSE
+├── composer.json / package.json / phpcs.xml.dist / phpstan.neon.dist
+├── languages/kanzoo-commerce-pages.pot
+├── includes/
+│   ├── class-autoloader.php         PSR-ish → WP file naming
+│   ├── functions.php                kcp_* helpers (icons, settings accessor, templates)
+│   ├── class-plugin.php             container + wiring
+│   ├── class-requirements.php       PHP/WP/WC gate
+│   ├── class-activator.php          pages, defaults, rewrite flush, wizard redirect
+│   ├── class-deactivator.php        restore original pages, flush
+│   ├── class-defaults.php           full settings schema + defaults
+│   ├── class-sanitizer.php          type-aware sanitising/validation
+│   ├── class-settings.php           get/set/reset/export/import, cache busting
+│   ├── class-page-manager.php       create/assign/restore/regenerate WC pages
+│   ├── class-template-loader.php    scoped wc_get_template overrides + kcp_get_template
+│   ├── class-assets.php             conditional enqueue, min/source resolution
+│   ├── class-css-generator.php      CSS custom properties → cached file
+│   ├── class-shortcodes.php         5 shortcodes, attribute validation, guards
+│   ├── class-ajax.php               kcp_* AJAX (cart qty/remove, mini cart, tracking)
+│   ├── class-compatibility.php      block detection, HPOS, theme wrappers, notices
+│   ├── class-system-status.php      report builder
+│   ├── class-preview.php            signed admin-only preview endpoint
+│   ├── checkout/class-checkout.php  checkout controller + field/layout filters
+│   ├── cart/class-cart.php          cart controller
+│   ├── account/class-account.php    account controller + endpoint helpers
+│   └── tracking/class-tracking.php  tracking controller + timeline builder
+├── admin/
+│   ├── class-admin.php              menu, screens, notices, asset loading
+│   ├── class-settings-page.php      field renderer for the Settings API
+│   ├── class-wizard.php             activation setup wizard
+│   ├── class-presets.php            3 design presets
+│   ├── class-tools.php              restore/regenerate/export/import/reset/clear cache
+│   ├── views/*.php                  screen markup
+│   ├── css/kcp-admin.css  js/kcp-admin.js
+├── public/
+│   ├── class-public.php             body classes, wrappers, theme-style neutraliser
+│   ├── css/kcp-frontend.css (+ .min, + -rtl)
+│   └── js/kcp-checkout.js kcp-cart.js kcp-account.js kcp-tracking.js (+ .min)
+├── templates/                       our overrides + wrappers
+└── assets/icons                     inline SVG helpers
+```
+
+## 3. Settings structure
+
+One option, `kcp_settings`, grouped so partial saves and section resets are cheap:
+
+```php
+[
+  'design'   => [ colors, typography, radii, spacing, custom_css, isolation … ],
+  'checkout' => [ layout, widths, toggles, copy, background … ],
+  'cart'     => [ layout, qty style, toggles, copy … ],
+  'account'  => [ nav style, cards, greeting, labels … ],
+  'tracking' => [ copy, timeline, toggles … ],
+  'advanced' => [ css_mode, respect_theme_templates, remove_data_on_uninstall … ],
+]
+```
+
+Separate options keep functional state away from design state so presets can never clobber
+it:
+
+| Option | Purpose |
+| --- | --- |
+| `kcp_pages` | Kanzoo page IDs per context |
+| `kcp_original_pages` | WooCommerce page IDs captured before replacement |
+| `kcp_page_mode` | `assign` (Method A) or `content` (Method B) |
+| `kcp_version`, `kcp_db_version` | upgrade routines |
+| `kcp_css_version` | cache-buster for generated CSS |
+| `kcp_wizard_complete`, `kcp_activation_redirect` | wizard state |
+
+## 4. Page replacement strategy
+
+**Method A (default, recommended).** Plugin pages hold the shortcodes; their IDs are written
+to `woocommerce_cart_page_id`, `woocommerce_checkout_page_id`, `woocommerce_myaccount_page_id`
+and `woocommerce_terms_page_id`-style options via `update_option`. Originals are snapshotted
+into `kcp_original_pages` first, and restored on deactivate or via **Restore Default Pages**.
+Pages are never deleted.
+
+**Method B (content replacement).** The existing WooCommerce page keeps its ID; a
+`the_content` filter — scoped to `is_page( $id ) && in_the_loop() && is_main_query()` — swaps
+the rendered body for the Kanzoo output. Never global, never on other pages.
+
+Endpoint safety: because we delegate to `WC_Shortcode_Checkout::output()`, `order-pay`,
+`order-received`, `add-payment-method` and every My Account endpoint keep working. Rewrite
+rules are flushed only on activation, deactivation and page-assignment changes.
+
+## 5. Checkout AJAX strategy
+
+We keep WooCommerce's `checkout.js` (`wc-checkout`) as the transport — it owns
+`update_order_review`, form submission, gateway hooks and nonce handling. `kcp-checkout.js`
+only layers UI behaviour on top and listens to the standard events:
+
+`update_checkout` · `updated_checkout` · `checkout_error` · `applied_coupon`
+· `payment_method_selected` · `updated_shipping_method`
+
+It re-binds radio cards, re-applies collapsed/expanded summary state, moves focus to the
+first invalid field, announces changes in an ARIA live region and blocks double submits.
+No custom order endpoint exists; the form posts exactly where WooCommerce expects.
+
+## 6. Generated CSS
+
+`CSS_Generator` renders design settings into `:root`-scoped custom properties under the
+`.kcp-page` wrapper, writes them to
+`wp-content/uploads/kanzoo-commerce-pages/kcp-design-{version}.css`, and enqueues that file.
+If the directory is not writable it falls back to `wp_add_inline_style`. The version bumps on
+every settings save, which invalidates browser and page caches. Custom CSS is only stored raw
+for users with `unfiltered_html`; otherwise it goes through a restrictive CSS sanitiser.
+
+## 7. Security plan
+
+* All screens: `current_user_can( 'manage_woocommerce' )` + nonces on every mutation.
+* Settings run through `Sanitizer` with a per-field type map; imports are validated against the
+  same schema and unknown keys are dropped.
+* Output escaped at the point of echo (`esc_html`, `esc_attr`, `esc_url`, `wp_kses_post`).
+* Order tracking uses `WC_Shortcode_Order_Tracking` so the order id + billing email pairing is
+  validated by WooCommerce; no order data is rendered before that check passes.
+* Preview endpoint requires `manage_woocommerce` + a signed nonce, renders sample data only,
+  and sets `KCP_PREVIEW` so no order can be placed.
+* Media is chosen through the WordPress media library (attachment IDs only) — no uploads.
+* AJAX endpoints check nonce + context and return `wp_send_json_error` with generic messages.
+
+## 8. Compatibility risks (and mitigations)
+
+| Risk | Mitigation |
+| --- | --- |
+| Cart/Checkout **Blocks** on the assigned pages | Detected via `has_block()`; admin warned before replacement; incompatibility declared to WooCommerce |
+| Theme template overrides of the same templates | Detected and listed in System Status; `respect_theme_templates` toggle |
+| Gateways that print raw markup | Rendered inside `.kcp-gateway-fields`, styles are additive only |
+| Aggressive theme CSS | Namespaced `kcp-` selectors, optional Maximum Style Isolation, optional theme-checkout-style dequeue |
+| WooCommerce template version drift | Recorded per template; System Status warns when the shipped version is behind |
+
+## 9. Implementation phases
+
+1. Foundation — bootstrap, requirements, settings, pages, assets, template loader, shortcodes
+2. Checkout (functional first, then visual)
+3. Cart
+4. My Account
+5. Order Tracking
+6. Customisation system — settings screens, presets, generated CSS, preview
+7. QA, docs, packaging

@@ -1,0 +1,13 @@
+{
+	"extends": "stylelint-config-standard",
+	"ignoreFiles": ["**/*.min.css", "node_modules/**", "vendor/**"],
+	"rules": {
+		"selector-class-pattern": "^kcp-[a-z0-9-_]+(__[a-z0-9-]+)?(--[a-z0-9-]+)?$|^[a-z0-9-_]+$",
+		"declaration-block-no-redundant-longhand-properties": null,
+		"no-descending-specificity": null,
+		"custom-property-empty-line-before": null,
+		"comment-empty-line-before": null,
+		"alpha-value-notation": null,
+		"color-function-notation": null
+	}
+}

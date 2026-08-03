@@ -1,0 +1,377 @@
+<?php
+/**
+ * Conditional asset loading.
+ *
+ * @package Kanzoo\CommercePages
+ */
+
+declare( strict_types = 1 );
+
+namespace Kanzoo\CommercePages;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Registers and conditionally enqueues the frontend assets.
+ *
+ * Nothing is enqueued unless the current request actually renders one of the Kanzoo
+ * interfaces.
+ */
+final class Assets {
+
+	/**
+	 * Contexts detected for the current request.
+	 *
+	 * @var array<int,string>|null
+	 */
+	private static ?array $detected = null;
+
+	/**
+	 * Contexts explicitly requested by a shortcode during rendering.
+	 *
+	 * @var array<int,string>
+	 */
+	private static array $forced = array();
+
+	/**
+	 * Registers hooks.
+	 *
+	 * @return void
+	 */
+	public function register(): void {
+		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue' ), 20 );
+		add_action( 'wp_enqueue_scripts', array( $this, 'maybe_dequeue_theme_styles' ), 99 );
+		add_filter( 'body_class', array( $this, 'body_classes' ) );
+	}
+
+	/**
+	 * Marks a context as required, used when a shortcode renders late.
+	 *
+	 * @param string $context Context key.
+	 * @return void
+	 */
+	public static function force( string $context ): void {
+		if ( ! in_array( $context, self::$forced, true ) ) {
+			self::$forced[] = $context;
+		}
+
+		if ( did_action( 'wp_enqueue_scripts' ) && ! wp_style_is( 'kcp-frontend', 'enqueued' ) ) {
+			( new self() )->enqueue_core();
+			( new self() )->enqueue_context( $context );
+		} elseif ( did_action( 'wp_enqueue_scripts' ) ) {
+			( new self() )->enqueue_context( $context );
+		}
+	}
+
+	/**
+	 * Returns the contexts the current request needs.
+	 *
+	 * @return array<int,string>
+	 */
+	public static function contexts(): array {
+		if ( null !== self::$detected ) {
+			return array_values( array_unique( array_merge( self::$detected, self::$forced ) ) );
+		}
+
+		$contexts = array();
+
+		if ( Settings::flag( 'advanced', 'load_assets_everywhere' ) ) {
+			$contexts = array( 'checkout', 'cart', 'account', 'tracking', 'minicart' );
+		} else {
+			$post = get_post();
+
+			if ( $post instanceof \WP_Post ) {
+				$content  = (string) $post->post_content;
+				$map      = array(
+					'kanzoo_checkout'       => 'checkout',
+					'kanzoo_cart'           => 'cart',
+					'kanzoo_my_account'     => 'account',
+					'kanzoo_order_tracking' => 'tracking',
+					'kanzoo_mini_cart'      => 'minicart',
+				);
+
+				foreach ( $map as $shortcode => $context ) {
+					if ( has_shortcode( $content, $shortcode ) ) {
+						$contexts[] = $context;
+					}
+				}
+
+				$pages = Page_Manager::pages();
+				foreach ( $pages as $context => $page_id ) {
+					if ( $page_id > 0 && $post->ID === $page_id ) {
+						$contexts[] = 'myaccount' === $context ? 'account' : $context;
+					}
+				}
+			}
+		}
+
+		/**
+		 * Filters the contexts detected for the current request.
+		 *
+		 * @since 1.0.0
+		 *
+		 * @param array<int,string> $contexts Detected contexts.
+		 */
+		self::$detected = array_values( array_unique( (array) apply_filters( 'kcp_request_contexts', $contexts ) ) );
+
+		return array_values( array_unique( array_merge( self::$detected, self::$forced ) ) );
+	}
+
+	/**
+	 * Whether the current request renders a Kanzoo interface.
+	 *
+	 * @param string|null $context Optional context filter.
+	 * @return bool
+	 */
+	public static function is_kanzoo_request( ?string $context = null ): bool {
+		$contexts = self::contexts();
+
+		return null === $context ? (bool) $contexts : in_array( $context, $contexts, true );
+	}
+
+	/**
+	 * Enqueues everything the current request needs.
+	 *
+	 * @return void
+	 */
+	public function enqueue(): void {
+		$contexts = self::contexts();
+
+		if ( ! $contexts ) {
+			return;
+		}
+
+		$this->enqueue_core();
+
+		foreach ( $contexts as $context ) {
+			$this->enqueue_context( $context );
+		}
+	}
+
+	/**
+	 * Enqueues the shared stylesheet, generated design CSS and web font.
+	 *
+	 * @return void
+	 */
+	public function enqueue_core(): void {
+		if ( wp_style_is( 'kcp-frontend', 'enqueued' ) ) {
+			return;
+		}
+
+		wp_enqueue_style( 'kcp-frontend', $this->asset_url( 'public/css/kcp-frontend', 'css' ), array(), KCP_VERSION );
+
+		if ( is_rtl() ) {
+			wp_enqueue_style( 'kcp-frontend-rtl', $this->asset_url( 'public/css/kcp-frontend-rtl', 'css' ), array( 'kcp-frontend' ), KCP_VERSION );
+		}
+
+		$this->enqueue_google_font();
+		$this->enqueue_design_css();
+	}
+
+	/**
+	 * Enqueues the per context script.
+	 *
+	 * @param string $context Context key.
+	 * @return void
+	 */
+	public function enqueue_context( string $context ): void {
+		$scripts = array(
+			'checkout' => 'kcp-checkout',
+			'cart'     => 'kcp-cart',
+			'account'  => 'kcp-account',
+			'tracking' => 'kcp-tracking',
+			'minicart' => 'kcp-cart',
+		);
+
+		if ( ! isset( $scripts[ $context ] ) ) {
+			return;
+		}
+
+		$handle = $scripts[ $context ];
+
+		if ( wp_script_is( $handle, 'enqueued' ) ) {
+			return;
+		}
+
+		$deps = 'kcp-checkout' === $handle ? array( 'jquery' ) : array();
+
+		wp_enqueue_script(
+			$handle,
+			$this->asset_url( 'public/js/' . $handle, 'js' ),
+			$deps,
+			KCP_VERSION,
+			true
+		);
+
+		wp_localize_script( $handle, 'KanzooCommercePages', $this->script_data() );
+	}
+
+	/**
+	 * Data shared with every frontend script.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function script_data(): array {
+		$checkout = Settings::group( 'checkout' );
+
+		$data = array(
+			'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
+			'nonce'     => wp_create_nonce( 'kcp_frontend' ),
+			'breakpoint' => absint( Settings::get( 'design', 'mobile_breakpoint', 900 ) ),
+			'checkout'  => array(
+				'mobileSummary' => (string) ( $checkout['mobile_summary'] ?? 'collapsed' ),
+				'buttonText'    => Settings::text( 'checkout', 'button_text' ),
+			),
+			'cart'      => array(
+				'ajaxUpdates' => Settings::flag( 'cart', 'ajax_updates' ),
+				'qtyStyle'    => (string) Settings::get( 'cart', 'qty_style', 'stepper' ),
+			),
+			'i18n'      => array(
+				'processing'      => __( 'Processing…', 'kanzoo-commerce-pages' ),
+				'updating'        => __( 'Updating…', 'kanzoo-commerce-pages' ),
+				'summaryShow'     => __( 'Show order summary', 'kanzoo-commerce-pages' ),
+				'summaryHide'     => __( 'Hide order summary', 'kanzoo-commerce-pages' ),
+				'errorGeneric'    => __( 'Something went wrong. Please try again.', 'kanzoo-commerce-pages' ),
+				'totalsUpdated'   => __( 'Order totals updated.', 'kanzoo-commerce-pages' ),
+				'itemRemoved'     => __( 'Item removed from your cart.', 'kanzoo-commerce-pages' ),
+				'reviewErrors'    => __( 'Please review the highlighted fields.', 'kanzoo-commerce-pages' ),
+				'confirmRemove'   => __( 'Remove this item from your cart?', 'kanzoo-commerce-pages' ),
+			),
+		);
+
+		/**
+		 * Filters the data exposed to the Kanzoo frontend scripts.
+		 *
+		 * @since 1.0.0
+		 *
+		 * @param array<string,mixed> $data Script data.
+		 */
+		return (array) apply_filters( 'kcp_script_data', $data );
+	}
+
+	/**
+	 * Enqueues the generated design stylesheet.
+	 *
+	 * @return void
+	 */
+	private function enqueue_design_css(): void {
+		$mode = (string) Settings::get( 'advanced', 'css_mode', 'file' );
+
+		if ( 'file' === $mode ) {
+			$url = CSS_Generator::cached_url();
+			if ( '' !== $url ) {
+				wp_enqueue_style( 'kcp-design', $url, array( 'kcp-frontend' ), Settings::css_version() );
+				return;
+			}
+		}
+
+		wp_add_inline_style( 'kcp-frontend', CSS_Generator::build() );
+	}
+
+	/**
+	 * Enqueues the configured Google Font, but only with explicit consent.
+	 *
+	 * @return void
+	 */
+	private function enqueue_google_font(): void {
+		$design = Settings::group( 'design' );
+
+		if ( empty( $design['google_font_enable'] ) || 'webfont' !== ( $design['font_family'] ?? '' ) ) {
+			return;
+		}
+
+		$family = trim( (string) ( $design['google_font_family'] ?? '' ) );
+		if ( '' === $family ) {
+			return;
+		}
+
+		$weights = (string) preg_replace( '/[^0-9;]/', '', (string) ( $design['google_font_weights'] ?? '400' ) );
+		$weights = '' !== $weights ? $weights : '400';
+
+		$url = add_query_arg(
+			array(
+				'family'  => rawurlencode( str_replace( ' ', '+', $family ) ) . ':wght@' . $weights,
+				'display' => 'swap',
+			),
+			'https://fonts.googleapis.com/css2'
+		);
+
+		wp_enqueue_style( 'kcp-webfont', $url, array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- Google Fonts versions the URL itself.
+	}
+
+	/**
+	 * Optionally removes theme checkout styles on Kanzoo pages.
+	 *
+	 * @return void
+	 */
+	public function maybe_dequeue_theme_styles(): void {
+		if ( ! Settings::flag( 'design', 'dequeue_theme_checkout_styles' ) || ! self::is_kanzoo_request() ) {
+			return;
+		}
+
+		$theme_dirs = array(
+			wp_normalize_path( get_stylesheet_directory_uri() ),
+			wp_normalize_path( get_template_directory_uri() ),
+		);
+
+		$styles = wp_styles();
+		foreach ( $styles->queue as $handle ) {
+			if ( str_starts_with( (string) $handle, 'kcp-' ) ) {
+				continue;
+			}
+
+			$src = isset( $styles->registered[ $handle ] ) ? (string) $styles->registered[ $handle ]->src : '';
+			if ( '' === $src ) {
+				continue;
+			}
+
+			$is_theme_asset = false;
+			foreach ( $theme_dirs as $dir ) {
+				if ( '' !== $dir && str_contains( wp_normalize_path( $src ), $dir ) ) {
+					$is_theme_asset = true;
+					break;
+				}
+			}
+
+			if ( $is_theme_asset && ( str_contains( (string) $handle, 'checkout' ) || str_contains( wp_normalize_path( $src ), 'checkout' ) ) ) {
+				wp_dequeue_style( $handle );
+			}
+		}
+	}
+
+	/**
+	 * Adds body classes for Kanzoo pages.
+	 *
+	 * @param array<int,string> $classes Body classes.
+	 * @return array<int,string>
+	 */
+	public function body_classes( array $classes ): array {
+		foreach ( self::contexts() as $context ) {
+			$classes[] = 'kcp-has-' . sanitize_html_class( $context );
+		}
+
+		if ( self::contexts() ) {
+			$classes[] = 'kcp-active';
+			$classes[] = 'kcp-width-' . sanitize_html_class( (string) Settings::get( 'design', 'page_width_mode', 'contained' ) );
+		}
+
+		return $classes;
+	}
+
+	/**
+	 * Resolves an asset URL, preferring the minified build when available.
+	 *
+	 * @param string $relative Path relative to the plugin root, without extension.
+	 * @param string $extension File extension.
+	 * @return string
+	 */
+	private function asset_url( string $relative, string $extension ): string {
+		$use_min = Settings::flag( 'advanced', 'use_minified_assets' ) && ! ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG );
+
+		if ( $use_min && is_readable( KCP_PLUGIN_DIR . $relative . '.min.' . $extension ) ) {
+			return KCP_PLUGIN_URL . $relative . '.min.' . $extension;
+		}
+
+		return KCP_PLUGIN_URL . $relative . '.' . $extension;
+	}
+}

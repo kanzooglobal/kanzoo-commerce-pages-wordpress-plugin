@@ -1,0 +1,147 @@
+<?php
+/**
+ * Shipping rates for one package, rendered as selectable cards.
+ *
+ * Overrides WooCommerce `cart/cart-shipping.php`. The row keeps the WooCommerce class
+ * names, the `shipping_method[index]` input names and the `woocommerce_after_shipping_rate`
+ * action so the stock checkout and cart scripts, and shipping extensions, keep working.
+ *
+ * @package Kanzoo\CommercePages
+ * @version 1.0.0
+ *
+ * @var array               $package                  Shipping package.
+ * @var bool                $show_package_details     Whether to show the package contents.
+ * @var string              $package_details          Package contents summary.
+ * @var string              $package_name             Package name.
+ * @var int                 $index                    Package index.
+ * @var WC_Shipping_Rate[]  $available_methods        Available rates.
+ * @var string              $chosen_method            Chosen rate id.
+ * @var string              $formatted_destination    Formatted destination.
+ * @var bool                $has_calculated_shipping  Whether shipping has been calculated.
+ * @var bool                $show_shipping_calculator Whether to show the calculator.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+$kcp_available = isset( $available_methods ) && is_array( $available_methods ) ? $available_methods : array();
+$kcp_index     = isset( $index ) ? (int) $index : 0;
+$kcp_chosen    = isset( $chosen_method ) ? (string) $chosen_method : '';
+$kcp_packages  = function_exists( 'WC' ) && WC()->shipping() ? count( WC()->shipping()->get_packages() ) : 1;
+
+/**
+ * Formats the cost of a shipping rate, respecting the store tax display settings.
+ *
+ * @param WC_Shipping_Rate $rate Rate.
+ * @return string
+ */
+$kcp_format_cost = static function ( WC_Shipping_Rate $rate ): string {
+	$cost = (float) $rate->get_cost();
+	$tax  = (float) $rate->get_shipping_tax();
+
+	if ( $cost <= 0 ) {
+		return '<span class="kcp-radio-card__free">' . esc_html__( 'Free', 'kanzoo-commerce-pages' ) . '</span>';
+	}
+
+	if ( WC()->cart && WC()->cart->display_prices_including_tax() ) {
+		$html = wc_price( $cost + $tax );
+		if ( $tax > 0 && ! wc_prices_include_tax() ) {
+			$html .= ' <small class="tax_label">' . WC()->countries->inc_tax_or_vat() . '</small>';
+		}
+
+		return $html;
+	}
+
+	$html = wc_price( $cost );
+	if ( $tax > 0 && wc_prices_include_tax() ) {
+		$html .= ' <small class="tax_label">' . WC()->countries->ex_tax_or_vat() . '</small>';
+	}
+
+	return $html;
+};
+?>
+<tr class="woocommerce-shipping-totals shipping kcp-shipping-row">
+	<td class="kcp-shipping-cell" colspan="2">
+
+		<?php if ( $kcp_packages > 1 && ! empty( $package_name ) ) : ?>
+			<p class="kcp-shipping__package"><?php echo esc_html( (string) $package_name ); ?></p>
+		<?php endif; ?>
+
+		<?php if ( $kcp_available ) : ?>
+
+			<fieldset class="kcp-radio-group kcp-radio-group--shipping" data-kcp-shipping-package="<?php echo esc_attr( (string) $kcp_index ); ?>">
+				<legend class="screen-reader-text"><?php esc_html_e( 'Shipping method', 'kanzoo-commerce-pages' ); ?></legend>
+
+				<?php foreach ( $kcp_available as $kcp_method ) : ?>
+					<?php
+					$kcp_slug = sanitize_title( $kcp_method->id );
+					$kcp_id   = 'shipping_method_' . $kcp_index . '_' . $kcp_slug;
+					$kcp_meta = array_filter( (array) $kcp_method->get_meta_data() );
+					?>
+					<label class="kcp-radio-card kcp-radio-card--shipping" for="<?php echo esc_attr( $kcp_id ); ?>">
+						<input type="radio"
+							name="shipping_method[<?php echo esc_attr( (string) $kcp_index ); ?>]"
+							data-index="<?php echo esc_attr( (string) $kcp_index ); ?>"
+							id="<?php echo esc_attr( $kcp_id ); ?>"
+							value="<?php echo esc_attr( $kcp_method->id ); ?>"
+							class="shipping_method kcp-radio-card__input"
+							<?php checked( $kcp_chosen, $kcp_method->id ); ?> />
+						<span class="kcp-radio-card__body">
+							<span class="kcp-radio-card__title"><?php echo wp_kses_post( $kcp_method->get_label() ); ?></span>
+							<?php if ( $kcp_meta ) : ?>
+								<span class="kcp-radio-card__meta">
+									<?php foreach ( $kcp_meta as $kcp_meta_key => $kcp_meta_value ) : ?>
+										<span class="kcp-radio-card__meta-item"><?php echo wp_kses_post( wp_strip_all_tags( (string) $kcp_meta_key ) . ': ' . wp_strip_all_tags( (string) $kcp_meta_value ) ); ?></span>
+									<?php endforeach; ?>
+								</span>
+							<?php endif; ?>
+						</span>
+						<span class="kcp-radio-card__price"><?php echo wp_kses_post( $kcp_format_cost( $kcp_method ) ); ?></span>
+					</label>
+					<?php do_action( 'woocommerce_after_shipping_rate', $kcp_method, $kcp_index ); ?>
+				<?php endforeach; ?>
+			</fieldset>
+
+		<?php elseif ( ! empty( $has_calculated_shipping ) && ! empty( $formatted_destination ) ) : ?>
+
+			<?php
+			echo wp_kses_post(
+				kcp_notice(
+					apply_filters(
+						'woocommerce_no_shipping_available_html',
+						sprintf(
+							/* translators: %s: shipping destination. */
+							esc_html__( 'No shipping options are available for %s. Please check the address, or contact us if you need help.', 'kanzoo-commerce-pages' ),
+							'<strong>' . esc_html( (string) $formatted_destination ) . '</strong>'
+						)
+					),
+					'warning'
+				)
+			);
+			?>
+
+		<?php else : ?>
+
+			<p class="kcp-shipping__prompt">
+				<?php
+				echo wp_kses_post(
+					apply_filters(
+						'woocommerce_shipping_may_be_available_html',
+						esc_html__( 'Enter your delivery address to see the available shipping options.', 'kanzoo-commerce-pages' )
+					)
+				);
+				?>
+			</p>
+
+		<?php endif; ?>
+
+		<?php if ( ! empty( $show_package_details ) && ! empty( $package_details ) ) : ?>
+			<p class="kcp-shipping__details"><small><?php echo esc_html( (string) $package_details ); ?></small></p>
+		<?php endif; ?>
+
+		<?php
+		if ( ! empty( $show_shipping_calculator ) ) {
+			woocommerce_shipping_calculator();
+		}
+		?>
+	</td>
+</tr>

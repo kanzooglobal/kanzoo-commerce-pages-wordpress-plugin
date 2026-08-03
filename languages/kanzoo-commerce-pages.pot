@@ -1,0 +1,2405 @@
+# Copyright (C) 2026 Kanzoo Global
+# This file is distributed under the GPL-2.0-or-later license.
+msgid ""
+msgstr ""
+"Project-Id-Version: Kanzoo Commerce Pages 1.0.0\n"
+"Report-Msgid-Bugs-To: https://kanzoo.global/support\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-08-03T00:00:00+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: kanzoo-makepot 1.0\n"
+"X-Domain: kanzoo-commerce-pages\n"
+
+#: kanzoo-commerce-pages.php:47
+msgid "Kanzoo Commerce Pages requires PHP %1$s or newer. This site runs PHP %2$s."
+msgstr ""
+
+#: admin/class-admin.php:113 admin/class-admin.php:75
+msgid "Global Design"
+msgstr ""
+
+#: admin/class-admin.php:114 admin/class-admin.php:331 admin/class-admin.php:76 includes/class-page-manager.php:41 templates/checkout/form-checkout.php:69
+msgid "Checkout"
+msgstr ""
+
+#: admin/class-admin.php:115 admin/class-admin.php:332 admin/class-admin.php:77 includes/class-page-manager.php:35 templates/checkout/form-checkout.php:58 templates/preview/checkout.php:32
+msgid "Cart"
+msgstr ""
+
+#: admin/class-admin.php:116 admin/class-admin.php:333 admin/class-admin.php:78 includes/class-page-manager.php:47
+msgid "My Account"
+msgstr ""
+
+#: admin/class-admin.php:117 admin/class-admin.php:79
+msgid "Order Tracking"
+msgstr ""
+
+#: admin/class-admin.php:101 admin/class-admin.php:102
+msgid "Kanzoo Commerce"
+msgstr ""
+
+#: admin/class-admin.php:111 admin/class-admin.php:328 templates/preview/account.php:18
+msgid "Dashboard"
+msgstr ""
+
+#: admin/class-admin.php:112
+msgid "Page Assignment"
+msgstr ""
+
+#: admin/class-admin.php:118 admin/class-admin.php:335
+msgid "Presets"
+msgstr ""
+
+#: admin/class-admin.php:119 admin/class-admin.php:336
+msgid "Tools"
+msgstr ""
+
+#: admin/class-admin.php:120 admin/class-admin.php:337
+msgid "System Status"
+msgstr ""
+
+#: admin/class-admin.php:136 admin/class-admin.php:137
+msgid "Kanzoo setup"
+msgstr ""
+
+#: admin/class-admin.php:209
+msgid "Choose an image"
+msgstr ""
+
+#: admin/class-admin.php:210
+msgid "Use this image"
+msgstr ""
+
+#: admin/class-admin.php:211
+msgid "System report copied to the clipboard."
+msgstr ""
+
+#: admin/class-admin.php:212
+msgid "Copying failed. Select the text and copy it manually."
+msgstr ""
+
+#: admin/class-admin.php:213
+msgid "Reset these settings to their defaults? This cannot be undone."
+msgstr ""
+
+#: admin/class-admin.php:241
+msgid "You do not have permission to manage Kanzoo Commerce Pages."
+msgstr ""
+
+#: admin/class-admin.php:325
+msgid "Kanzoo Commerce Pages"
+msgstr ""
+
+#: admin/class-admin.php:329 admin/views/pages.php:40 admin/views/tools.php:17 includes/class-system-status.php:116
+msgid "Pages"
+msgstr ""
+
+#: admin/class-admin.php:330
+msgid "Design"
+msgstr ""
+
+#: admin/class-admin.php:334
+msgid "Tracking"
+msgstr ""
+
+#: admin/class-admin.php:400
+msgid "Heads up: your %1$s page uses the %2$s block. Assigning a Kanzoo page replaces that block based experience. Keep the original page — it is never deleted — so you can switch back at any time."
+msgstr ""
+
+#: admin/class-admin.php:411
+msgid "Kanzoo Commerce Pages cannot write to the uploads directory, so the generated stylesheet is printed inline. Fix the directory permissions for slightly better performance."
+msgstr ""
+
+#: admin/class-admin.php:452
+msgid "Settings"
+msgstr ""
+
+#: admin/class-admin.php:453
+msgid "Setup wizard"
+msgstr ""
+
+#: admin/class-presets.php:34
+msgid "Modern Split"
+msgstr ""
+
+#: admin/class-presets.php:35
+msgid "Two clean columns, compact fields, a neutral summary panel and a sticky order summary. This is the default Kanzoo look."
+msgstr ""
+
+#: admin/class-presets.php:85
+msgid "Minimal Checkout"
+msgstr ""
+
+#: admin/class-presets.php:86
+msgid "White throughout, fewer borders, generous spacing and squared corners for a quiet, editorial feel."
+msgstr ""
+
+#: admin/class-presets.php:135
+msgid "Soft Commerce"
+msgstr ""
+
+#: admin/class-presets.php:136
+msgid "Warm page background, rounded cards, soft shadows and roomier spacing for lifestyle and boutique stores."
+msgstr ""
+
+#: admin/class-settings-page.php:97 admin/views/dashboard.php:35 includes/class-system-status.php:134 includes/class-system-status.php:145 includes/class-system-status.php:148 includes/class-system-status.php:203
+msgid "Enabled"
+msgstr ""
+
+#: admin/class-settings-page.php:153
+msgid "Basic HTML is allowed and is filtered on save."
+msgstr ""
+
+#: admin/class-settings-page.php:165
+msgid "Your account cannot save unfiltered CSS, so the value is filtered on save. Ask an administrator with the unfiltered_html capability if you need advanced rules."
+msgstr ""
+
+#: admin/class-settings-page.php:183
+msgid "Select image"
+msgstr ""
+
+#: admin/class-settings-page.php:184
+msgid "Remove"
+msgstr ""
+
+#: admin/class-settings-page.php:217
+msgid "Account endpoints appear here once WooCommerce is active."
+msgstr ""
+
+#: admin/class-tools.php:59
+msgid "Page assignment saved."
+msgstr ""
+
+#: admin/class-tools.php:63
+msgid "WooCommerce now uses the Kanzoo pages. Your original pages were kept and can be restored at any time."
+msgstr ""
+
+#: admin/class-tools.php:67
+msgid "The original WooCommerce pages have been restored."
+msgstr ""
+
+#: admin/class-tools.php:71
+msgid "There is no saved snapshot of the original WooCommerce pages, so nothing was changed."
+msgstr ""
+
+#: admin/class-tools.php:75
+msgid "Missing pages and shortcodes have been regenerated."
+msgstr ""
+
+#: admin/class-tools.php:79
+msgid "Design preset applied. Page assignments and functional settings were left untouched."
+msgstr ""
+
+#: admin/class-tools.php:83
+msgid "Settings reset to their defaults."
+msgstr ""
+
+#: admin/class-tools.php:87
+msgid "Generated CSS cache cleared."
+msgstr ""
+
+#: admin/class-tools.php:91
+msgid "Settings imported."
+msgstr ""
+
+#: admin/class-tools.php:95
+msgid "The settings file could not be imported. Check that it is a Kanzoo export file."
+msgstr ""
+
+#: admin/class-tools.php:99
+msgid "That action could not be completed."
+msgstr ""
+
+#: admin/class-tools.php:112 admin/class-wizard.php:125 admin/class-wizard.php:62
+msgid "You do not have permission to perform this action."
+msgstr ""
+
+#: admin/class-wizard.php:42
+msgid "You do not have permission to run the Kanzoo setup wizard."
+msgstr ""
+
+#: admin/views/dashboard.php:21
+msgid "Kanzoo Commerce Pages replaces the WooCommerce cart, checkout, account and order tracking designs with a modern split layout — without changing WooCommerce, your theme or any other plugin."
+msgstr ""
+
+#: admin/views/dashboard.php:27
+msgid "Status"
+msgstr ""
+
+#: admin/views/dashboard.php:30 includes/class-system-status.php:131
+msgid "WooCommerce"
+msgstr ""
+
+#: admin/views/dashboard.php:31 includes/class-system-status.php:49
+msgid "Not active"
+msgstr ""
+
+#: admin/views/dashboard.php:34 includes/class-system-status.php:133
+msgid "High-Performance Order Storage"
+msgstr ""
+
+#: admin/views/dashboard.php:35 includes/class-system-status.php:135 includes/class-system-status.php:146 includes/class-system-status.php:149 includes/class-system-status.php:204
+msgid "Disabled"
+msgstr ""
+
+#: admin/views/dashboard.php:38 includes/class-system-status.php:106
+msgid "Kanzoo pages active"
+msgstr ""
+
+#: admin/views/dashboard.php:39 includes/class-system-status.php:107 includes/class-system-status.php:171 includes/class-system-status.php:200 includes/class-system-status.php:206 includes/class-system-status.php:52 includes/class-system-status.php:53 includes/class-system-status.php:58
+msgid "Yes"
+msgstr ""
+
+#: admin/views/dashboard.php:39 includes/class-system-status.php:108 includes/class-system-status.php:113 includes/class-system-status.php:172 includes/class-system-status.php:207 includes/class-system-status.php:52 includes/class-system-status.php:53 includes/class-system-status.php:58
+msgid "No"
+msgstr ""
+
+#: admin/views/dashboard.php:42
+msgid "Active preset"
+msgstr ""
+
+#: admin/views/dashboard.php:49
+msgid "Run the setup wizard"
+msgstr ""
+
+#: admin/views/dashboard.php:52
+msgid "Customise the design"
+msgstr ""
+
+#: admin/views/dashboard.php:58
+msgid "Your pages"
+msgstr ""
+
+#: admin/views/dashboard.php:62 admin/views/pages.php:111
+msgid "Interface"
+msgstr ""
+
+#: admin/views/dashboard.php:63
+msgid "Page"
+msgstr ""
+
+#: admin/views/dashboard.php:64
+msgid "Shortcode"
+msgstr ""
+
+#: admin/views/dashboard.php:76 includes/class-system-status.php:79 includes/class-system-status.php:98
+msgid "Not set"
+msgstr ""
+
+#: admin/views/dashboard.php:87
+msgid "Things to check"
+msgstr ""
+
+#: admin/views/dashboard.php:96
+msgid "Everything looks healthy. No warnings to report."
+msgstr ""
+
+#: admin/views/pages.php:22 admin/views/pages.php:25
+msgid "Replacement method"
+msgstr ""
+
+#: admin/views/pages.php:29
+msgid "Page assignment (recommended)"
+msgstr ""
+
+#: admin/views/pages.php:30
+msgid "Kanzoo pages hold the shortcodes and WooCommerce is pointed at them. Your original pages are kept and can be restored."
+msgstr ""
+
+#: admin/views/pages.php:35
+msgid "Content replacement"
+msgstr ""
+
+#: admin/views/pages.php:36
+msgid "Keep your existing WooCommerce pages and swap only what they render. Applies to the assigned pages and nothing else."
+msgstr ""
+
+#: admin/views/pages.php:55
+msgid "— Not set —"
+msgstr ""
+
+#: admin/views/pages.php:56
+msgid "➕ Create a new page"
+msgstr ""
+
+#: admin/views/pages.php:68
+msgid "The %s shortcode is added to the selected page if it is missing."
+msgstr ""
+
+#: admin/views/pages.php:79
+msgid "This page currently uses the %s block. Continuing replaces that block based experience on this page only — the page itself is never deleted."
+msgstr ""
+
+#: admin/views/pages.php:90
+msgid "Use as WooCommerce pages"
+msgstr ""
+
+#: admin/views/pages.php:94
+msgid "Point the WooCommerce cart, checkout and account page settings at the Kanzoo pages"
+msgstr ""
+
+#: admin/views/pages.php:101
+msgid "Save page assignment"
+msgstr ""
+
+#: admin/views/pages.php:105
+msgid "Original WooCommerce pages"
+msgstr ""
+
+#: admin/views/pages.php:112
+msgid "Original page"
+msgstr ""
+
+#: admin/views/pages.php:129
+msgid "Was not set"
+msgstr ""
+
+#: admin/views/pages.php:141
+msgid "Snapshot captured on %s. Restoring only changes the WooCommerce page settings; no page is ever deleted."
+msgstr ""
+
+#: admin/views/pages.php:147
+msgid "No snapshot has been captured yet. One is taken automatically before the Kanzoo pages are assigned."
+msgstr ""
+
+#: admin/views/pages.php:154
+msgid "Use Kanzoo pages as WooCommerce defaults"
+msgstr ""
+
+#: admin/views/pages.php:160
+msgid "Restore original WooCommerce pages"
+msgstr ""
+
+#: admin/views/presets.php:16
+msgid "Design presets"
+msgstr ""
+
+#: admin/views/presets.php:17
+msgid "Presets change colours, typography, spacing and layout defaults only. Page assignments, replacement mode, copy and every other functional setting are left exactly as they are."
+msgstr ""
+
+#: admin/views/presets.php:47
+msgid "Re-apply preset"
+msgstr ""
+
+#: admin/views/presets.php:48
+msgid "Apply preset"
+msgstr ""
+
+#: admin/views/presets.php:56
+msgid "All presets are original Kanzoo designs. They contain no third-party trademarks or brand assets."
+msgstr ""
+
+#: admin/views/settings.php:36
+msgid "Save changes"
+msgstr ""
+
+#: admin/views/settings.php:45
+msgid "Reset"
+msgstr ""
+
+#: admin/views/settings.php:46
+msgid "Restores every field on this screen to its default value. Page assignments are never affected."
+msgstr ""
+
+#: admin/views/settings.php:47
+msgid "Reset this section"
+msgstr ""
+
+#: admin/views/settings.php:54
+msgid "Preview"
+msgstr ""
+
+#: admin/views/settings.php:56
+msgid "Preview width"
+msgstr ""
+
+#: admin/views/settings.php:57
+msgid "Desktop"
+msgstr ""
+
+#: admin/views/settings.php:58
+msgid "Tablet"
+msgstr ""
+
+#: admin/views/settings.php:59
+msgid "Mobile"
+msgstr ""
+
+#: admin/views/settings.php:62
+msgid "Refresh"
+msgstr ""
+
+#: admin/views/settings.php:65
+msgid "Colours, spacing, typography and radii update as you type. Layout and copy changes appear after saving or refreshing. Preview data is sample data — no order can be placed from here."
+msgstr ""
+
+#: admin/views/settings.php:68
+msgid "Kanzoo interface preview"
+msgstr ""
+
+#: admin/views/status.php:16
+msgid "System status"
+msgstr ""
+
+#: admin/views/status.php:19
+msgid "Copy system report"
+msgstr ""
+
+#: admin/views/status.php:24
+msgid "Download report"
+msgstr ""
+
+#: admin/views/status.php:29
+msgid "This report never contains API keys, secrets, passwords or customer data. It is safe to share with support."
+msgstr ""
+
+#: admin/views/status.php:35
+msgid "Nothing to report."
+msgstr ""
+
+#: admin/views/tools.php:18
+msgid "Recreates any Kanzoo page that has been deleted and puts the shortcode back if it was removed from the page content."
+msgstr ""
+
+#: admin/views/tools.php:23
+msgid "Regenerate missing pages"
+msgstr ""
+
+#: admin/views/tools.php:28
+msgid "Generated CSS"
+msgstr ""
+
+#: admin/views/tools.php:29
+msgid "The design stylesheet is cached in the uploads directory and rebuilt automatically on save. Clear it if a caching layer is serving an old version."
+msgstr ""
+
+#: admin/views/tools.php:34
+msgid "Clear generated CSS cache"
+msgstr ""
+
+#: admin/views/tools.php:39 admin/views/tools.php:45
+msgid "Export settings"
+msgstr ""
+
+#: admin/views/tools.php:40
+msgid "Downloads a JSON file with every design and behaviour setting. Page ids are intentionally excluded so an export can be moved between sites safely."
+msgstr ""
+
+#: admin/views/tools.php:50 admin/views/tools.php:57
+msgid "Import settings"
+msgstr ""
+
+#: admin/views/tools.php:51
+msgid "Upload a Kanzoo export file. Every value is validated against the settings schema and anything unknown is discarded."
+msgstr ""
+
+#: admin/views/tools.php:62
+msgid "Reset styles"
+msgstr ""
+
+#: admin/views/tools.php:63
+msgid "Restores every design and interface setting to the Kanzoo defaults. Page assignments and the replacement mode are not touched."
+msgstr ""
+
+#: admin/views/tools.php:70
+msgid "Reset all styles to defaults"
+msgstr ""
+
+#: admin/views/tools.php:79
+msgid "Advanced"
+msgstr ""
+
+#: admin/views/tools.php:83
+msgid "Save advanced settings"
+msgstr ""
+
+#: admin/views/wizard.php:21
+msgid "Kanzoo Commerce Pages setup"
+msgstr ""
+
+#: admin/views/wizard.php:25
+msgid "WooCommerce is not active, so pages cannot be configured yet. Activate WooCommerce and come back."
+msgstr ""
+
+#: admin/views/wizard.php:31
+msgid "Block based pages detected"
+msgstr ""
+
+#: admin/views/wizard.php:38
+msgid "%1$s → “%2$s” uses the %3$s block."
+msgstr ""
+
+#: admin/views/wizard.php:47
+msgid "Kanzoo renders the classic WooCommerce interfaces. If you assign Kanzoo pages, the block based cart or checkout is no longer used — but the original page is kept and can be restored from Tools at any time."
+msgstr ""
+
+#: admin/views/wizard.php:55
+msgid "1. Choose your pages"
+msgstr ""
+
+#: admin/views/wizard.php:56
+msgid "Create a new page for each interface, or point Kanzoo at a page you already have. Existing pages are never duplicated: if a Kanzoo page already exists it is reused."
+msgstr ""
+
+#: admin/views/wizard.php:68
+msgid "Create a new page"
+msgstr ""
+
+#: admin/views/wizard.php:69
+msgid "Skip for now"
+msgstr ""
+
+#: admin/views/wizard.php:75
+msgid "Use “%1$s” (#%2$d)"
+msgstr ""
+
+#: admin/views/wizard.php:90
+msgid "2. Pick a starting design"
+msgstr ""
+
+#: admin/views/wizard.php:93
+msgid "Design preset"
+msgstr ""
+
+#: admin/views/wizard.php:104
+msgid "3. Activate"
+msgstr ""
+
+#: admin/views/wizard.php:109
+msgid "Use the Kanzoo pages as the WooCommerce cart, checkout and account pages"
+msgstr ""
+
+#: admin/views/wizard.php:112
+msgid "Your current WooCommerce page settings are saved first, so you can restore them with one click from the Pages screen."
+msgstr ""
+
+#: admin/views/wizard.php:115
+msgid "Finish setup"
+msgstr ""
+
+#: admin/views/wizard.php:123
+msgid "Skip the wizard and configure everything manually"
+msgstr ""
+
+#: admin/views/wizard.php:129
+msgid "Back to the Kanzoo dashboard"
+msgstr ""
+
+#: templates/my-account/dashboard.php:29
+msgid "Not %1$s? <a href=\"%2$s\">Sign out</a>"
+msgstr ""
+
+#: templates/my-account/dashboard.php:41 templates/preview/account.php:61
+msgid "Orders placed"
+msgstr ""
+
+#: templates/my-account/dashboard.php:42
+msgid "View orders"
+msgstr ""
+
+#: templates/my-account/dashboard.php:48 templates/preview/account.php:66
+msgid "Downloads available"
+msgstr ""
+
+#: templates/my-account/dashboard.php:49
+msgid "View downloads"
+msgstr ""
+
+#: templates/my-account/dashboard.php:54 templates/my-account/my-address.php:20 templates/preview/account.php:70
+msgid "Shipping address"
+msgstr ""
+
+#: templates/my-account/dashboard.php:59
+msgid "No shipping address saved yet."
+msgstr ""
+
+#: templates/my-account/dashboard.php:62
+msgid "Edit address"
+msgstr ""
+
+#: templates/my-account/dashboard.php:67 templates/preview/account.php:23
+msgid "Account details"
+msgstr ""
+
+#: templates/my-account/dashboard.php:69
+msgid "Edit details"
+msgstr ""
+
+#: templates/my-account/dashboard.php:76 templates/preview/account.php:77
+msgid "Recent orders"
+msgstr ""
+
+#: templates/my-account/downloads.php:35
+msgid "No downloads available yet"
+msgstr ""
+
+#: templates/my-account/downloads.php:36
+msgid "Downloadable products you purchase will appear here."
+msgstr ""
+
+#: templates/my-account/downloads.php:38 templates/my-account/orders.php:111
+msgid "Browse products"
+msgstr ""
+
+#: templates/my-account/form-login.php:26
+msgid "Account access"
+msgstr ""
+
+#: templates/my-account/form-login.php:47
+msgid "Username or email address"
+msgstr ""
+
+#: templates/my-account/form-login.php:103 templates/my-account/form-login.php:52
+msgid "Password"
+msgstr ""
+
+#: templates/my-account/form-login.php:62
+msgid "Remember me"
+msgstr ""
+
+#: includes/class-defaults.php:103 templates/my-account/form-login.php:64 templates/my-account/form-login.php:65
+msgid "Log in"
+msgstr ""
+
+#: templates/my-account/form-login.php:70
+msgid "Lost your password?"
+msgstr ""
+
+#: templates/my-account/form-login.php:91
+msgid "Username"
+msgstr ""
+
+#: templates/my-account/form-login.php:97 templates/preview/checkout.php:54
+msgid "Email address"
+msgstr ""
+
+#: templates/my-account/form-login.php:107
+msgid "A link to set a new password will be sent to your email address."
+msgstr ""
+
+#: templates/my-account/form-login.php:114 templates/my-account/form-login.php:115
+msgid "Register"
+msgstr ""
+
+#: includes/class-defaults.php:109 templates/checkout/section-billing.php:47 templates/my-account/my-address.php:19 templates/my-account/my-address.php:27 templates/preview/checkout.php:138
+msgid "Billing address"
+msgstr ""
+
+#: templates/my-account/my-address.php:35
+msgid "The following addresses will be used on the checkout page by default."
+msgstr ""
+
+#: templates/my-account/my-address.php:46
+msgid "Edit"
+msgstr ""
+
+#: templates/my-account/my-address.php:46
+msgid "Add"
+msgstr ""
+
+#: templates/my-account/my-address.php:55
+msgid "You have not set up this type of address yet."
+msgstr ""
+
+#: templates/my-account/navigation.php:24
+msgid "Account pages"
+msgstr ""
+
+#: templates/my-account/navigation.php:28
+msgid "Account menu"
+msgstr ""
+
+#: templates/my-account/orders.php:27
+msgid "Your orders"
+msgstr ""
+
+#: templates/my-account/orders.php:48
+msgctxt "hash before order number"
+msgid "#"
+msgstr ""
+
+#: templates/my-account/orders.php:63
+msgid "%1$s for %2$s items"
+msgstr ""
+
+#: templates/my-account/orders.php:91
+msgid "Orders pagination"
+msgstr ""
+
+#: templates/my-account/orders.php:93
+msgid "Previous"
+msgstr ""
+
+#: templates/my-account/orders.php:97
+msgid "Next"
+msgstr ""
+
+#: templates/my-account/orders.php:108
+msgid "No orders yet"
+msgstr ""
+
+#: templates/my-account/orders.php:109
+msgid "When you place an order it will appear here."
+msgstr ""
+
+#: templates/my-account/view-order.php:25 templates/order-tracking/tracking.php:36
+msgid "Order %s"
+msgstr ""
+
+#: templates/my-account/view-order.php:40
+msgid "Placed on %s"
+msgstr ""
+
+#: templates/my-account/view-order.php:48 templates/order-tracking/tracking.php:144
+msgid "Order updates"
+msgstr ""
+
+#: templates/order-tracking/form-tracking.php:33 templates/preview/tracking.php:39
+msgid "Order ID"
+msgstr ""
+
+#: templates/order-tracking/form-tracking.php:34
+msgid "Found in your order confirmation email"
+msgstr ""
+
+#: templates/order-tracking/form-tracking.php:38 templates/preview/tracking.php:43
+msgid "Billing email"
+msgstr ""
+
+#: templates/order-tracking/form-tracking.php:39
+msgid "Email you used during checkout"
+msgstr ""
+
+#: templates/order-tracking/tracking.php:48 templates/preview/tracking.php:61
+msgid "Order date"
+msgstr ""
+
+#: templates/order-tracking/tracking.php:54
+msgid "Paid on"
+msgstr ""
+
+#: includes/class-defaults.php:106 templates/common/cart-shipping.php:72 templates/order-tracking/tracking.php:61 templates/preview/checkout.php:118 templates/preview/tracking.php:65
+msgid "Shipping method"
+msgstr ""
+
+#: templates/cart/cart-totals.php:98 templates/cart/cart-totals.php:99 templates/checkout/review-order.php:177 templates/checkout/review-order.php:178 templates/checkout/thankyou.php:91 templates/common/order-details.php:49 templates/order-tracking/tracking.php:67 templates/preview/cart.php:95 templates/preview/checkout.php:234 templates/preview/tracking.php:132 templates/preview/tracking.php:69
+msgid "Total"
+msgstr ""
+
+#: templates/order-tracking/tracking.php:74
+msgid "Order progress"
+msgstr ""
+
+#: includes/tracking/class-tracking.php:156 templates/order-tracking/tracking.php:101 templates/preview/account.php:82 templates/preview/tracking.php:22
+msgid "Completed"
+msgstr ""
+
+#: templates/order-tracking/tracking.php:103
+msgid "Current step"
+msgstr ""
+
+#: templates/order-tracking/tracking.php:105
+msgid "Upcoming"
+msgstr ""
+
+#: templates/order-tracking/tracking.php:118
+msgid "Shipment tracking"
+msgstr ""
+
+#: templates/order-tracking/tracking.php:130
+msgid "Track shipment"
+msgstr ""
+
+#: templates/order-tracking/tracking.php:158
+msgid "Your note"
+msgstr ""
+
+#: templates/common/cart-shipping.php:42
+msgid "Free"
+msgstr ""
+
+#: templates/common/cart-shipping.php:113
+msgid "No shipping options are available for %s. Please check the address, or contact us if you need help."
+msgstr ""
+
+#: templates/common/cart-shipping.php:129
+msgid "Enter your delivery address to see the available shipping options."
+msgstr ""
+
+#: templates/common/order-details.php:43 templates/preview/tracking.php:101
+msgid "Order details"
+msgstr ""
+
+#: templates/cart/cart.php:45 templates/cart/cart.php:98 templates/checkout/review-order.php:30 templates/common/order-details.php:48
+msgid "Product"
+msgstr ""
+
+#: templates/common/order-details.php:87
+msgid "Note"
+msgstr ""
+
+#: templates/checkout/cart-errors.php:20
+msgid "There are some issues with the items in your cart"
+msgstr ""
+
+#: templates/checkout/cart-errors.php:21
+msgid "Please review the messages above, update your cart, then try again."
+msgstr ""
+
+#: templates/checkout/cart-errors.php:25
+msgid "Return to cart"
+msgstr ""
+
+#: templates/checkout/coupon-widget.php:24
+msgid "Discount code or gift card"
+msgstr ""
+
+#: templates/checkout/coupon-widget.php:28 templates/checkout/form-coupon.php:39 templates/checkout/form-coupon.php:40 templates/preview/checkout.php:217
+msgid "Discount code"
+msgstr ""
+
+#: templates/checkout/coupon-widget.php:35 templates/checkout/form-coupon.php:41 templates/preview/checkout.php:218
+msgid "Apply"
+msgstr ""
+
+#: templates/checkout/coupon-widget.php:56
+msgid "Remove discount code %s"
+msgstr ""
+
+#: templates/checkout/form-checkout.php:55 templates/preview/checkout.php:30
+msgid "Checkout progress"
+msgstr ""
+
+#: templates/checkout/form-checkout.php:61 templates/preview/checkout.php:33
+msgid "Details"
+msgstr ""
+
+#: includes/class-defaults.php:107 templates/checkout/form-checkout.php:63 templates/preview/checkout.php:34
+msgid "Payment"
+msgstr ""
+
+#: includes/class-assets.php:232 templates/checkout/form-checkout.php:154
+msgid "Show order summary"
+msgstr ""
+
+#: templates/checkout/form-coupon.php:27
+msgid "Have a discount code? %s"
+msgstr ""
+
+#: templates/checkout/form-coupon.php:28
+msgid "Enter it here"
+msgstr ""
+
+#: templates/checkout/form-coupon.php:36
+msgid "If you have a discount code, apply it below."
+msgstr ""
+
+#: includes/class-defaults.php:110 templates/cart/cart-totals.php:21 templates/checkout/review-order.php:27 templates/preview/cart.php:85
+msgid "Order summary"
+msgstr ""
+
+#: includes/class-preview.php:157 templates/cart/cart-totals.php:27 templates/cart/cart-totals.php:28 templates/cart/cart.php:178 templates/cart/cart.php:48 templates/cart/mini-cart.php:103 templates/checkout/review-order.php:115 templates/checkout/review-order.php:116 templates/checkout/review-order.php:31
+msgid "Subtotal"
+msgstr ""
+
+#: templates/checkout/review-order.php:82
+msgid "Qty %s"
+msgstr ""
+
+#: includes/class-preview.php:159 templates/cart/cart-totals.php:49 templates/cart/cart-totals.php:50 templates/checkout/review-order.php:130 templates/checkout/review-order.php:131
+msgid "Shipping"
+msgstr ""
+
+#: templates/checkout/review-order.php:142
+msgid "Calculated at the next step"
+msgstr ""
+
+#: templates/checkout/section-billing.php:58 templates/preview/checkout.php:141
+msgid "Same as delivery address"
+msgstr ""
+
+#: templates/checkout/section-billing.php:71 templates/preview/checkout.php:145
+msgid "Use a different billing address"
+msgstr ""
+
+#: templates/checkout/section-contact.php:50
+msgid "Already have an account? Sign in for a faster checkout."
+msgstr ""
+
+#: templates/checkout/section-delivery.php:62
+msgid "Your delivery details are only used to fulfil this order."
+msgstr ""
+
+#: templates/checkout/thankyou.php:28
+msgid "Your payment could not be processed"
+msgstr ""
+
+#: templates/checkout/thankyou.php:31
+msgid "Please try again, or use a different payment method."
+msgstr ""
+
+#: templates/checkout/thankyou.php:37
+msgid "Pay again"
+msgstr ""
+
+#: templates/checkout/thankyou.php:41
+msgid "My account"
+msgstr ""
+
+#: templates/checkout/thankyou.php:55
+msgid "Thank you. Your order is confirmed."
+msgstr ""
+
+#: templates/checkout/thankyou.php:65
+msgid "A confirmation email is on its way, %s."
+msgstr ""
+
+#: templates/checkout/thankyou.php:66
+msgid "thank you"
+msgstr ""
+
+#: templates/checkout/thankyou.php:74
+msgid "Order number"
+msgstr ""
+
+#: templates/checkout/thankyou.php:79
+msgid "Date"
+msgstr ""
+
+#: templates/checkout/thankyou.php:85
+msgid "Email"
+msgstr ""
+
+#: templates/checkout/thankyou.php:97
+msgid "Payment method"
+msgstr ""
+
+#: templates/checkout/thankyou.php:113
+msgid "Thank you. Your order has been received."
+msgstr ""
+
+#: templates/cart/cart-totals.php:24
+msgid "Cart totals"
+msgstr ""
+
+#: templates/cart/cart-totals.php:70
+msgid "(estimated for %s)"
+msgstr ""
+
+#: templates/cart/cart.php:40
+msgid "Cart contents"
+msgstr ""
+
+#: templates/cart/cart.php:43
+msgid "Remove item"
+msgstr ""
+
+#: templates/cart/cart.php:44
+msgid "Thumbnail image"
+msgstr ""
+
+#: templates/cart/cart.php:134 templates/cart/cart.php:46
+msgid "Price"
+msgstr ""
+
+#: templates/cart/cart.php:138 templates/cart/cart.php:47
+msgid "Quantity"
+msgstr ""
+
+#: includes/cart/class-cart.php:195 templates/cart/cart.php:76 templates/cart/mini-cart.php:49
+msgid "Remove %s from your cart"
+msgstr ""
+
+#: templates/cart/cart.php:120
+msgid "Available on backorder"
+msgstr ""
+
+#: templates/cart/cart.php:123
+msgid "Out of stock"
+msgstr ""
+
+#: templates/cart/cart.php:165
+msgid "Decrease quantity of %s"
+msgstr ""
+
+#: templates/cart/cart.php:169
+msgid "Increase quantity of %s"
+msgstr ""
+
+#: templates/cart/cart.php:192 templates/cart/cart.php:193 templates/preview/cart.php:64
+msgid "Coupon code"
+msgstr ""
+
+#: templates/cart/cart.php:194 templates/preview/cart.php:65
+msgid "Apply coupon"
+msgstr ""
+
+#: templates/cart/cart.php:199 templates/preview/cart.php:68
+msgid "Update cart"
+msgstr ""
+
+#: templates/cart/cross-sells.php:24
+msgid "You may also like"
+msgstr ""
+
+#: templates/cart/mini-cart-wrapper.php:31
+msgid "items"
+msgstr ""
+
+#: templates/cart/mini-cart.php:109
+msgid "View cart"
+msgstr ""
+
+#: templates/cart/shipping-calculator.php:23
+msgid "Update"
+msgstr ""
+
+#: templates/cart/shipping-calculator.php:27
+msgid "Estimate shipping"
+msgstr ""
+
+#: templates/cart/shipping-calculator.php:34 templates/preview/checkout.php:76
+msgid "Country / region"
+msgstr ""
+
+#: templates/cart/shipping-calculator.php:36
+msgid "Select a country / region…"
+msgstr ""
+
+#: templates/cart/shipping-calculator.php:51 templates/cart/shipping-calculator.php:55 templates/cart/shipping-calculator.php:56 templates/cart/shipping-calculator.php:65 templates/cart/shipping-calculator.php:66
+msgid "State / County"
+msgstr ""
+
+#: templates/cart/shipping-calculator.php:57
+msgid "Select an option…"
+msgstr ""
+
+#: templates/cart/shipping-calculator.php:74 templates/cart/shipping-calculator.php:75 templates/preview/checkout.php:98
+msgid "City"
+msgstr ""
+
+#: templates/cart/shipping-calculator.php:81 templates/cart/shipping-calculator.php:82
+msgid "Postcode / ZIP"
+msgstr ""
+
+#: templates/preview/account.php:19
+msgid "Orders"
+msgstr ""
+
+#: templates/preview/account.php:20
+msgid "Downloads"
+msgstr ""
+
+#: templates/preview/account.php:21
+msgid "Addresses"
+msgstr ""
+
+#: templates/preview/account.php:22
+msgid "Payment methods"
+msgstr ""
+
+#: templates/preview/account.php:24
+msgid "Log out"
+msgstr ""
+
+#: templates/preview/account.php:54
+msgid "This is a preview of the account dashboard using sample data."
+msgstr ""
+
+#: templates/preview/account.php:88 templates/preview/tracking.php:56
+msgid "Processing"
+msgstr ""
+
+#: templates/preview/cart.php:40
+msgid "In stock"
+msgstr ""
+
+#: templates/preview/checkout.php:82
+msgid "First name"
+msgstr ""
+
+#: templates/preview/checkout.php:86
+msgid "Last name"
+msgstr ""
+
+#: templates/preview/checkout.php:90
+msgid "Address"
+msgstr ""
+
+#: templates/preview/checkout.php:94
+msgid "Apartment, suite, etc. (optional)"
+msgstr ""
+
+#: templates/preview/checkout.php:102
+msgid "State / region"
+msgstr ""
+
+#: templates/preview/checkout.php:103
+msgid "Select an option"
+msgstr ""
+
+#: templates/preview/checkout.php:106
+msgid "Postal code"
+msgstr ""
+
+#: includes/tracking/class-tracking.php:111 includes/tracking/class-tracking.php:132 templates/preview/tracking.php:18
+msgid "Order placed"
+msgstr ""
+
+#: includes/tracking/class-tracking.php:138 templates/preview/tracking.php:19
+msgid "Payment confirmed"
+msgstr ""
+
+#: includes/tracking/class-tracking.php:144 templates/preview/tracking.php:20
+msgid "Preparing your order"
+msgstr ""
+
+#: includes/tracking/class-tracking.php:150 templates/preview/tracking.php:21
+msgid "On the way"
+msgstr ""
+
+#: templates/preview/tracking.php:55
+msgid "Order"
+msgstr ""
+
+#: includes/class-preview.php:165 templates/preview/tracking.php:66
+msgid "Standard delivery"
+msgstr ""
+
+#: includes/class-ajax.php:119 includes/class-ajax.php:43
+msgid "The cart is not available right now."
+msgstr ""
+
+#: includes/class-ajax.php:49
+msgid "That item is no longer in your cart."
+msgstr ""
+
+#: includes/class-ajax.php:79
+msgid "There is not enough stock of %s to cover that quantity."
+msgstr ""
+
+#: includes/class-ajax.php:105
+msgid "Item removed."
+msgstr ""
+
+#: includes/class-assets.php:230
+msgid "Processing…"
+msgstr ""
+
+#: includes/class-assets.php:231
+msgid "Updating…"
+msgstr ""
+
+#: includes/class-assets.php:233
+msgid "Hide order summary"
+msgstr ""
+
+#: includes/class-assets.php:234
+msgid "Something went wrong. Please try again."
+msgstr ""
+
+#: includes/class-assets.php:235
+msgid "Order totals updated."
+msgstr ""
+
+#: includes/class-assets.php:236
+msgid "Item removed from your cart."
+msgstr ""
+
+#: includes/class-assets.php:237
+msgid "Please review the highlighted fields."
+msgstr ""
+
+#: includes/class-assets.php:238
+msgid "Remove this item from your cart?"
+msgstr ""
+
+#: includes/class-defaults.php:102
+msgid "Contact"
+msgstr ""
+
+#: includes/class-defaults.php:104
+msgid "Email me with news and offers"
+msgstr ""
+
+#: includes/class-defaults.php:105
+msgid "Delivery"
+msgstr ""
+
+#: includes/class-defaults.php:108
+msgid "All transactions are secure and encrypted."
+msgstr ""
+
+#: includes/class-defaults.php:111
+msgid "Order notes"
+msgstr ""
+
+#: includes/checkout/class-checkout.php:576 includes/class-defaults.php:112
+msgid "Pay now"
+msgstr ""
+
+#: includes/class-defaults.php:113
+msgid "Secure checkout — your information is encrypted in transit."
+msgstr ""
+
+#: includes/class-defaults.php:114
+msgid "Your cart is empty, so there is nothing to check out yet."
+msgstr ""
+
+#: includes/class-defaults.php:115 includes/class-defaults.php:117
+msgid "Continue shopping"
+msgstr ""
+
+#: includes/class-defaults.php:116
+msgid "Your cart"
+msgstr ""
+
+#: includes/class-defaults.php:118
+msgid "Proceed to checkout"
+msgstr ""
+
+#: includes/class-defaults.php:119
+msgid "Your cart is empty"
+msgstr ""
+
+#: includes/class-defaults.php:120
+msgid "Browse the shop and add something you like."
+msgstr ""
+
+#: includes/class-defaults.php:121
+msgid "Start shopping"
+msgstr ""
+
+#: includes/account/class-account.php:151 includes/class-defaults.php:122
+msgid "Hello, %1$s"
+msgstr ""
+
+#: includes/class-defaults.php:123
+msgid "Sign in"
+msgstr ""
+
+#: includes/class-defaults.php:124
+msgid "Create an account"
+msgstr ""
+
+#: includes/class-defaults.php:125
+msgid "Track your order"
+msgstr ""
+
+#: includes/class-defaults.php:126
+msgid "Enter your order number and the email address used at checkout to see the latest status."
+msgstr ""
+
+#: includes/class-defaults.php:127
+msgid "Track order"
+msgstr ""
+
+#: includes/class-defaults.php:159
+msgid "Primary color"
+msgstr ""
+
+#: includes/class-defaults.php:165
+msgid "Secondary color"
+msgstr ""
+
+#: includes/class-defaults.php:171
+msgid "Accent color"
+msgstr ""
+
+#: includes/class-defaults.php:172
+msgid "Used for links, selected states and focus rings."
+msgstr ""
+
+#: includes/class-defaults.php:178
+msgid "Text color"
+msgstr ""
+
+#: includes/class-defaults.php:184
+msgid "Muted text color"
+msgstr ""
+
+#: includes/class-defaults.php:190
+msgid "Heading color"
+msgstr ""
+
+#: includes/class-defaults.php:196
+msgid "Page background"
+msgstr ""
+
+#: includes/class-defaults.php:202
+msgid "Content background"
+msgstr ""
+
+#: includes/class-defaults.php:208
+msgid "Order summary background"
+msgstr ""
+
+#: includes/class-defaults.php:214
+msgid "Border color"
+msgstr ""
+
+#: includes/class-defaults.php:220
+msgid "Error color"
+msgstr ""
+
+#: includes/class-defaults.php:226
+msgid "Success color"
+msgstr ""
+
+#: includes/class-defaults.php:232
+msgid "Warning color"
+msgstr ""
+
+#: includes/class-defaults.php:238
+msgid "Input background"
+msgstr ""
+
+#: includes/class-defaults.php:244
+msgid "Button background"
+msgstr ""
+
+#: includes/class-defaults.php:250
+msgid "Button text color"
+msgstr ""
+
+#: includes/class-defaults.php:256
+msgid "Button hover color"
+msgstr ""
+
+#: includes/class-defaults.php:262
+msgid "Font family"
+msgstr ""
+
+#: includes/class-defaults.php:264
+msgid "System UI stack (recommended)"
+msgstr ""
+
+#: includes/class-defaults.php:265
+msgid "Inherit from theme"
+msgstr ""
+
+#: includes/class-defaults.php:266
+msgid "Helvetica / Arial"
+msgstr ""
+
+#: includes/class-defaults.php:267
+msgid "Georgia / serif"
+msgstr ""
+
+#: includes/class-defaults.php:268
+msgid "Monospace"
+msgstr ""
+
+#: includes/class-defaults.php:269
+msgid "Rounded sans"
+msgstr ""
+
+#: includes/class-defaults.php:270
+msgid "Custom stack"
+msgstr ""
+
+#: includes/class-defaults.php:271
+msgid "Google Font (requires consent below)"
+msgstr ""
+
+#: includes/class-defaults.php:277
+msgid "Custom font stack"
+msgstr ""
+
+#: includes/class-defaults.php:278
+msgid "Used when the font family is set to “Custom stack”. Example: \"Inter\", Helvetica, sans-serif"
+msgstr ""
+
+#: includes/class-defaults.php:283
+msgid "Allow loading a Google Font"
+msgstr ""
+
+#: includes/class-defaults.php:284
+msgid "Off by default. When off, no request is ever made to fonts.googleapis.com."
+msgstr ""
+
+#: includes/class-defaults.php:289
+msgid "Google Font family"
+msgstr ""
+
+#: includes/class-defaults.php:294
+msgid "Google Font weights"
+msgstr ""
+
+#: includes/class-defaults.php:302
+msgid "Base font size"
+msgstr ""
+
+#: includes/class-defaults.php:311
+msgid "Heading font size"
+msgstr ""
+
+#: includes/class-defaults.php:323
+msgid "Base font weight"
+msgstr ""
+
+#: includes/class-defaults.php:335
+msgid "Heading font weight"
+msgstr ""
+
+#: includes/class-defaults.php:343
+msgid "Line height"
+msgstr ""
+
+#: includes/class-defaults.php:352
+msgid "Border radius"
+msgstr ""
+
+#: includes/class-defaults.php:361
+msgid "Input border radius"
+msgstr ""
+
+#: includes/class-defaults.php:370
+msgid "Button border radius"
+msgstr ""
+
+#: includes/class-defaults.php:377 includes/class-system-status.php:169 includes/class-system-status.php:181
+msgid "None"
+msgstr ""
+
+#: includes/class-defaults.php:378
+msgid "Subtle"
+msgstr ""
+
+#: includes/class-defaults.php:379
+msgid "Medium"
+msgstr ""
+
+#: includes/class-defaults.php:380
+msgid "Large"
+msgstr ""
+
+#: includes/class-defaults.php:382
+msgid "Box shadow"
+msgstr ""
+
+#: includes/class-defaults.php:390
+msgid "Container width"
+msgstr ""
+
+#: includes/class-defaults.php:399
+msgid "Column gap"
+msgstr ""
+
+#: includes/class-defaults.php:408
+msgid "Section spacing"
+msgstr ""
+
+#: includes/class-defaults.php:417
+msgid "Field spacing"
+msgstr ""
+
+#: includes/class-defaults.php:426
+msgid "Input height"
+msgstr ""
+
+#: includes/class-defaults.php:435
+msgid "Button height"
+msgstr ""
+
+#: includes/class-defaults.php:444
+msgid "Mobile breakpoint"
+msgstr ""
+
+#: includes/class-defaults.php:445
+msgid "Below this width the interfaces switch to a single column."
+msgstr ""
+
+#: includes/class-defaults.php:450
+msgid "Maximum style isolation"
+msgstr ""
+
+#: includes/class-defaults.php:451
+msgid "Neutralises inherited theme styling inside Kanzoo wrappers only. Enable if your theme fights the design."
+msgstr ""
+
+#: includes/class-defaults.php:457
+msgid "Contained by the theme"
+msgstr ""
+
+#: includes/class-defaults.php:458
+msgid "Full width"
+msgstr ""
+
+#: includes/class-defaults.php:460
+msgid "Page width mode"
+msgstr ""
+
+#: includes/class-defaults.php:465
+msgid "Disable theme checkout styles"
+msgstr ""
+
+#: includes/class-defaults.php:466
+msgid "Dequeues stylesheets whose handle contains “checkout” on Kanzoo pages. Only affects Kanzoo pages."
+msgstr ""
+
+#: includes/class-defaults.php:471
+msgid "Custom CSS"
+msgstr ""
+
+#: includes/class-defaults.php:472
+msgid "Loaded after the generated stylesheet on Kanzoo pages only."
+msgstr ""
+
+#: includes/class-defaults.php:488
+msgid "Two columns (split)"
+msgstr ""
+
+#: includes/class-defaults.php:489
+msgid "Single column"
+msgstr ""
+
+#: includes/class-defaults.php:491
+msgid "Desktop layout"
+msgstr ""
+
+#: includes/class-defaults.php:499
+msgid "Left column width"
+msgstr ""
+
+#: includes/class-defaults.php:508
+msgid "Right column width"
+msgstr ""
+
+#: includes/class-defaults.php:514
+msgid "Reverse columns"
+msgstr ""
+
+#: includes/class-defaults.php:519
+msgid "Sticky order summary"
+msgstr ""
+
+#: includes/class-defaults.php:524
+msgid "Show logo"
+msgstr ""
+
+#: includes/class-defaults.php:529
+msgid "Logo image"
+msgstr ""
+
+#: includes/class-defaults.php:537
+msgid "Logo width"
+msgstr ""
+
+#: includes/class-defaults.php:542
+msgid "Show breadcrumb"
+msgstr ""
+
+#: includes/class-defaults.php:547
+msgid "Show discount code field"
+msgstr ""
+
+#: includes/class-defaults.php:552
+msgid "Show company field"
+msgstr ""
+
+#: includes/class-defaults.php:557
+msgid "Show order notes"
+msgstr ""
+
+#: includes/class-defaults.php:562
+msgid "Show email marketing consent checkbox"
+msgstr ""
+
+#: includes/class-defaults.php:567
+msgid "Show sign-in link for logged out customers"
+msgstr ""
+
+#: includes/class-defaults.php:572
+msgid "Show product thumbnails"
+msgstr ""
+
+#: includes/class-defaults.php:577
+msgid "Show quantity badge on thumbnails"
+msgstr ""
+
+#: includes/class-defaults.php:582
+msgid "Show trust message"
+msgstr ""
+
+#: includes/class-defaults.php:587
+msgid "Show payment gateway icons"
+msgstr ""
+
+#: includes/class-defaults.php:592
+msgid "Checkout heading"
+msgstr ""
+
+#: includes/class-defaults.php:593
+msgid "Leave empty to hide the heading."
+msgstr ""
+
+#: includes/class-defaults.php:598
+msgid "Contact section title"
+msgstr ""
+
+#: includes/class-defaults.php:603
+msgid "Contact helper text"
+msgstr ""
+
+#: includes/class-defaults.php:608
+msgid "Sign-in link text"
+msgstr ""
+
+#: includes/class-defaults.php:613
+msgid "Marketing checkbox label"
+msgstr ""
+
+#: includes/class-defaults.php:618
+msgid "Delivery section title"
+msgstr ""
+
+#: includes/class-defaults.php:623
+msgid "Shipping methods section title"
+msgstr ""
+
+#: includes/class-defaults.php:628
+msgid "Payment section title"
+msgstr ""
+
+#: includes/class-defaults.php:633
+msgid "Payment helper text"
+msgstr ""
+
+#: includes/class-defaults.php:638
+msgid "Billing section title"
+msgstr ""
+
+#: includes/class-defaults.php:643
+msgid "Order summary title"
+msgstr ""
+
+#: includes/class-defaults.php:648
+msgid "Order notes section title"
+msgstr ""
+
+#: includes/class-defaults.php:653
+msgid "Place order button text"
+msgstr ""
+
+#: includes/class-defaults.php:658
+msgid "Trust message"
+msgstr ""
+
+#: includes/class-defaults.php:663
+msgid "Privacy text"
+msgstr ""
+
+#: includes/class-defaults.php:664
+msgid "Shown under the payment button. Leave empty to use the WooCommerce privacy policy text."
+msgstr ""
+
+#: includes/class-defaults.php:669
+msgid "Terms text"
+msgstr ""
+
+#: includes/class-defaults.php:674
+msgid "Empty cart message"
+msgstr ""
+
+#: includes/class-defaults.php:679 includes/class-defaults.php:838
+msgid "Empty cart button text"
+msgstr ""
+
+#: includes/class-defaults.php:684 includes/class-defaults.php:843
+msgid "Empty cart button URL"
+msgstr ""
+
+#: includes/class-defaults.php:685 includes/class-defaults.php:813
+msgid "Defaults to the shop page."
+msgstr ""
+
+#: includes/class-defaults.php:691
+msgid "Collapsible, collapsed by default"
+msgstr ""
+
+#: includes/class-defaults.php:692
+msgid "Collapsible, expanded by default"
+msgstr ""
+
+#: includes/class-defaults.php:693
+msgid "Always visible at the bottom"
+msgstr ""
+
+#: includes/class-defaults.php:695
+msgid "Mobile order summary behaviour"
+msgstr ""
+
+#: includes/class-defaults.php:700
+msgid "Background image"
+msgstr ""
+
+#: includes/class-defaults.php:706
+msgid "Center"
+msgstr ""
+
+#: includes/class-defaults.php:707
+msgid "Top"
+msgstr ""
+
+#: includes/class-defaults.php:708
+msgid "Bottom"
+msgstr ""
+
+#: includes/class-defaults.php:709 includes/class-defaults.php:868
+msgid "Left"
+msgstr ""
+
+#: includes/class-defaults.php:710 includes/class-defaults.php:869
+msgid "Right"
+msgstr ""
+
+#: includes/class-defaults.php:712
+msgid "Background position"
+msgstr ""
+
+#: includes/class-defaults.php:718
+msgid "Cover"
+msgstr ""
+
+#: includes/class-defaults.php:719
+msgid "Contain"
+msgstr ""
+
+#: includes/class-defaults.php:720
+msgid "Original size"
+msgstr ""
+
+#: includes/class-defaults.php:722
+msgid "Background size"
+msgstr ""
+
+#: includes/class-defaults.php:728
+msgid "No repeat"
+msgstr ""
+
+#: includes/class-defaults.php:729
+msgid "Repeat"
+msgstr ""
+
+#: includes/class-defaults.php:730
+msgid "Repeat horizontally"
+msgstr ""
+
+#: includes/class-defaults.php:731
+msgid "Repeat vertically"
+msgstr ""
+
+#: includes/class-defaults.php:733
+msgid "Background repeat"
+msgstr ""
+
+#: includes/class-defaults.php:740
+msgid "Background opacity"
+msgstr ""
+
+#: includes/class-defaults.php:756
+msgid "Items left, totals right"
+msgstr ""
+
+#: includes/class-defaults.php:757
+msgid "Stacked single column"
+msgstr ""
+
+#: includes/class-defaults.php:759
+msgid "Cart layout"
+msgstr ""
+
+#: includes/class-defaults.php:764
+msgid "Sticky totals"
+msgstr ""
+
+#: includes/class-defaults.php:769
+msgid "Cart heading"
+msgstr ""
+
+#: includes/class-defaults.php:777
+msgid "Product image size"
+msgstr ""
+
+#: includes/class-defaults.php:784
+msgid "Stepper with + / − buttons"
+msgstr ""
+
+#: includes/class-defaults.php:785
+msgid "Plain number input"
+msgstr ""
+
+#: includes/class-defaults.php:787
+msgid "Quantity control style"
+msgstr ""
+
+#: includes/class-defaults.php:792
+msgid "Update quantities and removals without reloading"
+msgstr ""
+
+#: includes/class-defaults.php:797
+msgid "Show coupon field"
+msgstr ""
+
+#: includes/class-defaults.php:802
+msgid "Show shipping calculator"
+msgstr ""
+
+#: includes/class-defaults.php:807
+msgid "Show cross-sells"
+msgstr ""
+
+#: includes/class-defaults.php:812
+msgid "Continue shopping URL"
+msgstr ""
+
+#: includes/class-defaults.php:818
+msgid "Continue shopping text"
+msgstr ""
+
+#: includes/class-defaults.php:823
+msgid "Checkout button text"
+msgstr ""
+
+#: includes/class-defaults.php:828
+msgid "Empty cart text"
+msgstr ""
+
+#: includes/class-defaults.php:833
+msgid "Empty cart secondary text"
+msgstr ""
+
+#: includes/class-defaults.php:859
+msgid "Sidebar"
+msgstr ""
+
+#: includes/class-defaults.php:860
+msgid "Horizontal tabs"
+msgstr ""
+
+#: includes/class-defaults.php:862
+msgid "Navigation style"
+msgstr ""
+
+#: includes/class-defaults.php:871
+msgid "Sidebar position"
+msgstr ""
+
+#: includes/class-defaults.php:877
+msgid "Dropdown"
+msgstr ""
+
+#: includes/class-defaults.php:878
+msgid "Horizontal scroller"
+msgstr ""
+
+#: includes/class-defaults.php:880
+msgid "Mobile navigation"
+msgstr ""
+
+#: includes/class-defaults.php:885
+msgid "Show navigation icons"
+msgstr ""
+
+#: includes/class-defaults.php:890
+msgid "Show dashboard summary cards"
+msgstr ""
+
+#: includes/class-defaults.php:895
+msgid "Greeting text"
+msgstr ""
+
+#: includes/class-defaults.php:896
+msgid "Use %1$s for the customer display name."
+msgstr ""
+
+#: includes/class-defaults.php:903
+msgid "Recent orders on the dashboard"
+msgstr ""
+
+#: includes/class-defaults.php:909
+msgid "Login and register side by side"
+msgstr ""
+
+#: includes/class-defaults.php:910
+msgid "Tabbed"
+msgstr ""
+
+#: includes/class-defaults.php:912
+msgid "Logged out layout"
+msgstr ""
+
+#: includes/class-defaults.php:917
+msgid "Login heading"
+msgstr ""
+
+#: includes/class-defaults.php:922
+msgid "Register heading"
+msgstr ""
+
+#: includes/class-defaults.php:927
+msgid "Navigation labels"
+msgstr ""
+
+#: includes/class-defaults.php:928
+msgid "Override the label of any account endpoint. Leave blank to keep the WooCommerce label."
+msgstr ""
+
+#: includes/class-defaults.php:943
+msgid "Form heading"
+msgstr ""
+
+#: includes/class-defaults.php:948
+msgid "Form instructions"
+msgstr ""
+
+#: includes/class-defaults.php:953
+msgid "Button text"
+msgstr ""
+
+#: includes/class-defaults.php:958
+msgid "Show status timeline"
+msgstr ""
+
+#: includes/class-defaults.php:964
+msgid "Icons"
+msgstr ""
+
+#: includes/class-defaults.php:965
+msgid "Dots"
+msgstr ""
+
+#: includes/class-defaults.php:966
+msgid "Numbers"
+msgstr ""
+
+#: includes/class-defaults.php:968
+msgid "Timeline marker style"
+msgstr ""
+
+#: includes/class-defaults.php:973
+msgid "Show product images"
+msgstr ""
+
+#: includes/class-defaults.php:978
+msgid "Show billing and shipping addresses"
+msgstr ""
+
+#: includes/class-defaults.php:983
+msgid "Show customer facing order notes"
+msgstr ""
+
+#: includes/class-defaults.php:988
+msgid "Show the note the customer left"
+msgstr ""
+
+#: includes/class-defaults.php:1004
+msgid "Cached file in uploads (recommended)"
+msgstr ""
+
+#: includes/class-defaults.php:1005
+msgid "Inline in the page head"
+msgstr ""
+
+#: includes/class-defaults.php:1007
+msgid "Generated CSS delivery"
+msgstr ""
+
+#: includes/class-defaults.php:1012
+msgid "Let theme template overrides win"
+msgstr ""
+
+#: includes/class-defaults.php:1013
+msgid "When enabled, a matching template inside your theme is used instead of the Kanzoo design."
+msgstr ""
+
+#: includes/class-defaults.php:1018
+msgid "Load frontend assets on every page"
+msgstr ""
+
+#: includes/class-defaults.php:1019
+msgid "Only enable if a page builder renders the shortcodes in a way the detector cannot see."
+msgstr ""
+
+#: includes/class-defaults.php:1024
+msgid "Use minified assets"
+msgstr ""
+
+#: includes/class-defaults.php:1029
+msgid "Delete plugin settings when the plugin is deleted"
+msgstr ""
+
+#: includes/class-defaults.php:1030
+msgid "Pages, orders and customer data are never deleted."
+msgstr ""
+
+#: includes/class-page-manager.php:53
+msgid "Track Order"
+msgstr ""
+
+#: includes/class-page-manager.php:179 includes/class-page-manager.php:239
+msgid "Unknown page type."
+msgstr ""
+
+#: includes/class-page-manager.php:243
+msgid "The selected page could not be found."
+msgstr ""
+
+#: includes/class-page-manager.php:379
+msgid "Skipped — no Kanzoo page exists yet."
+msgstr ""
+
+#: includes/class-page-manager.php:384
+msgid "Assigned."
+msgstr ""
+
+#: includes/class-page-manager.php:475
+msgid "Shortcode restored."
+msgstr ""
+
+#: includes/class-page-manager.php:476
+msgid "Already present."
+msgstr ""
+
+#: includes/class-page-manager.php:483
+msgid "Recreated."
+msgstr ""
+
+#: includes/class-preview.php:79
+msgid "You do not have permission to preview the Kanzoo interfaces."
+msgstr ""
+
+#: includes/class-preview.php:106
+msgid "Kanzoo preview"
+msgstr ""
+
+#: includes/class-preview.php:120
+msgid "Preview with sample data — no order can be placed from this screen."
+msgstr ""
+
+#: includes/class-preview.php:144
+msgid "Sample hooded sweatshirt"
+msgstr ""
+
+#: includes/class-preview.php:145
+msgid "Colour: Charcoal / Size: M"
+msgstr ""
+
+#: includes/class-preview.php:150
+msgid "Sample canvas tote"
+msgstr ""
+
+#: includes/class-preview.php:151
+msgid "Colour: Natural"
+msgstr ""
+
+#: includes/class-preview.php:158
+msgid "Discount"
+msgstr ""
+
+#: includes/class-preview.php:160
+msgid "Taxes"
+msgstr ""
+
+#: includes/class-preview.php:167
+msgid "3 to 5 business days"
+msgstr ""
+
+#: includes/class-preview.php:170
+msgid "Express delivery"
+msgstr ""
+
+#: includes/class-preview.php:172
+msgid "Next business day"
+msgstr ""
+
+#: includes/class-preview.php:177
+msgid "Card payment"
+msgstr ""
+
+#: includes/class-preview.php:178
+msgid "Pay securely with your debit or credit card."
+msgstr ""
+
+#: includes/class-preview.php:181
+msgid "Cash on delivery"
+msgstr ""
+
+#: includes/class-preview.php:182
+msgid "Pay with cash when your order arrives."
+msgstr ""
+
+#: includes/class-requirements.php:41
+msgid "PHP %1$s or newer is required. This site runs PHP %2$s."
+msgstr ""
+
+#: includes/class-requirements.php:50
+msgid "WordPress %1$s or newer is required. This site runs WordPress %2$s."
+msgstr ""
+
+#: includes/class-requirements.php:57
+msgid "WooCommerce must be installed and activated."
+msgstr ""
+
+#: includes/class-requirements.php:61
+msgid "WooCommerce %1$s or newer is required. This site runs WooCommerce %2$s."
+msgstr ""
+
+#: includes/class-requirements.php:98
+msgid "Kanzoo Commerce Pages is inactive."
+msgstr ""
+
+#: includes/class-settings.php:268
+msgid "The uploaded file is not valid JSON."
+msgstr ""
+
+#: includes/class-settings.php:272
+msgid "That settings file was not exported by Kanzoo Commerce Pages."
+msgstr ""
+
+#: includes/class-settings.php:276
+msgid "The settings file does not contain any settings."
+msgstr ""
+
+#: includes/class-shortcodes.php:290
+msgid "Kanzoo Commerce Pages needs WooCommerce to be installed and active before this shortcode can render."
+msgstr ""
+
+#: includes/class-shortcodes.php:300
+msgid "Only one checkout form can run on a page. The additional [kanzoo_checkout] shortcode was skipped."
+msgstr ""
+
+#: includes/class-system-status.php:46
+msgid "Environment"
+msgstr ""
+
+#: includes/class-system-status.php:48
+msgid "WordPress version"
+msgstr ""
+
+#: includes/class-system-status.php:49
+msgid "WooCommerce version"
+msgstr ""
+
+#: includes/class-system-status.php:50
+msgid "PHP version"
+msgstr ""
+
+#: includes/class-system-status.php:51
+msgid "Active theme"
+msgstr ""
+
+#: includes/class-system-status.php:52
+msgid "Child theme"
+msgstr ""
+
+#: includes/class-system-status.php:53
+msgid "Multisite"
+msgstr ""
+
+#: includes/class-system-status.php:54
+msgid "Plugin version"
+msgstr ""
+
+#: includes/class-system-status.php:55
+msgid "Asset build version"
+msgstr ""
+
+#: includes/class-system-status.php:56
+msgid "Generated CSS version"
+msgstr ""
+
+#: includes/class-system-status.php:57
+msgid "Language"
+msgstr ""
+
+#: includes/class-system-status.php:58
+msgid "RTL"
+msgstr ""
+
+#: includes/class-system-status.php:78 includes/class-system-status.php:97
+msgid "%1$s (#%2$d)"
+msgstr ""
+
+#: includes/class-system-status.php:85
+msgid "shortcode present"
+msgstr ""
+
+#: includes/class-system-status.php:86
+msgid "shortcode MISSING"
+msgstr ""
+
+#: includes/class-system-status.php:90
+msgid "Kanzoo %s page"
+msgstr ""
+
+#: includes/class-system-status.php:95
+msgid "WooCommerce %s page"
+msgstr ""
+
+#: includes/class-system-status.php:102
+msgid "Replacement mode"
+msgstr ""
+
+#: includes/class-system-status.php:103
+msgid "Page assignment (Method A)"
+msgstr ""
+
+#: includes/class-system-status.php:104
+msgid "Content replacement (Method B)"
+msgstr ""
+
+#: includes/class-system-status.php:111
+msgid "Block based cart or checkout detected"
+msgstr ""
+
+#: includes/class-system-status.php:136
+msgid "Currency"
+msgstr ""
+
+#: includes/class-system-status.php:137
+msgid "Store country"
+msgstr ""
+
+#: includes/class-system-status.php:138
+msgid "Available gateways"
+msgstr ""
+
+#: includes/class-system-status.php:140
+msgid "None available"
+msgstr ""
+
+#: includes/class-system-status.php:141
+msgid "Shipping methods"
+msgstr ""
+
+#: includes/class-system-status.php:143
+msgid "None configured"
+msgstr ""
+
+#: includes/class-system-status.php:144
+msgid "Guest checkout"
+msgstr ""
+
+#: includes/class-system-status.php:147
+msgid "Registration on checkout"
+msgstr ""
+
+#: includes/class-system-status.php:164
+msgid "Templates"
+msgstr ""
+
+#: includes/class-system-status.php:166
+msgid "Kanzoo template overrides"
+msgstr ""
+
+#: includes/class-system-status.php:167
+msgid "Theme template overrides"
+msgstr ""
+
+#: includes/class-system-status.php:170
+msgid "Theme overrides take priority"
+msgstr ""
+
+#: includes/class-system-status.php:173
+msgid "Outdated against WooCommerce"
+msgstr ""
+
+#: includes/class-system-status.php:195
+msgid "Assets"
+msgstr ""
+
+#: includes/class-system-status.php:197
+msgid "Generated CSS mode"
+msgstr ""
+
+#: includes/class-system-status.php:198
+msgid "Cache directory"
+msgstr ""
+
+#: includes/class-system-status.php:198
+msgid "Uploads directory unavailable"
+msgstr ""
+
+#: includes/class-system-status.php:199
+msgid "Cache writable"
+msgstr ""
+
+#: includes/class-system-status.php:201
+msgid "No — CSS falls back to inline output"
+msgstr ""
+
+#: includes/class-system-status.php:202
+msgid "Minified assets"
+msgstr ""
+
+#: includes/class-system-status.php:205
+msgid "Minified build present"
+msgstr ""
+
+#: includes/class-system-status.php:208
+msgid "Web font consent"
+msgstr ""
+
+#: includes/class-system-status.php:209
+msgid "Granted"
+msgstr ""
+
+#: includes/class-system-status.php:210
+msgid "Not granted (no external font requests)"
+msgstr ""
+
+#: includes/class-system-status.php:224
+msgid "WooCommerce is not active. The Kanzoo interfaces cannot render."
+msgstr ""
+
+#: includes/class-system-status.php:230
+msgid "The %1$s page uses the %2$s block. Replacing it with a Kanzoo page will disable the block based experience on that page."
+msgstr ""
+
+#: includes/class-system-status.php:246
+msgid "The %1$s page no longer contains the %2$s shortcode. Use Tools → Regenerate missing pages to restore it."
+msgstr ""
+
+#: includes/class-system-status.php:254
+msgid "The uploads directory is not writable, so the generated stylesheet is printed inline instead of being cached."
+msgstr ""
+
+#: includes/class-system-status.php:260
+msgid "Template %1$s was written against WooCommerce version %2$s but WooCommerce now ships %3$s. Check the Kanzoo changelog for an update."
+msgstr ""
+
+#: includes/class-system-status.php:268
+msgid "No payment gateway is currently available. Customers will not be able to complete checkout."
+msgstr ""
+
+#: includes/class-system-status.php:272
+msgid "Warnings"
+msgstr ""
+
+#: includes/checkout/class-checkout.php:87
+msgid "Enter your address to see available options"
+msgstr ""
+
+#: includes/cart/class-cart.php:196
+msgid "Remove this item from your cart"
+msgstr ""
+
+#: includes/tracking/class-tracking.php:90
+msgid "Cancelled"
+msgstr ""
+
+#: includes/tracking/class-tracking.php:94
+msgid "Payment failed"
+msgstr ""
+
+#: includes/tracking/class-tracking.php:98
+msgid "Refunded"
+msgstr ""
