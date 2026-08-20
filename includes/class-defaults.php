@@ -169,7 +169,7 @@ final class Defaults {
 			),
 			'color_accent'       => array(
 				'type'    => 'color',
-				'default' => '#1773b0',
+				'default' => '#1a56db',
 				'label'   => __( 'Accent color', 'kanzoo-commerce-pages' ),
 				'help'    => __( 'Used for links, selected states and focus rings.', 'kanzoo-commerce-pages' ),
 				'css_var' => '--kcp-color-accent',
@@ -210,6 +210,19 @@ final class Defaults {
 				'label'   => __( 'Order summary background', 'kanzoo-commerce-pages' ),
 				'css_var' => '--kcp-color-summary-bg',
 			),
+			'color_summary_text' => array(
+				'type'    => 'color',
+				'default' => '#1f2328',
+				'label'   => __( 'Order summary text', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'Set this to a light colour when the summary background is dark.', 'kanzoo-commerce-pages' ),
+				'css_var' => '--kcp-color-summary-text',
+			),
+			'color_summary_muted' => array(
+				'type'    => 'color',
+				'default' => '#6b7280',
+				'label'   => __( 'Order summary muted text', 'kanzoo-commerce-pages' ),
+				'css_var' => '--kcp-color-summary-muted',
+			),
 			'color_border'       => array(
 				'type'    => 'color',
 				'default' => '#e1e3e5',
@@ -242,7 +255,7 @@ final class Defaults {
 			),
 			'color_button_bg'    => array(
 				'type'    => 'color',
-				'default' => '#1773b0',
+				'default' => '#111827',
 				'label'   => __( 'Button background', 'kanzoo-commerce-pages' ),
 				'css_var' => '--kcp-color-button-bg',
 			),
@@ -254,7 +267,7 @@ final class Defaults {
 			),
 			'color_button_hover' => array(
 				'type'    => 'color',
-				'default' => '#125c8d',
+				'default' => '#1f2937',
 				'label'   => __( 'Button hover color', 'kanzoo-commerce-pages' ),
 				'css_var' => '--kcp-color-button-hover',
 			),
@@ -306,7 +319,7 @@ final class Defaults {
 			),
 			'font_size_heading'  => array(
 				'type'    => 'float',
-				'default' => 19.0,
+				'default' => 17.0,
 				'min'     => 13.0,
 				'max'     => 44.0,
 				'unit'    => 'px',

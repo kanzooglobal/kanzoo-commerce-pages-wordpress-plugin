@@ -80,6 +80,25 @@ own note.
 * **Import settings** — validated against the schema; unknown keys are dropped.
 * **Reset all styles** — design and interface settings only; page assignments survive.
 
+## Presets
+
+Six original presets, each defining the complete visual system — colours, typography, radii,
+spacing, layout widths and cart/checkout options — not just checkout colours.
+
+| Preset | Character |
+| --- | --- |
+| Modern Split | Two clean columns, compact fields, neutral summary, near-black CTA. The default. |
+| Minimal Commerce | White throughout, fewer borders, squared corners, generous measure. |
+| Soft Commerce | Warm background, rounded cards, soft shadows, pill buttons. |
+| Compact Checkout | Dense rows, 42px inputs, 1040px container — fits above the fold on a laptop. |
+| Premium Editorial | Serif headings, warm paper background, bronze accent, squared corners. |
+| Dark Summary | Light form column against a deep summary panel; totals as the focal point. |
+
+Applying a preset only writes design values. Page assignments, replacement mode, copy and
+tracking configuration are never touched.
+
+Rendered examples of all six are in `docs/screenshots/`.
+
 **Advanced** — generated CSS delivery (cached file or inline), let theme template overrides
 win, load frontend assets everywhere, use minified assets, delete plugin settings on uninstall.
 

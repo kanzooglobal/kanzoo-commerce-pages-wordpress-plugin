@@ -22,6 +22,13 @@ final class CSS_Generator {
 	private const CACHE_DIR = 'kanzoo-commerce-pages';
 
 	/**
+	 * Selector the design tokens are declared on.
+	 *
+	 * Must match the selector the base stylesheet declares its fallbacks on.
+	 */
+	public const SCOPE = '.kcp-page';
+
+	/**
 	 * Font stacks keyed by the font_family setting.
 	 *
 	 * @return array<string,string>
@@ -125,7 +132,14 @@ final class CSS_Generator {
 		$vars['--kcp-color-warning-soft'] = self::mix_with_white( (string) $design['color_warning'], 0.93 );
 		$vars['--kcp-color-border-soft'] = self::mix_with_white( (string) $design['color_border'], 0.5 );
 
-		$css = ":root{\n";
+		/*
+		 * The custom properties must be declared on the same selector the base stylesheet
+		 * uses. `.kcp-page` is a closer ancestor than `:root` for everything inside the
+		 * wrapper, so a `:root` block here would lose to the base stylesheet fallbacks and
+		 * every design setting would silently do nothing. The generated sheet is enqueued
+		 * after the base sheet, so equal specificity resolves in its favour.
+		 */
+		$css = self::SCOPE . "{\n";
 		foreach ( $vars as $name => $value ) {
 			$css .= "\t" . $name . ':' . $value . ";\n";
 		}

@@ -80,7 +80,7 @@ deliberate: silently shipping data to a third party would be worse than doing no
 
 ## 10. Contrast is only guaranteed for the shipped presets
 
-The three presets meet WCAG AA. The admin can configure any colour combination, including
+The six presets meet WCAG AA. The admin can configure any colour combination, including
 failing ones. There is no contrast checker in the design screen yet.
 
 ## 11. Extensions not separately tested

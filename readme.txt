@@ -6,7 +6,7 @@ Tested up to: 6.7
 Requires PHP: 8.1
 WC requires at least: 8.0
 WC tested up to: 9.6
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,6 +89,15 @@ and customer data are never deleted in any case.
 
 == Changelog ==
 
+= 1.2.0 =
+* Fixed: every design setting was inert on the front end. The generated stylesheet declared its
+  custom properties on :root while the base stylesheet declares them on .kcp-page, which is a
+  closer ancestor, so the fallbacks always won and no colour, spacing or preset had any effect.
+* Added: three more presets — Compact Checkout, Premium Editorial and Dark Summary — for six.
+* Added: order summary text colour tokens, so a dark summary panel stays readable.
+* Changed: visual system pass across headings, dividers, selected states, the order summary,
+  tabular figures for prices, and a near-black call to action with much stronger contrast.
+
 = 1.1.0 =
 * Fixed: the "use a different billing address" option was missing at checkout whenever
   WooCommerce stopped collecting a delivery address (no reachable shipping method, shipping
@@ -114,6 +123,10 @@ and customer data are never deleted in any case.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Design settings and presets now actually apply — previously they were overridden by the base
+stylesheet. Includes a full visual pass and three new presets.
 
 = 1.1.0 =
 Fixes the missing "different billing address" option and an order summary that was invisible on

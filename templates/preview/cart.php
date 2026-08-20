@@ -62,10 +62,10 @@ $kcp_layout = (string) Settings::get( 'cart', 'layout', 'split' );
 								<?php if ( Settings::flag( 'cart', 'show_coupon' ) ) : ?>
 									<div class="kcp-cart__coupon">
 										<input type="text" class="kcp-coupon__input" placeholder="<?php esc_attr_e( 'Coupon code', 'kanzoo-commerce-pages' ); ?>" disabled />
-										<button type="button" class="kcp-button kcp-button--secondary" disabled><?php esc_html_e( 'Apply coupon', 'kanzoo-commerce-pages' ); ?></button>
+										<button type="button" class="kcp-button kcp-button--secondary" aria-disabled="true" tabindex="-1"><?php esc_html_e( 'Apply coupon', 'kanzoo-commerce-pages' ); ?></button>
 									</div>
 								<?php endif; ?>
-								<button type="button" class="kcp-button kcp-button--ghost" disabled><?php esc_html_e( 'Update cart', 'kanzoo-commerce-pages' ); ?></button>
+								<button type="button" class="kcp-button kcp-button--ghost" aria-disabled="true" tabindex="-1"><?php esc_html_e( 'Update cart', 'kanzoo-commerce-pages' ); ?></button>
 							</td>
 						</tr>
 					</tbody>

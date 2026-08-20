@@ -4,6 +4,44 @@ All notable changes to Kanzoo Commerce Pages are documented here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] — 2026-08-03
+
+### Fixed
+
+- **Every design setting was inert on the front end.** The generated stylesheet declared its
+  custom properties on `:root`, while the base stylesheet declares the same properties on
+  `.kcp-page`. Because `.kcp-page` is a *closer ancestor* than `:root` for everything inside
+  the wrapper, the base fallbacks always won and no colour, spacing, radius or typography
+  setting — nor any preset — had any visible effect. The generated sheet is now scoped to
+  `.kcp-page`, matching the base sheet, and the smoke test asserts the two selectors agree.
+  This is why the plugin appeared to offer no real customisation.
+
+### Added
+
+- **Three further design presets, for six in total:** Compact Checkout (dense rows, narrow
+  container), Premium Editorial (serif headings, warm paper, bronze accent) and Dark Summary
+  (light form column against a deep summary panel).
+- `color_summary_text` and `color_summary_muted` design tokens so a dark order summary stays
+  readable without any preset overriding individual selectors.
+- `tools/render-previews.php` and `tools/screenshot.mjs` — render the interfaces to standalone
+  HTML and capture screenshots at 375/768/1024/1440 with the bundled Chromium, so design work
+  can be reviewed without a WordPress install.
+- `docs/screenshots/` — before/after captures at all four widths plus all six presets.
+
+### Changed
+
+- **Visual system pass.** Section headings drop to 17px with tighter tracking and a rhythm
+  between sections; the column divider is a fading hairline instead of a full-height rule;
+  selected radio cards use an accent ring and rail rather than a saturated fill, with a hover
+  state; the order summary gains a hairline border, an uppercase eyebrow title and a much
+  stronger total; line-item thumbnails and quantity badges are calmer; prices use tabular
+  figures so columns align; gateway descriptions are indented against a rail instead of a
+  full-bleed grey band; buttons gain a press state.
+- The default accent moves to `#1a56db` and the default call to action to near-black
+  `#111827`, which lifts the primary button from 4.66:1 to 16.1:1 contrast.
+- Preview templates use `aria-disabled` rather than `disabled` for their decorative buttons,
+  so the preview shows the true button colour instead of a 65% dimmed version.
+
 ## [1.1.0] — 2026-08-03
 
 ### Fixed

@@ -38,7 +38,9 @@ do
 done
 
 # Strip anything that should never ship.
+# Repo-only material: tests and design captures are not runtime files.
 rm -rf "${STAGE}/tests"
+rm -rf "${STAGE}/docs/screenshots"
 find "${STAGE}" -name '.DS_Store' -delete
 find "${STAGE}" -name '*.map' -delete
 

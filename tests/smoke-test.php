@@ -294,6 +294,27 @@ foreach ( $schema as $group => $group_fields ) {
 
 kcp_check( ! $missing, 'every css_var in the schema is emitted', implode( ', ', $missing ) );
 
+/*
+ * The generated sheet must declare its tokens on the same selector the base stylesheet
+ * uses. A `:root` block would lose to the `.kcp-page` fallbacks in kcp-frontend.css,
+ * because `.kcp-page` is a closer ancestor, and every design setting would do nothing.
+ */
+$base_css = (string) file_get_contents( $plugin_dir . '/public/css/kcp-frontend.css' );
+
+preg_match( '/^([^{]+)\{/m', ltrim( $generated ), $scope );
+$generated_scope = isset( $scope[1] ) ? trim( $scope[1] ) : '';
+
+kcp_check(
+	Kanzoo\CommercePages\CSS_Generator::SCOPE === $generated_scope,
+	'generated tokens are scoped to ' . Kanzoo\CommercePages\CSS_Generator::SCOPE,
+	'got: ' . $generated_scope
+);
+
+kcp_check(
+	str_contains( $base_css, Kanzoo\CommercePages\CSS_Generator::SCOPE . ' {' ),
+	'the base stylesheet declares its fallbacks on the same selector'
+);
+
 /* -------------------------------------------------------------------------
  * 7. Import / export
  * ---------------------------------------------------------------------- */

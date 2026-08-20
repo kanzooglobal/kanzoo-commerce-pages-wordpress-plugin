@@ -171,7 +171,7 @@ $kcp_layout   = 'single' === ( $kcp_settings['layout'] ?? 'split' ) ? 'single' :
 						</ul>
 
 						<div class="kcp-place-order">
-							<button type="button" class="kcp-button kcp-button--primary kcp-place-order__button" disabled>
+							<button type="button" class="kcp-button kcp-button--primary kcp-place-order__button" aria-disabled="true" tabindex="-1">
 								<span class="kcp-button__label"><?php echo esc_html( Settings::text( 'checkout', 'button_text' ) ); ?></span>
 							</button>
 						</div>
@@ -215,7 +215,7 @@ $kcp_layout   = 'single' === ( $kcp_settings['layout'] ?? 'split' ) ? 'single' :
 											<div class="kcp-coupon">
 												<div class="kcp-coupon__row">
 													<input type="text" class="kcp-coupon__input" placeholder="<?php esc_attr_e( 'Discount code', 'kanzoo-commerce-pages' ); ?>" disabled />
-													<button type="button" class="kcp-button kcp-button--secondary kcp-coupon__apply" disabled><?php esc_html_e( 'Apply', 'kanzoo-commerce-pages' ); ?></button>
+													<button type="button" class="kcp-button kcp-button--secondary kcp-coupon__apply" aria-disabled="true" tabindex="-1"><?php esc_html_e( 'Apply', 'kanzoo-commerce-pages' ); ?></button>
 												</div>
 											</div>
 										</td>

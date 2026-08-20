@@ -13,14 +13,16 @@
 .kcp-page {
 	--kcp-color-primary: #1a1a1a;
 	--kcp-color-secondary: #5b6470;
-	--kcp-color-accent: #1773b0;
-	--kcp-color-accent-soft: #eaf3f9;
+	--kcp-color-accent: #1a56db;
+	--kcp-color-accent-soft: #e8eefc;
 	--kcp-color-text: #1f2328;
 	--kcp-color-muted: #6b7280;
 	--kcp-color-heading: #111418;
 	--kcp-color-page-bg: #ffffff;
 	--kcp-color-content-bg: #ffffff;
 	--kcp-color-summary-bg: #fafafa;
+	--kcp-color-summary-text: #1f2328;
+	--kcp-color-summary-muted: #6b7280;
 	--kcp-color-border: #e1e3e5;
 	--kcp-color-border-soft: #f0f1f2;
 	--kcp-color-error: #c1272d;
@@ -30,12 +32,12 @@
 	--kcp-color-warning: #8a6116;
 	--kcp-color-warning-soft: #fbf4e6;
 	--kcp-color-input-bg: #ffffff;
-	--kcp-color-button-bg: #1773b0;
+	--kcp-color-button-bg: #111827;
 	--kcp-color-button-text: #ffffff;
-	--kcp-color-button-hover: #125c8d;
+	--kcp-color-button-hover: #1f2937;
 	--kcp-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 	--kcp-font-size: 15px;
-	--kcp-font-size-heading: 19px;
+	--kcp-font-size-heading: 17px;
 	--kcp-font-weight: 400;
 	--kcp-font-weight-heading: 600;
 	--kcp-line-height: 1.5;
@@ -147,8 +149,27 @@
 .kcp-checkout__grid--split > .kcp-checkout__aside {
 	position: relative;
 	padding-inline-start: var(--kcp-column-gap);
-	border-inline-start: 1px solid var(--kcp-color-border);
 	min-height: 100%;
+}
+
+/*
+ * The column divider is a hairline that fades out rather than a full-height rule, so it
+ * reads as separation instead of a stray border running past the content.
+ */
+.kcp-checkout__grid--split > .kcp-checkout__aside::after {
+	content: "";
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: 0;
+	width: 1px;
+	background: linear-gradient(
+		to bottom,
+		transparent,
+		var(--kcp-color-border) 6%,
+		var(--kcp-color-border) 70%,
+		transparent
+	);
+	pointer-events: none;
 }
 
 .kcp-cart__grid--split {
@@ -230,7 +251,14 @@
 
 .kcp-section__title {
 	font-size: var(--kcp-font-size-heading);
+	font-weight: var(--kcp-font-weight-heading);
+	letter-spacing: -.011em;
 	margin: 0;
+}
+
+/* Sections that follow a filled section get a little more air above them. */
+.kcp-section + .kcp-section {
+	margin-top: calc(var(--kcp-section-gap) * .5);
 }
 
 .kcp-section__help,
@@ -326,7 +354,7 @@
 .kcp-page .form-row select:focus,
 .kcp-page .form-row textarea:focus {
 	border-color: var(--kcp-color-accent);
-	box-shadow: 0 0 0 2px var(--kcp-color-accent-soft);
+	box-shadow: 0 0 0 3px var(--kcp-color-accent-soft);
 	outline: none;
 }
 
@@ -408,8 +436,9 @@
 	cursor: pointer;
 	background: var(--kcp-color-content-bg);
 	border-top: 1px solid var(--kcp-color-border);
-	min-height: 56px;
+	min-height: 58px;
 	position: relative;
+	transition: background-color .12s ease, box-shadow .12s ease;
 }
 
 .kcp-radio-group > .kcp-radio-card:first-of-type,
@@ -457,9 +486,28 @@
 	vertical-align: middle;
 }
 
+/*
+ * Selected state: an accent ring and a tinted rail, not a saturated fill. Selection is
+ * still signalled three ways — the native checked radio, the ring, and the rail — so it
+ * never depends on colour alone.
+ */
 .kcp-radio-card:has(.kcp-radio-card__input:checked) {
-	background: var(--kcp-color-accent-soft);
-	box-shadow: inset 0 0 0 2px var(--kcp-color-accent);
+	background: var(--kcp-color-content-bg);
+	box-shadow: inset 0 0 0 1.5px var(--kcp-color-accent);
+	z-index: 1;
+}
+
+.kcp-radio-card:has(.kcp-radio-card__input:checked)::before {
+	content: "";
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: 0;
+	width: 3px;
+	background: var(--kcp-color-accent);
+}
+
+.kcp-radio-card:hover:not(:has(.kcp-radio-card__input:checked)) {
+	background: var(--kcp-color-border-soft);
 }
 
 .kcp-radio-card:has(.kcp-radio-card__input:focus-visible) {
@@ -516,10 +564,11 @@
 }
 
 .kcp-gateway__fields {
-	padding: 14px 16px 18px;
-	background: var(--kcp-color-summary-bg);
+	padding: 14px 16px 16px 46px;
+	background: var(--kcp-color-border-soft);
 	border-top: 1px solid var(--kcp-color-border);
 	font-size: 14px;
+	line-height: 1.55;
 	color: var(--kcp-color-muted);
 }
 
@@ -570,8 +619,13 @@
 	line-height: 1.2;
 	text-decoration: none;
 	cursor: pointer;
-	transition: background-color .15s ease, border-color .15s ease, opacity .15s ease;
+	letter-spacing: -.006em;
+	transition: background-color .12s ease, border-color .12s ease, transform .06s ease, opacity .12s ease;
 	box-shadow: var(--kcp-shadow);
+}
+
+.kcp-page .kcp-button:active {
+	transform: translateY(1px);
 }
 
 .kcp-page .kcp-button:hover,
@@ -670,8 +724,9 @@
 
 .kcp-summary {
 	background: var(--kcp-color-summary-bg);
+	border: 1px solid var(--kcp-color-border-soft);
 	border-radius: var(--kcp-radius);
-	padding: clamp(16px, 2vw, 24px);
+	padding: clamp(16px, 1.6vw, 22px);
 	box-shadow: var(--kcp-shadow);
 }
 
@@ -680,9 +735,47 @@
 	top: 24px;
 }
 
+/*
+ * The summary panel carries its own text colours so a dark summary against a light form
+ * column stays readable without any preset having to override individual selectors.
+ */
+.kcp-page .kcp-summary,
+.kcp-page .kcp-cart__totals-card {
+	color: var(--kcp-color-summary-text);
+}
+
+.kcp-page .kcp-summary .kcp-line__name,
+.kcp-page .kcp-summary .kcp-summary__total th,
+.kcp-page .kcp-summary .kcp-summary__total td,
+.kcp-page .kcp-cart__totals-card .kcp-cart__totals-title,
+.kcp-page .kcp-cart__grand-total th,
+.kcp-page .kcp-cart__grand-total td {
+	color: var(--kcp-color-summary-text);
+}
+
+.kcp-page .kcp-summary .kcp-line__variation,
+.kcp-page .kcp-summary .kcp-line__qty,
+.kcp-page .kcp-summary .kcp-summary__title,
+.kcp-page .kcp-summary .kcp-summary__trust,
+.kcp-page .kcp-summary tfoot th,
+.kcp-page .kcp-summary .kcp-summary__shipping-note,
+.kcp-page .kcp-cart__totals-table th {
+	color: var(--kcp-color-summary-muted);
+}
+
+.kcp-page .kcp-summary .kcp-line__total,
+.kcp-page .kcp-summary tfoot td,
+.kcp-page .kcp-cart__totals-table td {
+	color: var(--kcp-color-summary-text);
+}
+
 .kcp-summary__title {
-	font-size: var(--kcp-font-size-heading);
-	margin: 0 0 16px;
+	font-size: 13px;
+	font-weight: 600;
+	letter-spacing: .06em;
+	text-transform: uppercase;
+	color: var(--kcp-color-muted);
+	margin: 0 0 14px;
 }
 
 .kcp-summary__toggle {
@@ -738,11 +831,26 @@
 
 .kcp-page .kcp-summary__total th,
 .kcp-page .kcp-summary__total td {
-	padding-top: 14px;
+	padding-top: 16px;
 	border-top: 1px solid var(--kcp-color-border);
-	font-size: 18px;
-	font-weight: 700;
+	font-size: 15px;
+	font-weight: 600;
 	color: var(--kcp-color-heading);
+}
+
+.kcp-page .kcp-summary__total td {
+	font-size: 22px;
+	font-weight: 700;
+	letter-spacing: -.02em;
+}
+
+/* Prices line up column-wise when the font provides tabular figures. */
+.kcp-page .kcp-summary__table td,
+.kcp-page .kcp-cart__totals-table td,
+.kcp-page .kcp-line__total,
+.kcp-page .kcp-radio-card__price {
+	font-variant-numeric: tabular-nums;
+	font-feature-settings: "tnum" 1;
 }
 
 .kcp-line__inner {
@@ -754,9 +862,9 @@
 .kcp-line__media {
 	position: relative;
 	flex: 0 0 auto;
-	width: 60px;
-	height: 60px;
-	border: 1px solid var(--kcp-color-border);
+	width: 56px;
+	height: 56px;
+	border: 1px solid var(--kcp-color-border-soft);
 	border-radius: 8px;
 	overflow: hidden;
 	background: var(--kcp-color-content-bg);
@@ -771,18 +879,19 @@
 
 .kcp-line__badge {
 	position: absolute;
-	top: -8px;
-	inset-inline-end: -8px;
-	min-width: 20px;
-	height: 20px;
-	padding: 0 6px;
+	top: -7px;
+	inset-inline-end: -7px;
+	min-width: 19px;
+	height: 19px;
+	padding: 0 5px;
 	border-radius: 10px;
 	background: var(--kcp-color-secondary);
 	color: #fff;
 	font-size: 11px;
 	font-weight: 600;
-	line-height: 20px;
+	line-height: 19px;
 	text-align: center;
+	box-shadow: 0 0 0 2px var(--kcp-color-summary-bg);
 }
 
 .kcp-line__info {
@@ -862,6 +971,9 @@
 .kcp-page .kcp-coupon__apply {
 	min-height: var(--kcp-input-height);
 	flex: 0 0 auto;
+	padding-inline: 18px;
+	font-size: 14px;
+	font-weight: 500;
 }
 
 .kcp-coupon__feedback:not(:empty) {

@@ -4,7 +4,7 @@ Modern, premium **Cart**, **Checkout**, **My Account** and **Order Tracking** in
 WooCommerce — available as shortcodes, with optional page replacement.
 
 * **Requires** PHP 8.1 · WordPress 6.3 · WooCommerce 8.0
-* **Version** 1.0.1 · GPL-2.0-or-later
+* **Version** 1.2.0 · GPL-2.0-or-later
 * **Text domain** `kanzoo-commerce-pages`
 
 ## The idea
@@ -59,6 +59,8 @@ No page is ever deleted.
 | [`docs/ACCESSIBILITY-REVIEW.md`](docs/ACCESSIBILITY-REVIEW.md) | WCAG 2.2 AA review summary |
 | [`docs/KNOWN-LIMITATIONS.md`](docs/KNOWN-LIMITATIONS.md) | Honest list of what this release does not do |
 | [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | Symptom → fix |
+| [`docs/CURRENT-PLUGIN-AUDIT.md`](docs/CURRENT-PLUGIN-AUDIT.md) | Full source audit, defects and upgrade strategy |
+| [`docs/screenshots/`](docs/screenshots/) | Before/after captures at 375/768/1024/1440 and all six presets |
 | [`CHANGELOG.md`](CHANGELOG.md) | Release history |
 
 ## Read this before shipping to production
@@ -119,7 +121,7 @@ warns when a WooCommerce template the plugin overrides has moved on to a newer v
 
 ## Design credit
 
-All three presets are original Kanzoo designs. The layout takes inspiration from the
+All six presets are original Kanzoo designs. The layout takes inspiration from the
 conventions of modern hosted checkouts — two columns, a compact field stack, a sticky order
 summary — but contains no third-party logos, trademarks, icons, code or brand assets.
 
