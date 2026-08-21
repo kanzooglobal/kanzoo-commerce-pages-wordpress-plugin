@@ -87,11 +87,20 @@ All notable changes to Kanzoo Commerce Pages are documented here. The format fol
   declarations, font-name casing, `-moz-appearance`, and `max-width` media queries for Safari 15
   and earlier) instead of leaving 53 standing errors.
 
+- `tests/upgrade-test.php` — 59 checks that run the real upgrade routine from 1.0.0, 1.0.1,
+  1.1.0 and 1.2.0 and assert that every configured setting survives, every new key exists, and
+  every customer-visible default matches the previous behaviour.
+
 ### Compatibility
 
 Nothing changes for an existing installation. Every new setting defaults to the previous
 behaviour, activation and upgrade only top up missing keys and never reset configuration, and no
 database schema was added or altered.
+
+One default is migrated rather than applied: the legal message is on for a fresh install, but an
+upgrading store keeps it off unless it was already showing the legacy privacy text. Otherwise a
+store with a WordPress privacy page — which is most of them — would find a new sentence on its
+checkout after an update it did not ask for.
 
 ## [1.2.0] — 2026-08-03
 

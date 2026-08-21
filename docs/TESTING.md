@@ -14,6 +14,7 @@ than a green tick.
 | **Smoke test — 97 checks (`php tests/smoke-test.php`)** | **Passed** |
 | **Checkout billing suite — 56 checks (`php tests/checkout-billing-test.php`)** | **Passed** |
 | **Checkout layout suite — 42 checks (`php tests/checkout-layout-test.php`)** | **Passed** |
+| **Upgrade safety suite — 59 checks (`php tests/upgrade-test.php`)** | **Passed** |
 | ESLint + Stylelint (`npm run lint`) | Passed |
 | WordPress Coding Standards (`composer lint`) | Not run — `composer install` could not authenticate against github.com from this environment, so phpcs is not installed |
 | PHPStan level 5 (`composer analyse`) | Not run — same reason |
@@ -25,6 +26,7 @@ Run these before going live:
 php tests/smoke-test.php               # no dependencies needed
 php tests/checkout-billing-test.php    # renders the real checkout chain
 php tests/checkout-layout-test.php     # layouts, name mode, legal, consent
+php tests/upgrade-test.php             # upgrading from 1.0.0-1.2.0 changes nothing
 composer install && composer check     # smoke test + phpcs + phpstan
 npm install && npm run lint && npm run build
 ```

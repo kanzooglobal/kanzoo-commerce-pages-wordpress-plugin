@@ -17,7 +17,7 @@ block-only shipping extensions), this plugin is not the right fit.
 Development happened without a WordPress or WooCommerce install available. What *is* verified:
 PHP and JavaScript syntax, the asset build, and three dependency-free suites — a 97-check smoke
 test that boots the plugin against stubs and renders every admin screen, settings group, wizard
-step and preview; a 56-check billing suite; and a 42-check layout suite. The last two run the
+step and preview; a 56-check billing suite; a 42-check layout suite; and a 59-check upgrade suite. The last two run the
 real render chain (`Checkout::render()` → `WC_Shortcode_Checkout::output()` → `wc_get_template()`
 → the Kanzoo overrides) against stubs that reproduce WooCommerce's own logic, and assert on the
 rendered HTML.

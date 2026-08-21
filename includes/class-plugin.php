@@ -210,6 +210,8 @@ final class Plugin {
 				}
 			}
 
+			$existing = $this->migrate_settings( $existing, $stored );
+
 			update_option( Settings::OPTION, $existing, false );
 			Settings::flush();
 		}
@@ -226,5 +228,40 @@ final class Plugin {
 		 * @param string $to   New version.
 		 */
 		do_action( 'kcp_upgraded', $stored, KCP_VERSION );
+	}
+
+	/**
+	 * Version specific settings migrations.
+	 *
+	 * Only ever adjusts settings whose *default* changed the visible behaviour of a store
+	 * that was already running. Nothing configured by the shop owner is overwritten.
+	 *
+	 * @param array<string,array<string,mixed>> $settings Settings after the defaults top-up.
+	 * @param string                            $from     Previously stored version.
+	 * @return array<string,array<string,mixed>>
+	 */
+	private function migrate_settings( array $settings, string $from ): array {
+		if ( version_compare( $from, '1.3.0', '<' ) ) {
+			/*
+			 * 1.3.0 introduced the legal message, on by default, which reads the store's
+			 * WordPress privacy page and WooCommerce terms page. Most stores have those set,
+			 * so a straight default would put a new sentence on a checkout that never had
+			 * one. An upgrading store therefore keeps what it had: the message is on only if
+			 * it was already showing the legacy privacy text.
+			 */
+			$legacy = trim( (string) ( $settings['checkout']['privacy_text'] ?? '' ) );
+
+			$settings['legal']['show_message'] = '' !== $legacy;
+		}
+
+		/**
+		 * Filters the settings produced by the upgrade migrations.
+		 *
+		 * @since 1.3.0
+		 *
+		 * @param array<string,array<string,mixed>> $settings Migrated settings.
+		 * @param string                            $from     Previously stored version.
+		 */
+		return (array) apply_filters( 'kcp_migrate_settings', $settings, $from );
 	}
 }
