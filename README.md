@@ -4,7 +4,7 @@ Modern, premium **Cart**, **Checkout**, **My Account** and **Order Tracking** in
 WooCommerce — available as shortcodes, with optional page replacement.
 
 * **Requires** PHP 8.1 · WordPress 6.3 · WooCommerce 8.0
-* **Version** 1.2.0 · GPL-2.0-or-later
+* **Version** 1.3.0 · GPL-2.0-or-later
 * **Text domain** `kanzoo-commerce-pages`
 
 ## The idea
@@ -24,6 +24,35 @@ all run through unmodified WooCommerce code. Outside that scope templates resolv
 emails, product pages and other plugins are untouched.
 
 No WordPress core, WooCommerce core, theme or third-party file is ever modified.
+
+## Two checkout layouts
+
+**Modern** — the historic Kanzoo split: contact, delivery, shipping method, billing and
+payment on the left, a sticky order summary on the right. This is the default, and stays the
+default when you update.
+
+**Classic** — the arrangement shoppers already know: address details on the left, one framed
+panel on the right holding the order, the shipping method, the payment methods and the place
+order button. Field order is name → company → country → street → town/city → state/district
+→ postcode → email → phone, with nothing locale specific baked in: the country field decides
+which of those WooCommerce shows and what it calls them.
+
+Choose under **Kanzoo Commerce → Checkout → Checkout layout**.
+
+## Names, policies and consent
+
+* **Name field mode** — keep WooCommerce's first + last pair, or show one *Full name* field.
+  The form changes; the data model does not. WooCommerce, gateways, emails and the admin order
+  screen always receive a normal first/last pair, and the exact text the customer typed is
+  stored verbatim on the order because splitting a name is lossy. A single word name is
+  accepted, and `kcp_full_name_parts` is there for gateways that insist on a surname.
+* **Legal & Policies** — privacy inherited from WordPress, terms from WooCommerce, an optional
+  return and refund page. A policy that does not resolve to a published page is dropped, never
+  linked to nothing. There is exactly one legal area on the checkout and at most one consent
+  control: when WooCommerce already requires terms acceptance, its checkbox is authoritative
+  and Kanzoo adds none. Consent is validated server-side and recorded on the order.
+* **Marketing opt-in** — never pre-checked, never required, recorded on the order either way.
+  No external service is contacted; hook `kcp_marketing_optin_recorded` to your mailing list.
 
 ## Shortcodes
 
@@ -60,7 +89,7 @@ No page is ever deleted.
 | [`docs/KNOWN-LIMITATIONS.md`](docs/KNOWN-LIMITATIONS.md) | Honest list of what this release does not do |
 | [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | Symptom → fix |
 | [`docs/CURRENT-PLUGIN-AUDIT.md`](docs/CURRENT-PLUGIN-AUDIT.md) | Full source audit, defects and upgrade strategy |
-| [`docs/screenshots/`](docs/screenshots/) | Before/after captures at 375/768/1024/1440 and all six presets |
+| [`docs/screenshots/`](docs/screenshots/) | Before/after captures at 375/768/1024/1440, all six presets, and the classic layout |
 | [`CHANGELOG.md`](CHANGELOG.md) | Release history |
 
 ## Read this before shipping to production
@@ -77,13 +106,15 @@ placed and no gateway exercised against a live WooCommerce install. Work through
 ## Development
 
 ```bash
-php tests/smoke-test.php  # 90 checks, no dependencies required
+php tests/smoke-test.php            #  97 checks, no dependencies required
+php tests/checkout-billing-test.php #  56 checks, renders the real checkout chain
+php tests/checkout-layout-test.php  #  34 checks, layouts, names, legal, consent
 composer install          # phpcs, phpstan, WooCommerce stubs
 composer check            # smoke test + WordPress Coding Standards + PHPStan level 5
 npm install
 npm run build             # rebuild the .min assets
 npm run lint              # eslint + stylelint
-npm run make-pot          # regenerate languages/kanzoo-commerce-pages.pot
+npm run make-pot          # regenerate the POT (php tools/make-pot.php — no WP-CLI needed)
 ```
 
 `tests/smoke-test.php` loads the plugin against minimal WordPress and WooCommerce stubs and

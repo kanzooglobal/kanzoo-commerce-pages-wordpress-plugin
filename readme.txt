@@ -6,7 +6,7 @@ Tested up to: 6.7
 Requires PHP: 8.1
 WC requires at least: 8.0
 WC tested up to: 9.6
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,13 +24,16 @@ High-Performance Order Storage all run through unmodified WooCommerce code.
 
 **What you get**
 
-* A two column checkout: contact, delivery, shipping method, billing and payment on the left, a sticky order summary on the right.
+* Two checkout layouts. **Modern**: contact, delivery, shipping method, billing and payment on the left, a sticky order summary on the right. **Classic**: address details on the left, one panel on the right holding the order, payment and the place order button.
+* A single **Full name** field as an alternative to first + last, with WooCommerce still receiving a normal name pair and the exact text the customer typed stored on the order.
+* A **Legal & Policies** system: privacy from WordPress, terms from WooCommerce, an optional return policy, one server-validated consent checkbox, and no duplicate legal paragraphs.
+* Optional secure checkout section with your own media-library image, and an optional order total inside the place order button.
 * A cart with stepper quantity controls, optional AJAX updates, a sticky totals card and a designed empty state.
 * A My Account area with sidebar or tab navigation, dashboard summary cards and responsive order cards.
 * A secure order tracking page with a status timeline.
 * A matching order received (thank you) page.
 * A full design system in the admin: colours, typography, spacing, radii, shadows, layout widths and custom CSS.
-* Three original presets: Modern Split, Minimal Checkout and Soft Commerce.
+* Six original presets: Modern Split, Minimal Checkout, Soft Commerce, Compact Checkout, Premium Editorial and Dark Summary.
 * A live preview at desktop, tablet and mobile widths.
 
 **Shortcodes**
@@ -52,6 +55,33 @@ Your original WooCommerce page settings are snapshotted before anything is repla
 be restored with one click from Kanzoo Commerce → Pages. No page is ever deleted.
 
 == Frequently Asked Questions ==
+
+= I already use the plugin. Will updating change my checkout? =
+
+No. Every setting added in 1.3.0 defaults to the previous behaviour: the layout stays Modern,
+the name fields stay first + last, no consent is required, and the secure section and
+total-in-button stay off. Upgrading only fills in the new settings with those defaults — it
+never resets anything you configured.
+
+= Does the Full name field break payment gateways? =
+
+It should not. The single field is a presentation choice only. Before WooCommerce validates
+anything, the standard `billing_first_name` and `billing_last_name` are filled in from it, so
+gateways, emails, the admin order screen and the REST API all see a normal WooCommerce name.
+A one-word name puts the whole word in the first name and leaves the last name empty; if a
+particular gateway rejects that, the `kcp_full_name_parts` filter lets you supply a
+placeholder for that gateway rather than showing every customer a duplicated name.
+
+= Will I end up with two "I agree to the terms" checkboxes? =
+
+No. If WooCommerce is configured to require terms acceptance, its own checkbox is
+authoritative and Kanzoo adds none of its own. The Kanzoo consent checkbox only appears when
+WooCommerce is not already asking.
+
+= Can customers change quantities on the checkout page? =
+
+No, by design. The order summary shows quantities but does not edit them; an *Edit cart* link
+takes the customer back to the cart, where WooCommerce owns that flow.
 
 = Does this work with the WooCommerce Cart and Checkout blocks? =
 
@@ -89,6 +119,25 @@ and customer data are never deleted in any case.
 
 == Changelog ==
 
+= 1.3.0 =
+* Added: Classic Checkout layout — billing left, order and payment right — selectable under
+  Checkout > Checkout layout. Modern stays the default, so nothing changes when you update.
+* Added: Name field mode. One "Full name" field instead of first + last, with WooCommerce still
+  receiving a normal name pair and the exact text the customer typed stored on the order.
+* Added: Legal & Policies screen. Privacy from WordPress, terms from WooCommerce, an optional
+  return policy page, one required consent checkbox validated server-side, and consent recorded
+  on the order. Kanzoo adds no checkbox when WooCommerce already requires terms acceptance.
+* Added: optional Secure checkout section with your own media-library image, and an optional
+  order total inside the place order button.
+* Added: marketing consent is now actually stored — on the order, optionally on the customer
+  account, and visible on the admin order screen. Never pre-checked, never required.
+* Added: an "Edit cart" link in the checkout order summary. Quantities are shown, not edited.
+* Fixed: the "Use WooCommerce default behaviour" billing mode now genuinely hands the address
+  forms back to WooCommerce instead of showing a Kanzoo billing section with no selector.
+* Fixed: duplicated privacy paragraphs at checkout. There is now one legal area.
+* Fixed: checkout filters were inert for customers with JavaScript disabled.
+* Fixed: the Legal settings had no admin screen, and the live preview ignored the layout setting.
+
 = 1.2.0 =
 * Fixed: every design setting was inert on the front end. The generated stylesheet declared its
   custom properties on :root while the base stylesheet declares them on .kcp-page, which is a
@@ -123,6 +172,11 @@ and customer data are never deleted in any case.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+Adds a Classic Checkout layout, a single Full name field option, and a coherent Legal & Policies
+system with one server-validated consent. Every new setting defaults to the previous behaviour,
+so updating changes nothing until you choose to.
 
 = 1.2.0 =
 Design settings and presets now actually apply — previously they were overridden by the base

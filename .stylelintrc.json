@@ -1,6 +1,10 @@
 {
 	"extends": "stylelint-config-standard",
-	"ignoreFiles": ["**/*.min.css", "node_modules/**", "vendor/**"],
+	"ignoreFiles": [
+		"**/*.min.css",
+		"node_modules/**",
+		"vendor/**"
+	],
 	"rules": {
 		"selector-class-pattern": "^kcp-[a-z0-9-_]+(__[a-z0-9-]+)?(--[a-z0-9-]+)?$|^[a-z0-9-_]+$",
 		"declaration-block-no-redundant-longhand-properties": null,
@@ -8,6 +12,22 @@
 		"custom-property-empty-line-before": null,
 		"comment-empty-line-before": null,
 		"alpha-value-notation": null,
-		"color-function-notation": null
+		"color-function-notation": null,
+		"declaration-block-single-line-max-declarations": null,
+		"value-keyword-case": [
+			"lower",
+			{
+				"ignoreProperties": [
+					"font-family",
+					"font",
+					"--kcp-font"
+				],
+				"ignoreKeywords": [
+					"currentColor"
+				]
+			}
+		],
+		"property-no-vendor-prefix": null,
+		"media-feature-range-notation": null
 	}
 }

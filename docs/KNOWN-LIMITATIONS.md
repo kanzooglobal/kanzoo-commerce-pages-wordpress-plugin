@@ -15,9 +15,12 @@ block-only shipping extensions), this plugin is not the right fit.
 ## 2. Front-end flows have not been runtime tested
 
 Development happened without a WordPress or WooCommerce install available. What *is* verified:
-PHP and JavaScript syntax, the asset build, and a 90-check smoke test that boots the plugin
-against stubs and renders every admin screen, every settings group, the wizard and all four
-previews.
+PHP and JavaScript syntax, the asset build, and three dependency-free suites — a 97-check smoke
+test that boots the plugin against stubs and renders every admin screen, settings group, wizard
+step and preview; a 56-check billing suite; and a 34-check layout suite. The last two run the
+real render chain (`Checkout::render()` → `WC_Shortcode_Checkout::output()` → `wc_get_template()`
+→ the Kanzoo overrides) against stubs that reproduce WooCommerce's own logic, and assert on the
+rendered HTML.
 
 What is **not** verified: no customer-facing page has been rendered against a real
 WooCommerce install, no order has been placed, and no gateway has been exercised. Work through
@@ -73,10 +76,11 @@ remains available for extensions that call `woocommerce_checkout_coupon_form()` 
 
 ## 9. Marketing consent is captured, not delivered
 
-The checkout marketing checkbox (`kcp_marketing_optin`) is rendered and submitted, but the
-plugin does not integrate with any mailing list provider. Read it in your own
-`woocommerce_checkout_update_order_meta` callback and forward it wherever you need. This is
-deliberate: silently shipping data to a third party would be worse than doing nothing.
+The checkout marketing checkbox is now stored — on the order as `_kcp_marketing_optin`,
+optionally on the customer account, and shown on the admin order screen. The plugin still
+integrates with no mailing list provider. Hook `kcp_marketing_optin_recorded` and forward it
+wherever you need. This is deliberate: silently shipping customer data to a third party would be
+worse than doing nothing.
 
 ## 10. Contrast is only guaranteed for the shipped presets
 
@@ -100,3 +104,25 @@ anything more involved.
 Colours, spacing, typography and radii update live. Layout, copy and toggle changes need a save
 or a refresh, because they change the rendered markup rather than a CSS variable. The Refresh
 button is right there in the preview toolbar.
+
+## 14. A full name cannot always be split correctly
+
+Full name mode takes the last whitespace-separated token as the last name and everything before
+it as the first name. That is right for most Western names and wrong for some others — a
+two-word family name, a patronymic, a name written family-name-first. The plugin therefore
+stores the exact text the customer typed alongside the split, so the truth is never lost, and
+exposes `kcp_full_name_parts` for locales that need different rules. A single word name leaves
+the last name empty; a gateway that rejects an empty surname needs that filter.
+
+## 15. Classic layout does not use the Kanzoo billing selector
+
+Classic collects the billing address directly and offers WooCommerce's own "Ship to a different
+address?" checkbox, which is the model WooCommerce itself uses. The **Billing address behaviour**
+setting therefore has no effect in Classic; System Status says so on the Checkout setup row.
+
+## 16. Consent is recorded, not versioned
+
+The consent snapshot stores when the customer accepted and which policy URLs were linked at the
+time. It does not store the *content* of those pages, so if a policy is later edited there is no
+record of what the customer actually read. Stores with a regulatory need for that should keep
+dated revisions of the policy pages themselves.

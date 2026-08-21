@@ -2,8 +2,9 @@
 #
 # Builds the distributable plugin ZIP.
 #
-# Produces dist/kanzoo-commerce-pages.zip containing only the runtime files: no dev
-# tooling, no node_modules, no vendor, no VCS metadata.
+# Produces dist/kanzoo-commerce-pages-<version>.zip containing only the runtime files: no dev
+# tooling, no node_modules, no vendor, no VCS metadata. The archive's single top level
+# directory is kanzoo-commerce-pages/, which is what WordPress expects on upload.
 #
 # Usage: bash tools/package.sh   (or: npm run package)
 
@@ -11,6 +12,14 @@ set -euo pipefail
 
 ROOT="$( cd "$( dirname "${BASH_SOURCE[0]}" )/.." && pwd )"
 SLUG="kanzoo-commerce-pages"
+VERSION="$( sed -n "s/^const VERSION *= *'\([^']*\)';/\1/p" "${ROOT}/${SLUG}.php" )"
+
+if [ -z "${VERSION}" ]; then
+	echo "Could not read the version from ${SLUG}.php" >&2
+	exit 1
+fi
+
+ARCHIVE="${SLUG}-${VERSION}.zip"
 DIST="${ROOT}/dist"
 STAGE="${DIST}/${SLUG}"
 
@@ -45,8 +54,8 @@ find "${STAGE}" -name '.DS_Store' -delete
 find "${STAGE}" -name '*.map' -delete
 
 cd "${DIST}"
-zip -rq "${SLUG}.zip" "${SLUG}"
+zip -rq "${ARCHIVE}" "${SLUG}"
 rm -rf "${STAGE}"
 
-echo "Built ${DIST}/${SLUG}.zip"
-unzip -l "${SLUG}.zip" | tail -1
+echo "Built ${DIST}/${ARCHIVE}"
+unzip -l "${ARCHIVE}" | tail -1

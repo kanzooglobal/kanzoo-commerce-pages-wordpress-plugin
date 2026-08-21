@@ -38,6 +38,26 @@ breakpoint.
 
 ## Checkout
 
+Checkout layout: **Modern** (the default — split layout with a sticky order summary) or
+**Classic** (billing left, order and payment right). Existing installations stay on Modern.
+
+Name field mode: **First name + Last name** (the WooCommerce standard, and the default) or a
+single **Full name** field. In full name mode WooCommerce still receives a first and last name;
+the exact text the customer typed is stored on the order in `_kcp_billing_full_name`. A
+one-word name is accepted and leaves the last name empty — see `kcp_full_name_parts` in
+`docs/HOOKS.md` if a gateway rejects that.
+
+Order summary: show an *Edit cart* link and its text. Quantities are displayed but never
+editable at checkout; changing what is being bought belongs in the cart.
+
+Place order button: label, and optionally the order total inside the button. The total comes
+from WooCommerce's own `update_order_review` fragment, so it stays correct when shipping,
+coupons, taxes, fees, currency or the selected gateway change.
+
+Marketing: show the consent checkbox, its label, and whether to also store the answer on the
+customer account. The box is never pre-checked and never required. Consent is recorded on the
+order either way and shown on the admin order screen. No external service is contacted.
+
 Layout: one or two columns, left and right column widths, reverse columns, sticky summary,
 mobile order summary behaviour (collapsed, expanded, always visible).
 
@@ -48,10 +68,36 @@ sign-in link, product thumbnails, quantity badges, trust message, payment icons.
 
 Copy: contact title and helper text, sign-in link text, marketing label, delivery title,
 shipping title, payment title and helper text, billing title, summary title, order notes
-title, place order button text, trust message, privacy text, terms text, empty cart message
-and button.
+title, place order button text, trust message, empty cart message and button. (Privacy text and
+terms text are deprecated — see Legal & Policies below.)
 
 Background: image, position, size, repeat, opacity.
+
+## Legal & Policies
+
+Privacy policy source: the WordPress privacy policy page (default), a page you choose, or none.
+Terms and conditions source: the WooCommerce terms page (default), a page you choose, or none.
+Return and refund policy: an optional page. A source that does not resolve to a **published**
+page is simply omitted — the checkout never renders a link that goes nowhere.
+
+Legal message: shown above the place order button. Leave the wording empty for the default
+sentence, or write your own using `{terms}`, `{privacy}` and `{returns}` where the links should
+appear. Punctuation is tidied when a policy is missing. Nothing renders when no policy resolves.
+
+Consent: optionally require an explicit checkbox, with its own label and error message.
+Validation is server-side, on `woocommerce_checkout_process`, so an order is never created
+without it and no JavaScript is involved. **When WooCommerce is already configured to require
+terms acceptance, WooCommerce's own checkbox is authoritative and Kanzoo adds none** — a
+customer is never asked to agree twice. Off by default, so updating the plugin never starts
+blocking orders on a store that was not asking for consent before.
+
+Secure checkout section: enable it, set a heading, choose an image from the media library, cap
+its width and set a caption. No payment marks ship with the plugin, because which cards or
+wallets a store genuinely accepts is decided by its gateways.
+
+**Deprecated:** `Checkout → Privacy text` and `Checkout → Terms text` are no longer rendered
+directly. If either holds text, it is used as fallback wording for the legal message so an
+existing store keeps what it wrote.
 
 ## Cart
 

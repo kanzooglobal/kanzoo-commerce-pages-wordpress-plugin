@@ -4,6 +4,94 @@ All notable changes to Kanzoo Commerce Pages are documented here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] — 2026-08-21
+
+### Added
+
+- **Classic Checkout layout.** A second layout, selectable under Checkout → Checkout layout:
+  address details on the left, one framed panel on the right holding the order, the shipping
+  method, the payment methods and the place order button. Modern remains the default, so an
+  existing store sees no change when it updates. `checkout/form-checkout.php` is now a
+  dispatcher; the markup lives in `checkout/layout-modern.php` and `checkout/layout-classic.php`,
+  both overridable from a theme.
+- **Name field mode.** A single "Full name" field can replace the WooCommerce first/last pair.
+  The form changes; the data model does not. The pair is repopulated inside
+  `WC_Checkout::get_posted_data()` — after the checkout nonce is verified, before validation —
+  so validation, the customer object, the order, emails, the admin order screen, the REST API
+  and every payment gateway see a normal WooCommerce name. The exact text the customer typed is
+  kept verbatim in `_kcp_billing_full_name` / `_kcp_shipping_full_name`, because splitting a
+  name is lossy. A single word name is accepted: it becomes the first name and the last name is
+  left empty, and the `kcp_full_name_parts` filter is available for gateways that reject an
+  empty surname. First + last remains the default.
+- **Legal & Policies.** One coherent system with its own admin screen. Privacy is inherited from
+  WordPress and terms from WooCommerce unless a different page is chosen; a return and refund
+  policy page can be selected. A policy that does not resolve to a published page is dropped
+  rather than linked to nothing. Wording supports `{terms}`, `{privacy}` and `{returns}`
+  placeholders, and the punctuation is tidied when a policy is omitted. Filters:
+  `kcp_legal_policies`, `kcp_legal_message`, `kcp_legal_consent_label`,
+  `kcp_legal_consent_required`.
+- **One consent mechanism.** An optional required consent checkbox, validated server-side on
+  `woocommerce_checkout_process` so the order is never created without it, and recorded on the
+  order with a timestamp and the policy URLs accepted. When WooCommerce is already configured to
+  require terms acceptance, its own checkbox is authoritative and Kanzoo adds none. Off by
+  default, so updating never starts blocking orders on an existing store.
+- **Secure checkout section.** Optional block with a heading, a media-library image, a maximum
+  width and a caption. No payment marks are bundled: which cards or wallets a store accepts is
+  decided by its gateways.
+- **Order total in the place order button.** Optional. The figure is rendered server-side on
+  every pass and WooCommerce replaces the whole `.woocommerce-checkout-payment` block through its
+  own `update_order_review` fragment, so a change of shipping method, coupon, tax, fee, country
+  or gateway brings back a freshly calculated total. Off by default.
+- **Marketing consent is now persisted.** The checkbox existed but was never stored. It is never
+  pre-checked, never required, recorded on the order either way, optionally on the customer
+  account, and shown on the admin order screen. No external service is contacted;
+  `kcp_marketing_optin_recorded` is there for mailing list integrations.
+- **"Edit cart" link** in the checkout order summary. Quantities are shown, never edited:
+  changing what is being bought belongs in the cart.
+- System Status gains a **Checkout setup** section: active layout, name field mode, which
+  policies actually resolve, which consent mechanism is in force, and the state of the
+  total-in-button, secure block and marketing capture.
+- `tests/checkout-layout-test.php` — 34 checks covering the classic layout and its field order,
+  the name split, the single legal area, the consent rules and the `wc_default` hand-back.
+
+### Fixed
+
+- **`wc_default` billing mode now means what it says.** It previously rendered a Kanzoo billing
+  section with no selector, which is not WooCommerce's default behaviour. It now hands the
+  address forms back to WooCommerce entirely — WooCommerce's own billing form and its native
+  "Ship to a different address?" checkbox.
+- **Duplicated legal paragraphs at checkout.** `checkout/payment.php` printed its own privacy
+  text directly below WooCommerce's. There is now one authoritative legal area, and WooCommerce's
+  checkout privacy paragraph is suppressed while it is showing.
+- **The checkout filters were inert for customers without JavaScript.** WooCommerce processes a
+  non-AJAX checkout submission from `wp_loaded`, long before any shortcode renders, so the
+  template context was never active and the billing mirror never ran. The context is now restored
+  from the session for that request.
+- **The Legal settings group had no admin screen**, so it saved options nobody could reach. It
+  now has its own page and tab, and the smoke test asserts that every settings group does.
+- The live preview always drew the modern layout regardless of the setting, and showed sample
+  legal text rather than the store's own. It now follows the layout and name field settings and
+  renders the real legal message, secure block and button total.
+- The test harness stubbed out `woocommerce_checkout_payment()` and never registered
+  `woocommerce_order_review`, so `checkout/payment.php` and `checkout/review-order.php` were
+  never exercised. Both now render for real in every scenario.
+
+### Changed
+
+- `checkout.privacy_text` and `checkout.terms_text` are deprecated. Both are kept and are used as
+  fallback wording for the legal message, so existing sites keep their text.
+- The classic ship-to-different-address control has its own label setting; reusing the delivery
+  section title read as a heading rather than a question.
+- Stylelint configuration now reflects the codebase's deliberate choices (single-line token
+  declarations, font-name casing, `-moz-appearance`, and `max-width` media queries for Safari 15
+  and earlier) instead of leaving 53 standing errors.
+
+### Compatibility
+
+Nothing changes for an existing installation. Every new setting defaults to the previous
+behaviour, activation and upgrade only top up missing keys and never reset configuration, and no
+database schema was added or altered.
+
 ## [1.2.0] — 2026-08-03
 
 ### Fixed

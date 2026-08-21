@@ -11,16 +11,20 @@ than a green tick.
 | PHP syntax (`php -l`) on all PHP files, PHP 8.4 | Passed |
 | JavaScript syntax (`node --check`) on all 6 source scripts | Passed |
 | Production asset build (esbuild) for 9 CSS/JS files | Passed |
-| **Smoke test — 90 checks (`php tests/smoke-test.php`)** | **Passed** |
+| **Smoke test — 97 checks (`php tests/smoke-test.php`)** | **Passed** |
+| **Checkout billing suite — 56 checks (`php tests/checkout-billing-test.php`)** | **Passed** |
+| **Checkout layout suite — 34 checks (`php tests/checkout-layout-test.php`)** | **Passed** |
+| ESLint + Stylelint (`npm run lint`) | Passed |
 | WordPress Coding Standards (`composer lint`) | Not run — requires `composer install` |
 | PHPStan level 5 (`composer analyse`) | Not run — requires `composer install` and WooCommerce stubs |
-| ESLint / Stylelint | Not run — requires `npm install` |
 | Everything below | **Not run — manual testing required before production use** |
 
 Run these before going live:
 
 ```bash
 php tests/smoke-test.php               # no dependencies needed
+php tests/checkout-billing-test.php    # renders the real checkout chain
+php tests/checkout-layout-test.php     # layouts, name mode, legal, consent
 composer install && composer check     # smoke test + phpcs + phpstan
 npm install && npm run lint && npm run build
 ```
@@ -184,3 +188,78 @@ coverage still missing is:
 4. An end to end checkout run with `wp-env` + Playwright.
 
 These are the recommended next step and are tracked in `KNOWN-LIMITATIONS.md`.
+
+## Manual test plan for 1.3.0
+
+None of the following has been exercised against a real WooCommerce install. Work through it on
+staging before going live.
+
+### Classic checkout layout
+
+1. Set **Checkout → Checkout layout** to *Classic*. Confirm the billing form is on the left and
+   the order, shipping method, payment methods and place order button are in one panel on the
+   right.
+2. Confirm the field order top to bottom: name, company (if enabled), country, street address,
+   town/city, state/district, postcode, email, phone, then order notes.
+3. Change the country. Confirm WooCommerce relabels and reorders the locale fields, and that
+   state becomes a select, a text field or disappears as that country requires.
+4. Tick **Ship to a different address?**. Confirm the shipping fields appear, and that with
+   JavaScript disabled they are visible and still submit.
+5. Place an order with billing only, then one with a separate shipping address. Confirm both
+   addresses are stored correctly on the order.
+6. Confirm the order summary shows quantities but offers no way to change them, and that
+   **Edit cart** goes to the cart.
+7. Apply and remove a coupon. Confirm the totals, shipping and taxes all recalculate.
+8. Switch back to *Modern* and confirm nothing about it has changed.
+
+### Full name mode
+
+1. Set **Checkout → Name field mode** to *Single Full name field*. Confirm one field replaces
+   the pair, in both billing and shipping.
+2. Submit `Mohammed Muneebur Rahman`. Confirm the order shows first name `Mohammed Muneebur`,
+   last name `Rahman`, and that `_kcp_billing_full_name` holds the original string.
+3. Submit a single word name. Confirm the order is accepted and the name renders correctly in
+   the order email, the admin order screen and the customer's account.
+4. Submit an empty name. Confirm WooCommerce rejects it as a required field.
+5. Trigger a validation error elsewhere on the form. Confirm the name field is repopulated with
+   exactly what was typed.
+6. Complete a payment through each gateway you actually use, and confirm the name reaches the
+   gateway. Gateways vary in how strictly they treat an empty surname.
+
+### Legal and consent
+
+1. With no policy pages set anywhere, confirm no legal message and no dead links render.
+2. Set the WordPress privacy page and the WooCommerce terms page. Confirm both are linked once,
+   and that WooCommerce's own privacy paragraph is not also printed.
+3. Set a return policy page. Confirm three links, correctly punctuated.
+4. Point a source at an unpublished or deleted page. Confirm it is silently omitted.
+5. Turn on **Require an explicit consent checkbox**. Submit without ticking it, **with
+   JavaScript disabled**. Confirm the order is refused and the error appears.
+6. Tick it and place an order. Confirm `_kcp_legal_consent` holds a timestamp and the policy
+   URLs.
+7. Now enable WooCommerce's own terms checkbox (WooCommerce → Settings → Advanced → Terms and
+   conditions). Confirm only one checkbox is on screen — WooCommerce's — and that it is what
+   blocks the order.
+
+### Place order button and secure section
+
+1. Turn on **Show the order total in the place order button**. Change the shipping method, then
+   apply a coupon, then change the country so tax changes. Confirm the figure in the button
+   updates each time and matches the summary total.
+2. Confirm the button still submits with each gateway, including any that replace it through
+   `woocommerce_order_button_html`.
+3. Turn on the **Secure checkout section**, choose an image and set a width. Confirm it renders
+   below the payment methods and scales on mobile.
+
+### Marketing consent
+
+1. Confirm the checkbox is never pre-ticked, including after a validation failure.
+2. Place an order without ticking it. Confirm the admin order screen says *Declined*.
+3. Place one with it ticked. Confirm *Opted in*, and — with the account option on and a logged
+   in customer — that `kcp_marketing_optin` user meta is set.
+
+### Upgrade safety
+
+1. On a copy of a store already running 1.2.0, update to 1.3.0 without changing any setting.
+   Confirm the checkout is byte-for-byte the layout it was, no consent is suddenly required, and
+   no configuration was reset.

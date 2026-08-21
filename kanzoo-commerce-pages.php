@@ -3,7 +3,7 @@
  * Plugin Name:       Kanzoo Commerce Pages
  * Plugin URI:        https://kanzoo.global/plugins/kanzoo-commerce-pages/
  * Description:       Modern, premium Cart, Checkout, My Account and Order Tracking interfaces for WooCommerce, available through shortcodes and optional page replacement.
- * Version:           1.2.0
+ * Version:           1.3.0
  * Requires at least: 6.3
  * Requires PHP:      8.1
  * Author:            Kanzoo Global
@@ -24,7 +24,7 @@ namespace Kanzoo\CommercePages;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION     = '1.2.0';
+const VERSION     = '1.3.0';
 const DB_VERSION  = '1';
 const PLUGIN_FILE = __FILE__;
 

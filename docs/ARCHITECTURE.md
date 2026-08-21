@@ -18,7 +18,8 @@ those controllers load.
       │     ├─ WC()->checkout() singleton, session, nonces, validation
       │     └─ wc_get_template( 'checkout/form-checkout.php' )
       │              │
-      │              └─ filtered → templates/checkout/form-checkout.php  (our design)
+      │              └─ filtered → templates/checkout/form-checkout.php  (dispatcher)
+      │                     └─ checkout/layout-modern.php  or  layout-classic.php
       │
       └─ Template_Loader::deactivate( 'checkout' )
 ```
@@ -76,7 +77,10 @@ kanzoo-commerce-pages/
 │   ├── class-compatibility.php      block detection, HPOS, theme wrappers, notices
 │   ├── class-system-status.php      report builder
 │   ├── class-preview.php            signed admin-only preview endpoint
+│   ├── class-legal.php              policy resolution + the single checkout consent
 │   ├── checkout/class-checkout.php  checkout controller + field/layout filters
+│   ├── checkout/class-name-mode.php single full name field ⇄ WooCommerce name pair
+│   ├── checkout/class-marketing.php marketing consent capture (no external service)
 │   ├── cart/class-cart.php          cart controller
 │   ├── account/class-account.php    account controller + endpoint helpers
 │   └── tracking/class-tracking.php  tracking controller + timeline builder
@@ -84,7 +88,7 @@ kanzoo-commerce-pages/
 │   ├── class-admin.php              menu, screens, notices, asset loading
 │   ├── class-settings-page.php      field renderer for the Settings API
 │   ├── class-wizard.php             activation setup wizard
-│   ├── class-presets.php            3 design presets
+│   ├── class-presets.php            6 design presets
 │   ├── class-tools.php              restore/regenerate/export/import/reset/clear cache
 │   ├── views/*.php                  screen markup
 │   ├── css/kcp-admin.css  js/kcp-admin.js
@@ -193,3 +197,62 @@ for users with `unfiltered_html`; otherwise it goes through a restrictive CSS sa
 5. Order Tracking
 6. Customisation system — settings screens, presets, generated CSS, preview
 7. QA, docs, packaging
+
+## 10. Checkout layouts
+
+`templates/checkout/form-checkout.php` is a dispatcher, not markup. It fires
+`woocommerce_before_checkout_form`, applies the registration guard, then includes
+`checkout/layout-modern.php` or `checkout/layout-classic.php` depending on
+`Checkout::layout_mode()`, and finally fires `woocommerce_after_checkout_form`. Both layouts
+fire `woocommerce_checkout_billing` and `woocommerce_checkout_shipping` exactly once, so a
+third-party callback on either runs in both, and either file can be overridden from a theme.
+
+The two layouts model addresses differently, and the controller reflects that rather than
+papering over it:
+
+| | Modern | Classic |
+| --- | --- | --- |
+| Primary address | Delivery (shipping fieldset) | Billing |
+| Second address | Billing, behind the Kanzoo selector | Shipping, behind WooCommerce's own `ship_to_different_address` checkbox |
+| `Billing address behaviour` setting | Applies | Ignored — `billing_entered_directly()` is true |
+| Billing mirroring | Yes, unless a separate billing address is chosen | Never; the customer typed it |
+
+The `wc_default` billing mode is a third case: Kanzoo does not swap
+`WC_Checkout::checkout_form_billing` / `checkout_form_shipping` at all, so WooCommerce renders
+both address forms itself and the two actions fire in WooCommerce's own order.
+
+## 11. Name mode
+
+`Checkout\Name_Mode` changes the *form*, never the data model.
+
+```
+woocommerce_checkout_fields   (30)  remove first/last, insert one full_name field
+                                    at the priority the first name field held
+WC_Checkout::get_posted_data()      ← WooCommerce has already verified the nonce
+woocommerce_checkout_posted_data (30)  split the full name back into
+                                       billing_first_name / billing_last_name
+… validation, customer object, order creation, gateways: all see a normal name pair
+woocommerce_checkout_create_order   store the verbatim input in namespaced order meta
+```
+
+The split is deliberately simple — last token is the surname — and deliberately lossy-aware:
+the original string is kept because no split rule is right for every locale.
+`kcp_full_name_parts` is the extension point.
+
+## 12. Legal and consent
+
+`Legal` resolves at most three policies, each of which must point at a **published** page or is
+dropped. It renders one area, `templates/checkout/section-legal.php`, inside the payment box
+above the place order button.
+
+There is at most one consent control:
+
+* WooCommerce's terms checkbox is enabled → `Legal::consent_required()` returns false, Kanzoo
+  renders nothing, and WooCommerce validates.
+* Otherwise, if the shop turned consent on → Kanzoo renders its checkbox and validates on
+  `woocommerce_checkout_process`, so the order is never created without it and no JavaScript is
+  involved.
+
+While the Kanzoo message is showing, `woocommerce_get_privacy_policy_text` is filtered to empty
+for the `checkout` context only, so WooCommerce's own paragraph does not print alongside it.
+Everywhere else WooCommerce's text is untouched.

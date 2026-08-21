@@ -45,6 +45,7 @@ add_action( 'kcp_before_checkout', function () {
 | `kcp_pages_assigned` | `array $results` | After WooCommerce is pointed at the Kanzoo pages |
 | `kcp_pages_restored` | — | After the original pages are restored |
 | `kcp_preset_applied` | `string $key` | After a design preset is applied |
+| `kcp_marketing_optin_recorded` | `bool $opted_in`, `WC_Order $order` | After marketing consent is captured — where a mailing list integration belongs |
 
 ## Filters
 
@@ -66,6 +67,17 @@ add_action( 'kcp_before_checkout', function () {
 | `kcp_design_presets` | `array $presets` | Register your own preset |
 | `kcp_preview_sample_data` | `array $data` | Change the admin preview sample data |
 | `kcp_replaced_content` | `string $html`, `string $context`, `string $original` | Adjust Method B content replacement |
+| `kcp_checkout_layout_mode` | `string $mode` | Force `modern` or `classic` per request |
+| `kcp_checkout_billing_mode` | `string $mode` | Override the resolved billing address behaviour |
+| `kcp_checkout_show_billing_selector` | `bool $visible`, `Checkout $checkout` | Hide or force the billing selector |
+| `kcp_checkout_full_name_mode` | `bool $active` | Turn the single full name field on or off |
+| `kcp_full_name_parts` | `array{first,last} $parts`, `string $full` | Change how a full name is split |
+| `kcp_legal_policies` | `array $policies` | Add, remove or relabel the linked policies |
+| `kcp_legal_message` | `string $html`, `array $policies` | Rewrite the checkout legal sentence |
+| `kcp_legal_consent_label` | `string $html`, `array $policies` | Rewrite the consent checkbox label |
+| `kcp_legal_consent_required` | `bool $required`, `Legal $legal` | Require or waive consent conditionally |
+| `kcp_legal_suppress_woocommerce_privacy_text` | `bool $suppress`, `string $text` | Keep WooCommerce's privacy paragraph as well |
+| `kcp_marketing_optin` | `bool $opted_in`, `WC_Order $order` | Adjust the captured marketing consent |
 
 ### Examples
 
@@ -125,5 +137,57 @@ required — the loader checks the child theme, then the parent theme, then the 
 ```php
 add_filter( 'kcp_generated_css', function ( string $css ): string {
 	return $css . '.kcp-checkout__title{letter-spacing:-.02em}';
+} );
+```
+
+**Send marketing opt-ins to your own mailing list**
+
+The plugin captures consent and stops there. Contacting an external service is a decision for
+the shop, so it happens in your code, not in this plugin.
+
+```php
+add_action( 'kcp_marketing_optin_recorded', function ( bool $opted_in, WC_Order $order ): void {
+	if ( ! $opted_in ) {
+		return;
+	}
+
+	my_newsletter_subscribe( $order->get_billing_email(), $order->get_billing_first_name() );
+}, 10, 2 );
+```
+
+**Give a gateway the non-empty surname it insists on**
+
+The full name field stores a single word name as the first name with an empty last name,
+because duplicating the word would show a visibly wrong name in emails and the admin order
+screen. If one specific gateway rejects that, fix it for that gateway rather than for everyone.
+
+```php
+add_filter( 'kcp_full_name_parts', function ( array $parts, string $full ): array {
+	if ( '' === $parts['last'] && '' !== $parts['first'] ) {
+		$parts['last'] = '.';
+	}
+
+	return $parts;
+}, 10, 2 );
+```
+
+**Require consent only for first-time customers**
+
+```php
+add_filter( 'kcp_legal_consent_required', function ( bool $required ): bool {
+	return $required || ! is_user_logged_in();
+} );
+```
+
+**Add your own policy to the checkout legal message**
+
+```php
+add_filter( 'kcp_legal_policies', function ( array $policies ): array {
+	$policies['shipping'] = array(
+		'label' => __( 'Shipping Policy', 'my-plugin' ),
+		'url'   => get_permalink( 42 ),
+	);
+
+	return $policies;
 } );
 ```

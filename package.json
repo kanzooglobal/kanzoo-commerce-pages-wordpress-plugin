@@ -1,6 +1,6 @@
 {
 	"name": "kanzoo-commerce-pages",
-	"version": "1.2.0",
+	"version": "1.3.0",
 	"description": "Modern, premium Cart, Checkout, My Account and Order Tracking interfaces for WooCommerce.",
 	"license": "GPL-2.0-or-later",
 	"private": true,
@@ -10,7 +10,7 @@
 		"lint:js": "eslint public/js admin/js tools --ignore-pattern \"*.min.js\"",
 		"lint:css": "stylelint \"public/css/*.css\" \"admin/css/*.css\" --ignore-pattern \"*.min.css\"",
 		"lint": "npm run lint:js && npm run lint:css",
-		"make-pot": "wp i18n make-pot . languages/kanzoo-commerce-pages.pot --slug=kanzoo-commerce-pages --domain=kanzoo-commerce-pages --exclude=node_modules,vendor,dist",
+		"make-pot": "php tools/make-pot.php",
 		"package": "npm run build && bash tools/package.sh"
 	},
 	"devDependencies": {
