@@ -28,6 +28,7 @@ final class System_Status {
 			'environment' => self::environment(),
 			'pages'       => self::pages(),
 			'woocommerce' => self::woocommerce(),
+			'checkout'    => self::checkout_setup(),
 			'templates'   => self::templates(),
 			'assets'      => self::assets(),
 			'warnings'    => self::warnings(),
@@ -152,6 +153,57 @@ final class System_Status {
 					? (string) wc_get_shipping_method_count( true )
 					: '',
 				__( 'Billing address selector', 'kanzoo-commerce-pages' ) => self::billing_selector_status(),
+			),
+		);
+	}
+
+	/**
+	 * Checkout presentation and policy rows.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function checkout_setup(): array {
+		$checkout = kcp_controller( 'checkout' );
+		$legal    = Plugin::instance()->get( 'legal' );
+		$unset    = __( 'Not set', 'kanzoo-commerce-pages' );
+
+		$policies = $legal instanceof Legal ? $legal->policies() : array();
+		$linked   = $policies
+			? implode( ', ', array_map( static fn( array $policy ): string => $policy['label'], $policies ) )
+			: __( 'None — no policy page resolves, so no legal message is shown', 'kanzoo-commerce-pages' );
+
+		if ( ! $legal instanceof Legal ) {
+			$consent = $unset;
+		} elseif ( $legal->woocommerce_terms_active() ) {
+			$consent = __( 'WooCommerce — its own terms checkbox is authoritative, Kanzoo adds none', 'kanzoo-commerce-pages' );
+		} elseif ( $legal->consent_required() ) {
+			$consent = __( 'Kanzoo — one required consent checkbox, validated server-side', 'kanzoo-commerce-pages' );
+		} else {
+			$consent = __( 'None required', 'kanzoo-commerce-pages' );
+		}
+
+		return array(
+			'label' => __( 'Checkout setup', 'kanzoo-commerce-pages' ),
+			'rows'  => array(
+				__( 'Checkout layout', 'kanzoo-commerce-pages' ) => $checkout instanceof \Kanzoo\CommercePages\Checkout\Checkout
+					? ( $checkout->is_classic_layout()
+						? __( 'Classic', 'kanzoo-commerce-pages' )
+						: __( 'Modern', 'kanzoo-commerce-pages' ) )
+					: $unset,
+				__( 'Name field mode', 'kanzoo-commerce-pages' ) => 'full' === Settings::get( 'checkout', 'name_mode', 'first_last' )
+					? __( 'Single full name field', 'kanzoo-commerce-pages' )
+					: __( 'First name + last name', 'kanzoo-commerce-pages' ),
+				__( 'Policies linked at checkout', 'kanzoo-commerce-pages' ) => $linked,
+				__( 'Consent mechanism', 'kanzoo-commerce-pages' ) => $consent,
+				__( 'Total shown in place order button', 'kanzoo-commerce-pages' ) => Settings::flag( 'checkout', 'button_show_total' )
+					? __( 'Yes', 'kanzoo-commerce-pages' )
+					: __( 'No', 'kanzoo-commerce-pages' ),
+				__( 'Secure checkout section', 'kanzoo-commerce-pages' ) => Settings::flag( 'legal', 'secure_enable' )
+					? __( 'Shown', 'kanzoo-commerce-pages' )
+					: __( 'Hidden', 'kanzoo-commerce-pages' ),
+				__( 'Marketing consent capture', 'kanzoo-commerce-pages' ) => Settings::flag( 'checkout', 'show_marketing' )
+					? __( 'Shown and recorded on the order', 'kanzoo-commerce-pages' )
+					: __( 'Not shown', 'kanzoo-commerce-pages' ),
 			),
 		);
 	}

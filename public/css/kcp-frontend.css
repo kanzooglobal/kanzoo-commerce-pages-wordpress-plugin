@@ -2162,6 +2162,16 @@
 	margin-top: 18px;
 }
 
+/* The heading is the whole section when the box is unchecked, so it carries no gap. */
+.kcp-classic__delivery .kcp-section__head {
+	margin-bottom: 0;
+}
+
+/* The marketing opt-in sits outside the field grid and needs its own air. */
+.kcp-page .kcp-classic__billing > .kcp-field--checkbox {
+	margin-block: 16px 0;
+}
+
 /* -------------------------------------------------------------------------
  * 15c. Secure checkout block
  * ---------------------------------------------------------------------- */

@@ -7,15 +7,21 @@
  * interface. Used by tools/screenshot.mjs to capture before/after design screenshots
  * without needing a WordPress install.
  *
- * Usage: php tools/render-previews.php <output-dir> [preset-key]
+ * Usage: php tools/render-previews.php <output-dir> [preset-key] [settings-json]
+ *
+ * The optional third argument is a JSON object of setting overrides, e.g.
+ * '{"checkout":{"layout_mode":"classic"}}', so a layout can be reviewed without changing
+ * any stored configuration.
  *
  * @package Kanzoo\CommercePages
  */
 
 // phpcs:disable
 
-$out    = rtrim( $argv[1] ?? sys_get_temp_dir() . '/kcp-previews', '/' );
-$preset = $argv[2] ?? '';
+$out       = rtrim( $argv[1] ?? sys_get_temp_dir() . '/kcp-previews', '/' );
+$preset    = $argv[2] ?? '';
+$overrides = json_decode( $argv[3] ?? '{}', true );
+$overrides = is_array( $overrides ) ? $overrides : array();
 
 require __DIR__ . '/../tests/bootstrap/wordpress.php';
 require __DIR__ . '/../tests/bootstrap/woocommerce.php';
@@ -26,6 +32,10 @@ Kanzoo\CommercePages\Plugin::instance()->boot();
 
 if ( '' !== $preset ) {
 	Kanzoo\CommercePages\Admin\Presets::apply( $preset );
+}
+
+foreach ( $overrides as $group => $values ) {
+	Kanzoo\CommercePages\Settings::push_overrides( (string) $group, (array) $values );
 }
 
 @mkdir( $out, 0777, true );
@@ -46,7 +56,9 @@ foreach ( array( 'checkout', 'cart', 'account', 'tracking' ) as $view ) {
 		. "font-family:var(--kcp-font,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif)}</style>"
 		. "</head><body>{$body}</body></html>";
 
-	$name = $out . '/' . $view . ( '' !== $preset ? '-' . $preset : '' ) . '.html';
+	$suffix = '' !== $preset ? '-' . $preset : '';
+	$suffix .= isset( $overrides['checkout']['layout_mode'] ) ? '-' . $overrides['checkout']['layout_mode'] : '';
+	$name    = $out . '/' . $view . $suffix . '.html';
 	file_put_contents( $name, $html );
 	echo "rendered {$name} (" . strlen( $html ) . " bytes)\n";
 }

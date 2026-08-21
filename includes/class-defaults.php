@@ -109,6 +109,7 @@ final class Defaults {
 			'checkout.payment_help'           => __( 'All transactions are secure and encrypted.', 'kanzoo-commerce-pages' ),
 			'checkout.billing_title'          => __( 'Billing address', 'kanzoo-commerce-pages' ),
 			'checkout.billing_same_label'     => __( 'Same as delivery address', 'kanzoo-commerce-pages' ),
+			'checkout.ship_different_label'   => __( 'Ship to a different address?', 'kanzoo-commerce-pages' ),
 			'checkout.billing_different_label' => __( 'Use a different billing address', 'kanzoo-commerce-pages' ),
 			'checkout.summary_title'          => __( 'Order summary', 'kanzoo-commerce-pages' ),
 			'checkout.notes_title'            => __( 'Order notes', 'kanzoo-commerce-pages' ),
@@ -668,6 +669,12 @@ final class Defaults {
 				),
 				'label'   => __( 'Billing address behaviour', 'kanzoo-commerce-pages' ),
 				'help'    => __( 'Controls how the billing address is collected when the cart also collects a delivery address. When WooCommerce does not collect a separate delivery address (virtual carts, shipping disabled, or “force shipping to billing address”) a single billing section is shown instead and this setting does not apply. The last option is a genuine hand-back: WooCommerce renders both address forms itself, styled to match, and the Kanzoo address sections are not used.', 'kanzoo-commerce-pages' ),
+			),
+			'ship_different_label'   => array(
+				'type'    => 'text',
+				'default' => 'Ship to a different address?',
+				'label'   => __( '“Ship to a different address” label', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'Classic Checkout only. This is the checkbox that reveals the delivery address fields.', 'kanzoo-commerce-pages' ),
 			),
 			'billing_same_label'     => array(
 				'type'    => 'text',

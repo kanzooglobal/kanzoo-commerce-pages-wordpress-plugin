@@ -463,6 +463,19 @@ if ( null !== $admin ) {
 		);
 	}
 
+	// Every settings group must be reachable from the admin menu. A group with no screen
+	// is a set of options that saves and can never be changed.
+	$screens_prop = ( new ReflectionClass( $admin ) )->getProperty( 'screens' );
+	$screens_prop->setAccessible( true );
+	$registered = array_keys( (array) $screens_prop->getValue( $admin ) );
+	$orphaned   = array_diff( array_keys( $schema ), array_merge( $registered, array( 'advanced' ) ) );
+
+	kcp_check(
+		empty( $orphaned ),
+		'every settings group has an admin screen',
+		$orphaned ? 'unreachable: ' . implode( ', ', $orphaned ) : implode( ', ', $registered )
+	);
+
 	foreach ( array_keys( $schema ) as $group ) {
 		kcp_try(
 			'render settings group: ' . $group,

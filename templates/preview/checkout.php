@@ -14,9 +14,15 @@ use Kanzoo\CommercePages\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
+if ( 'classic' === Settings::get( 'checkout', 'layout_mode', 'modern' ) ) {
+	kcp_get_template( 'preview/checkout-classic' );
+	return;
+}
+
 $kcp_sample   = Preview::sample_data();
 $kcp_settings = Settings::group( 'checkout' );
 $kcp_layout   = 'single' === ( $kcp_settings['layout'] ?? 'split' ) ? 'single' : 'split';
+$kcp_full_name = 'full' === ( $kcp_settings['name_mode'] ?? 'first_last' );
 ?>
 <div class="<?php echo esc_attr( kcp_wrapper_classes( 'checkout' ) ); ?>">
 	<div class="kcp-checkout__inner">
@@ -78,14 +84,21 @@ $kcp_layout   = 'single' === ( $kcp_settings['layout'] ?? 'split' ) ? 'single' :
 								<option><?php echo esc_html( function_exists( 'WC' ) && WC()->countries ? ( WC()->countries->countries[ WC()->countries->get_base_country() ] ?? '' ) : '' ); ?></option>
 							</select>
 						</p>
-						<p class="form-row kcp-field kcp-col-6">
-							<label for="kcp-preview-first"><?php esc_html_e( 'First name', 'kanzoo-commerce-pages' ); ?></label>
-							<input type="text" id="kcp-preview-first" value="Alex" readonly />
-						</p>
-						<p class="form-row kcp-field kcp-col-6">
-							<label for="kcp-preview-last"><?php esc_html_e( 'Last name', 'kanzoo-commerce-pages' ); ?></label>
-							<input type="text" id="kcp-preview-last" value="Morgan" readonly />
-						</p>
+						<?php if ( $kcp_full_name ) : ?>
+							<p class="form-row kcp-field kcp-col-12">
+								<label for="kcp-preview-name"><?php esc_html_e( 'Full name', 'kanzoo-commerce-pages' ); ?></label>
+								<input type="text" id="kcp-preview-name" value="Alex Morgan" readonly />
+							</p>
+						<?php else : ?>
+							<p class="form-row kcp-field kcp-col-6">
+								<label for="kcp-preview-first"><?php esc_html_e( 'First name', 'kanzoo-commerce-pages' ); ?></label>
+								<input type="text" id="kcp-preview-first" value="Alex" readonly />
+							</p>
+							<p class="form-row kcp-field kcp-col-6">
+								<label for="kcp-preview-last"><?php esc_html_e( 'Last name', 'kanzoo-commerce-pages' ); ?></label>
+								<input type="text" id="kcp-preview-last" value="Morgan" readonly />
+							</p>
+						<?php endif; ?>
 						<p class="form-row kcp-field kcp-col-12">
 							<label for="kcp-preview-address"><?php esc_html_e( 'Address', 'kanzoo-commerce-pages' ); ?></label>
 							<input type="text" id="kcp-preview-address" value="12 Sample Street" readonly />
@@ -171,8 +184,13 @@ $kcp_layout   = 'single' === ( $kcp_settings['layout'] ?? 'split' ) ? 'single' :
 						</ul>
 
 						<div class="kcp-place-order">
+							<?php kcp_get_template( 'preview/part-legal' ); ?>
+
 							<button type="button" class="kcp-button kcp-button--primary kcp-place-order__button" aria-disabled="true" tabindex="-1">
 								<span class="kcp-button__label"><?php echo esc_html( Settings::text( 'checkout', 'button_text' ) ); ?></span>
+								<?php if ( ! empty( $kcp_settings['button_show_total'] ) ) : ?>
+									<span class="kcp-button__total"><?php echo esc_html( (string) $kcp_sample['total'] ); ?></span>
+								<?php endif; ?>
 							</button>
 						</div>
 					</div>
@@ -243,6 +261,8 @@ $kcp_layout   = 'single' === ( $kcp_settings['layout'] ?? 'split' ) ? 'single' :
 								<?php echo esc_html( Settings::text( 'checkout', 'trust_text' ) ); ?>
 							</p>
 						<?php endif; ?>
+
+						<?php kcp_get_template( 'checkout/section-secure' ); ?>
 					</div>
 				</div>
 			</div>

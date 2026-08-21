@@ -77,6 +77,7 @@ final class Admin {
 			'cart'     => __( 'Cart', 'kanzoo-commerce-pages' ),
 			'account'  => __( 'My Account', 'kanzoo-commerce-pages' ),
 			'tracking' => __( 'Order Tracking', 'kanzoo-commerce-pages' ),
+			'legal'    => __( 'Legal & Policies', 'kanzoo-commerce-pages' ),
 		);
 
 		add_action( 'admin_menu', array( $this, 'register_menu' ) );
@@ -115,6 +116,7 @@ final class Admin {
 			self::MENU_SLUG . '-cart'    => __( 'Cart', 'kanzoo-commerce-pages' ),
 			self::MENU_SLUG . '-account' => __( 'My Account', 'kanzoo-commerce-pages' ),
 			self::MENU_SLUG . '-tracking' => __( 'Order Tracking', 'kanzoo-commerce-pages' ),
+			self::MENU_SLUG . '-legal'   => __( 'Legal & Policies', 'kanzoo-commerce-pages' ),
 			self::MENU_SLUG . '-presets' => __( 'Presets', 'kanzoo-commerce-pages' ),
 			self::MENU_SLUG . '-tools'   => __( 'Tools', 'kanzoo-commerce-pages' ),
 			self::MENU_SLUG . '-status'  => __( 'System Status', 'kanzoo-commerce-pages' ),
@@ -332,6 +334,7 @@ final class Admin {
 			'cart'     => __( 'Cart', 'kanzoo-commerce-pages' ),
 			'account'  => __( 'My Account', 'kanzoo-commerce-pages' ),
 			'tracking' => __( 'Tracking', 'kanzoo-commerce-pages' ),
+			'legal'    => __( 'Legal', 'kanzoo-commerce-pages' ),
 			'presets'  => __( 'Presets', 'kanzoo-commerce-pages' ),
 			'tools'    => __( 'Tools', 'kanzoo-commerce-pages' ),
 			'status'   => __( 'System Status', 'kanzoo-commerce-pages' ),

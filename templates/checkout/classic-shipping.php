@@ -45,7 +45,7 @@ do_action( 'kcp_before_delivery_section' );
 					aria-expanded="<?php echo $kcp_checked ? 'true' : 'false'; ?>"
 					<?php checked( $kcp_checked ); ?> />
 				<span class="kcp-checkbox__box" aria-hidden="true"></span>
-				<span class="kcp-checkbox__label"><?php echo esc_html( Settings::text( 'checkout', 'delivery_title' ) ); ?></span>
+				<span class="kcp-checkbox__label"><?php echo esc_html( Settings::text( 'checkout', 'ship_different_label' ) ); ?></span>
 			</label>
 		</h2>
 	</div>
