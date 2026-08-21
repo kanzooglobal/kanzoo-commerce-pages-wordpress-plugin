@@ -172,7 +172,7 @@ function wc_get_page_permalink( $p ) { return home_url( '/shop/' ); }
 function wc_price( $v ) { return '$' . number_format( (float) $v, 2 ); }
 function wc_print_notices() {}
 function wc_print_notice( $m, $t = '' ) { echo $m; }
-function wc_add_notice( $m, $t = '' ) {}
+function wc_add_notice( $m, $t = "" ) { $GLOBALS["kcp_notices"][] = array( "message" => (string) $m, "type" => (string) $t ); }
 function wc_placeholder_img( $s = '', $a = array() ) { return '<img alt="" src="ph.png" />'; }
 function wc_get_formatted_cart_item_data( $i, $flat = false ) { return ''; }
 function wc_cart_totals_subtotal_html() { echo '$50.00'; }

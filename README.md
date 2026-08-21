@@ -108,7 +108,7 @@ placed and no gateway exercised against a live WooCommerce install. Work through
 ```bash
 php tests/smoke-test.php            #  97 checks, no dependencies required
 php tests/checkout-billing-test.php #  56 checks, renders the real checkout chain
-php tests/checkout-layout-test.php  #  34 checks, layouts, names, legal, consent
+php tests/checkout-layout-test.php  #  42 checks, layouts, names, legal, consent
 composer install          # phpcs, phpstan, WooCommerce stubs
 composer check            # smoke test + WordPress Coding Standards + PHPStan level 5
 npm install

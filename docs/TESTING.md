@@ -13,10 +13,10 @@ than a green tick.
 | Production asset build (esbuild) for 9 CSS/JS files | Passed |
 | **Smoke test — 97 checks (`php tests/smoke-test.php`)** | **Passed** |
 | **Checkout billing suite — 56 checks (`php tests/checkout-billing-test.php`)** | **Passed** |
-| **Checkout layout suite — 34 checks (`php tests/checkout-layout-test.php`)** | **Passed** |
+| **Checkout layout suite — 42 checks (`php tests/checkout-layout-test.php`)** | **Passed** |
 | ESLint + Stylelint (`npm run lint`) | Passed |
-| WordPress Coding Standards (`composer lint`) | Not run — requires `composer install` |
-| PHPStan level 5 (`composer analyse`) | Not run — requires `composer install` and WooCommerce stubs |
+| WordPress Coding Standards (`composer lint`) | Not run — `composer install` could not authenticate against github.com from this environment, so phpcs is not installed |
+| PHPStan level 5 (`composer analyse`) | Not run — same reason |
 | Everything below | **Not run — manual testing required before production use** |
 
 Run these before going live:

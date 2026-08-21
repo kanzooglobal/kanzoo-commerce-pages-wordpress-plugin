@@ -34,6 +34,8 @@ $GLOBALS['kcp_scenario'] = array_merge(
 		'terms_checkbox'        => false,
 		'pages'                 => array(),
 		'options'               => array(),
+		'posted'                => array(),
+		'post'                  => array(),
 	),
 	$input
 );
@@ -62,6 +64,47 @@ Kanzoo\CommercePages\Plugin::instance()->boot();
 
 $controller = Kanzoo\CommercePages\Plugin::instance()->get( 'checkout' );
 $html       = $controller->render();
+
+/*
+ * Run the posted-data filter chain exactly as WC_Checkout::get_posted_data() does, so the
+ * billing mirror and the full-name expansion are exercised in their real registered order.
+ *
+ * The checkout context is re-activated first, which is what Template_Loader does for the
+ * `wc-ajax=checkout` request and for a non-AJAX checkout submission. Without it every
+ * checkout filter is inert — which is the bug that reactivation exists to prevent, so the
+ * harness has to model it rather than skip it.
+ */
+Kanzoo\CommercePages\Template_Loader::instance()->activate( 'checkout' );
+$kcp_posted = array_merge(
+	array(
+		'billing_full_name'   => '',
+		'billing_first_name'  => '',
+		'billing_last_name'   => '',
+		'shipping_full_name'  => '',
+		'shipping_first_name' => '',
+		'shipping_last_name'  => '',
+		'billing_address_1'   => '',
+		'shipping_address_1'  => '12 Sample Street',
+		'billing_email'       => 'customer@example.com',
+	),
+	(array) ( $GLOBALS['kcp_scenario']['posted'] ?? array() )
+);
+
+$kcp_posted = (array) apply_filters( 'woocommerce_checkout_posted_data', $kcp_posted );
+
+/*
+ * Server-side consent validation, run the way WooCommerce runs it: the action fires after
+ * the checkout nonce has been verified and before the order is created. Nothing here relies
+ * on JavaScript, which is the whole point of validating on the server.
+ */
+$GLOBALS['kcp_notices'] = array();
+$_POST                  = (array) ( $GLOBALS['kcp_scenario']['post'] ?? array() );
+
+do_action( 'woocommerce_checkout_process' );
+
+$kcp_notices = $GLOBALS['kcp_notices'];
+
+Kanzoo\CommercePages\Template_Loader::instance()->deactivate( 'checkout' );
 
 // Detect duplicated field ids, which would break label association and posting.
 preg_match_all( '/<input[^>]+id="([^"]+)"/', $html, $matches );
@@ -107,6 +150,13 @@ echo wp_json_encode(
 		'has_button_total'        => str_contains( $html, 'kcp-button__total' ),
 		'has_coupon_widget'       => str_contains( $html, 'kcp-coupon-row' ),
 		'billing_field_order'     => kcp_field_order( $html, 'billing' ),
+		'posted'                  => $kcp_posted,
+		'checkout_errors'         => array_values(
+			array_map(
+				static fn( array $n ): string => $n['message'],
+				array_filter( $kcp_notices, static fn( array $n ): bool => 'error' === $n['type'] )
+			)
+		),
 		'summary_hidden_attr'     => (bool) preg_match( '/kcp-summary__content"[^>]*\shidden/', $html ),
 		'duplicate_field_ids'     => $duplicates,
 		'length'                  => strlen( $html ),

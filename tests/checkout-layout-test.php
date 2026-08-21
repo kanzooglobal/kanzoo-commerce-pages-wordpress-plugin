@@ -165,6 +165,78 @@ foreach ( array(
 	);
 }
 
+echo "\n  2b. Posted data reaches WooCommerce as a normal name pair\n";
+
+// Classic: the customer types the billing name directly.
+$posted = kcp_render_scenario(
+	array(
+		'settings' => array( 'checkout' => array( 'layout_mode' => 'classic', 'name_mode' => 'full' ) ),
+		'posted'   => array( 'billing_full_name' => 'Mohammed Muneebur Rahman' ),
+	)
+);
+
+kcp_assert(
+	'Mohammed Muneebur' === ( $posted['posted']['billing_first_name'] ?? null )
+		&& 'Rahman' === ( $posted['posted']['billing_last_name'] ?? null ),
+	'classic: billing_first_name and billing_last_name are populated before validation',
+	sprintf(
+		'first="%s" last="%s"',
+		(string) ( $posted['posted']['billing_first_name'] ?? '' ),
+		(string) ( $posted['posted']['billing_last_name'] ?? '' )
+	)
+);
+
+/*
+ * Modern with "same as delivery": the billing full name is empty on submission and has to be
+ * mirrored from the delivery address before it is split. The mirror runs at priority 20 and
+ * the split at 30, so this asserts the two filters are ordered correctly.
+ */
+$mirrored = kcp_render_scenario(
+	array(
+		'settings' => array( 'checkout' => array( 'name_mode' => 'full', 'billing_mode' => 'same_default' ) ),
+		'posted'   => array( 'shipping_full_name' => 'Ada Lovelace' ),
+	)
+);
+
+kcp_assert(
+	'Ada' === ( $mirrored['posted']['billing_first_name'] ?? null )
+		&& 'Lovelace' === ( $mirrored['posted']['billing_last_name'] ?? null ),
+	'modern: a mirrored delivery name still reaches WooCommerce as a name pair',
+	sprintf(
+		'first="%s" last="%s"',
+		(string) ( $mirrored['posted']['billing_first_name'] ?? '' ),
+		(string) ( $mirrored['posted']['billing_last_name'] ?? '' )
+	)
+);
+
+// A one-word name must survive the whole chain rather than being rejected or duplicated.
+$single = kcp_render_scenario(
+	array(
+		'settings' => array( 'checkout' => array( 'layout_mode' => 'classic', 'name_mode' => 'full' ) ),
+		'posted'   => array( 'billing_full_name' => 'Prince' ),
+	)
+);
+
+kcp_assert(
+	'Prince' === ( $single['posted']['billing_first_name'] ?? null )
+		&& '' === ( $single['posted']['billing_last_name'] ?? null ),
+	'a one-word name is accepted and never duplicated into the surname'
+);
+
+// First + last mode must leave the posted data completely alone.
+$untouched = kcp_render_scenario(
+	array(
+		'settings' => array( 'checkout' => array( 'layout_mode' => 'classic' ) ),
+		'posted'   => array( 'billing_first_name' => 'Ada', 'billing_last_name' => 'Lovelace' ),
+	)
+);
+
+kcp_assert(
+	'Ada' === ( $untouched['posted']['billing_first_name'] ?? null )
+		&& 'Lovelace' === ( $untouched['posted']['billing_last_name'] ?? null ),
+	'first + last mode leaves the posted name untouched'
+);
+
 /* ---------------------------------------------------------------------------
  * 3. Legal and policies
  * ------------------------------------------------------------------------ */
@@ -229,6 +301,50 @@ $wc_terms = kcp_render_scenario(
 kcp_assert(
 	empty( $wc_terms['has_consent_checkbox'] ),
 	'no duplicate consent checkbox when WooCommerce already requires terms'
+);
+
+echo "\n  3b. Consent is enforced on the server\n";
+
+$pages_terms = array( 12 => 'Terms' );
+$consent_cfg = array(
+	'pages'    => $pages_terms,
+	'options'  => array( 'woocommerce_terms_page_id' => 12 ),
+	'settings' => array( 'legal' => array( 'require_consent' => true ) ),
+);
+
+// Submitted without ticking the box, and without any JavaScript involved.
+$refused = kcp_render_scenario( $consent_cfg + array( 'post' => array() ) );
+
+kcp_assert(
+	! empty( $refused['checkout_errors'] ),
+	'submitting without consent raises a checkout error',
+	implode( ' | ', (array) ( $refused['checkout_errors'] ?? array() ) )
+);
+
+// Submitted with the box ticked.
+$accepted = kcp_render_scenario( $consent_cfg + array( 'post' => array( 'kcp_legal_consent' => '1' ) ) );
+
+kcp_assert(
+	empty( $accepted['checkout_errors'] ),
+	'submitting with consent raises no error',
+	implode( ' | ', (array) ( $accepted['checkout_errors'] ?? array() ) )
+);
+
+// Consent not required: an empty submission must pass.
+$optional = kcp_render_scenario( array( 'pages' => $pages_terms, 'post' => array() ) );
+
+kcp_assert(
+	empty( $optional['checkout_errors'] ),
+	'no error when consent is not required'
+);
+
+// WooCommerce owns the acceptance: Kanzoo must not also block the order.
+$wc_owned = kcp_render_scenario( $consent_cfg + array( 'terms_checkbox' => true, 'post' => array() ) );
+
+kcp_assert(
+	empty( $wc_owned['checkout_errors'] ),
+	'Kanzoo does not block the order when WooCommerce is validating its own checkbox',
+	implode( ' | ', (array) ( $wc_owned['checkout_errors'] ?? array() ) )
 );
 
 /* ---------------------------------------------------------------------------

@@ -24,11 +24,12 @@
 		"lint": "phpcs",
 		"lint:fix": "phpcbf",
 		"analyse": "phpstan analyse --memory-limit=1G",
-		"test": "php tests/smoke-test.php && php tests/checkout-billing-test.php",
+		"test": "php tests/smoke-test.php && php tests/checkout-billing-test.php && php tests/checkout-layout-test.php",
 		"check": [
 			"@test",
 			"@lint",
 			"@analyse"
-		]
+		],
+		"test:checkout": "php tests/checkout-billing-test.php && php tests/checkout-layout-test.php"
 	}
 }

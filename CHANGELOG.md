@@ -51,8 +51,9 @@ All notable changes to Kanzoo Commerce Pages are documented here. The format fol
 - System Status gains a **Checkout setup** section: active layout, name field mode, which
   policies actually resolve, which consent mechanism is in force, and the state of the
   total-in-button, secure block and marketing capture.
-- `tests/checkout-layout-test.php` — 34 checks covering the classic layout and its field order,
-  the name split, the single legal area, the consent rules and the `wc_default` hand-back.
+- `tests/checkout-layout-test.php` — 42 checks covering the classic layout and its field order,
+  the name split, the posted-data round trip through WooCommerce's own filter chain, the single
+  legal area, server-side consent enforcement without JavaScript, and the `wc_default` hand-back.
 
 ### Fixed
 
