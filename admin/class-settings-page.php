@@ -186,6 +186,10 @@ final class Settings_Page {
 				echo '</div>';
 				break;
 
+			case 'page':
+				$this->render_page_select( $id, $name, absint( $value ) );
+				break;
+
 			case 'labels':
 				$this->render_labels( $id, $name, is_array( $value ) ? $value : array() );
 				break;
@@ -199,6 +203,39 @@ final class Settings_Page {
 					esc_attr( (string) $value )
 				);
 				break;
+		}
+	}
+
+	/**
+	 * Renders a published-page selector.
+	 *
+	 * @param string $id    Element id.
+	 * @param string $name  Input name.
+	 * @param int    $value Selected page id.
+	 * @return void
+	 */
+	private function render_page_select( string $id, string $name, int $value ): void {
+		wp_dropdown_pages(
+			array(
+				'name'              => $name,
+				'id'                => $id,
+				'selected'          => $value,
+				'show_option_none'  => __( '— Not set —', 'kanzoo-commerce-pages' ),
+				'option_none_value' => '0',
+				'post_status'       => 'publish',
+			)
+		);
+
+		if ( $value > 0 ) {
+			$link = get_permalink( $value );
+
+			if ( $link ) {
+				printf(
+					' <a class="kcp-page-link" href="%1$s" target="_blank" rel="noopener">%2$s</a>',
+					esc_url( $link ),
+					esc_html__( 'View page', 'kanzoo-commerce-pages' )
+				);
+			}
 		}
 	}
 

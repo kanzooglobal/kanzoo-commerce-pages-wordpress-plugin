@@ -590,10 +590,55 @@
 	margin-top: 20px;
 }
 
-.kcp-payment__privacy {
-	margin-top: 14px;
-	font-size: 12px;
+/*
+ * The single legal area. There is one of these on the page: the checkout template no
+ * longer prints a second privacy paragraph, and WooCommerce's own is suppressed while
+ * this one is showing.
+ */
+.kcp-legal {
+	margin-block: 16px 4px;
+	display: grid;
+	gap: 10px;
+}
+
+.kcp-legal__message {
+	margin: 0;
+	font-size: 12.5px;
+	line-height: 1.6;
 	color: var(--kcp-color-muted);
+}
+
+.kcp-legal__consent {
+	margin: 0;
+	padding: 0;
+}
+
+.kcp-page .kcp-legal__consent .kcp-checkbox__label {
+	font-size: 13px;
+	line-height: 1.55;
+}
+
+.kcp-legal__link {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.kcp-legal__link:hover,
+.kcp-legal__link:focus {
+	color: var(--kcp-color-accent);
+}
+
+/* The order total, when the shop chooses to show it inside the button. */
+.kcp-button__total {
+	font-variant-numeric: tabular-nums;
+	opacity: .92;
+}
+
+.kcp-button__total::before {
+	content: "·";
+	margin-inline: 8px;
+	opacity: .55;
 }
 
 /* -------------------------------------------------------------------------
@@ -2004,6 +2049,170 @@
 }
 
 /* -------------------------------------------------------------------------
+ * 15b. Classic checkout layout
+ *
+ * A quieter, warmer take on the arrangement shoppers already know: address details on
+ * the left, one framed panel on the right holding the order, the payment methods and the
+ * place order button. Everything here is presentation — the markup keeps WooCommerce's
+ * own ids and classes so its scripts and every gateway behave normally.
+ * ---------------------------------------------------------------------- */
+
+.kcp-checkout__grid--classic {
+	grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr);
+	gap: clamp(28px, 4vw, 56px);
+}
+
+.kcp-classic__main {
+	display: grid;
+	gap: var(--kcp-section-gap);
+}
+
+/* One framed panel, so the right column reads as a single object rather than a stack. */
+.kcp-classic__panel {
+	border: 1px solid var(--kcp-color-border);
+	border-radius: var(--kcp-radius);
+	background: var(--kcp-color-summary-bg);
+	padding: clamp(20px, 2.4vw, 30px);
+	display: grid;
+	gap: 22px;
+}
+
+.kcp-classic__panel-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 16px;
+	padding-bottom: 14px;
+	border-bottom: 1px solid var(--kcp-color-border);
+}
+
+.kcp-classic__panel-title {
+	margin: 0;
+	font-size: var(--kcp-font-size-heading);
+	font-weight: var(--kcp-font-weight-heading);
+	color: var(--kcp-color-heading);
+	letter-spacing: .04em;
+	text-transform: uppercase;
+}
+
+.kcp-classic__edit-cart {
+	font-size: 13px;
+	white-space: nowrap;
+}
+
+/* The panel already provides the frame, so the table inside it goes flat. */
+.kcp-page .kcp-classic__review .kcp-summary__table {
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	padding: 0;
+}
+
+.kcp-classic__shipping,
+.kcp-classic__payment {
+	padding-top: 18px;
+	border-top: 1px solid var(--kcp-color-border);
+}
+
+.kcp-classic__payment .kcp-section__head {
+	margin-bottom: 14px;
+}
+
+.kcp-classic__login {
+	padding: 14px 18px;
+	border: 1px solid var(--kcp-color-border);
+	border-radius: var(--kcp-radius);
+	background: var(--kcp-color-summary-bg);
+}
+
+.kcp-classic__login-prompt {
+	margin: 0;
+	font-size: 14px;
+	color: var(--kcp-color-secondary);
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: baseline;
+}
+
+.kcp-classic__login .kcp-login-panel {
+	margin-block: 14px 0;
+	background: var(--kcp-color-content-bg);
+}
+
+/* The delivery heading is itself the ship-to-different-address control. */
+.kcp-page .kcp-section__title--toggle {
+	font-weight: var(--kcp-font-weight-heading);
+}
+
+.kcp-page .kcp-checkbox--heading {
+	align-items: center;
+	font-size: inherit;
+	font-weight: inherit;
+	color: var(--kcp-color-heading);
+	margin: 0;
+}
+
+.kcp-page .kcp-checkbox--heading .kcp-checkbox__label {
+	font-size: var(--kcp-font-size-heading);
+	font-weight: var(--kcp-font-weight-heading);
+}
+
+.kcp-classic__delivery .kcp-shipping-fields {
+	margin-top: 18px;
+}
+
+/* -------------------------------------------------------------------------
+ * 15c. Secure checkout block
+ * ---------------------------------------------------------------------- */
+
+.kcp-secure {
+	margin-top: 20px;
+	text-align: center;
+	display: grid;
+	gap: 12px;
+	justify-items: center;
+}
+
+.kcp-secure__heading {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	width: 100%;
+	margin: 0;
+	font-size: 12px;
+	letter-spacing: .12em;
+	text-transform: uppercase;
+	color: var(--kcp-color-muted);
+}
+
+.kcp-secure__rule {
+	flex: 1 1 auto;
+	height: 1px;
+	background: var(--kcp-color-border);
+}
+
+.kcp-secure__media {
+	width: 100%;
+	margin-inline: auto;
+}
+
+.kcp-page .kcp-secure__image {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.kcp-secure__caption {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	margin: 0;
+	font-size: 12.5px;
+	color: var(--kcp-color-muted);
+}
+
+/* -------------------------------------------------------------------------
  * 16. Responsive
  * ---------------------------------------------------------------------- */
 
@@ -2025,6 +2234,14 @@
 	.kcp-checkout__grid--split > .kcp-checkout__aside {
 		border-bottom: 1px solid var(--kcp-color-border);
 		padding-bottom: 16px;
+	}
+
+	/*
+	 * Classic keeps its natural reading order on small screens: the address form first,
+	 * the order panel underneath, exactly where a shopper expects to find it.
+	 */
+	.kcp-checkout__grid--classic > .kcp-checkout__aside {
+		order: 0;
 	}
 
 	.kcp-summary--sticky,

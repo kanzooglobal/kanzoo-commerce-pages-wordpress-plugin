@@ -52,6 +52,7 @@ final class Defaults {
 			'cart'     => self::cart_schema(),
 			'account'  => self::account_schema(),
 			'tracking' => self::tracking_schema(),
+			'legal'    => self::legal_schema(),
 			'advanced' => self::advanced_schema(),
 		);
 
@@ -127,6 +128,9 @@ final class Defaults {
 			'tracking.heading'                => __( 'Track your order', 'kanzoo-commerce-pages' ),
 			'tracking.instructions'           => __( 'Enter your order number and the email address used at checkout to see the latest status.', 'kanzoo-commerce-pages' ),
 			'tracking.button_text'            => __( 'Track order', 'kanzoo-commerce-pages' ),
+			'checkout.edit_cart_text'         => __( 'Edit cart', 'kanzoo-commerce-pages' ),
+			'legal.secure_heading'            => __( 'Guaranteed safe checkout', 'kanzoo-commerce-pages' ),
+			'legal.secure_caption'            => __( 'Your payment is 100% secure', 'kanzoo-commerce-pages' ),
 		);
 	}
 
@@ -660,10 +664,10 @@ final class Defaults {
 					'different_default' => __( 'Show the selector, “different billing address” preselected', 'kanzoo-commerce-pages' ),
 					'always_full'       => __( 'No selector — always show the full billing form', 'kanzoo-commerce-pages' ),
 					'hidden_same'       => __( 'No selector — always use the delivery address', 'kanzoo-commerce-pages' ),
-					'wc_default'        => __( 'Use WooCommerce default behaviour', 'kanzoo-commerce-pages' ),
+					'wc_default'        => __( 'Hand the address forms back to WooCommerce (billing form plus its own “Ship to a different address?” checkbox)', 'kanzoo-commerce-pages' ),
 				),
 				'label'   => __( 'Billing address behaviour', 'kanzoo-commerce-pages' ),
-				'help'    => __( 'Controls how the billing address is collected when the cart also collects a delivery address. When WooCommerce does not collect a separate delivery address (virtual carts, shipping disabled, or “force shipping to billing address”) a single billing section is shown instead and this setting does not apply.', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'Controls how the billing address is collected when the cart also collects a delivery address. When WooCommerce does not collect a separate delivery address (virtual carts, shipping disabled, or “force shipping to billing address”) a single billing section is shown instead and this setting does not apply. The last option is a genuine hand-back: WooCommerce renders both address forms itself, styled to match, and the Kanzoo address sections are not used.', 'kanzoo-commerce-pages' ),
 			),
 			'billing_same_label'     => array(
 				'type'    => 'text',
@@ -704,13 +708,14 @@ final class Defaults {
 			'privacy_text'           => array(
 				'type'    => 'html',
 				'default' => '',
-				'label'   => __( 'Privacy text', 'kanzoo-commerce-pages' ),
-				'help'    => __( 'Shown under the payment button. Leave empty to use the WooCommerce privacy policy text.', 'kanzoo-commerce-pages' ),
+				'label'   => __( 'Privacy text (legacy)', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'Deprecated in 1.3.0. If set, it is used as the legal message under Legal & Policies so existing sites keep their wording. Prefer the Legal & Policies screen.', 'kanzoo-commerce-pages' ),
 			),
 			'terms_text'             => array(
 				'type'    => 'html',
 				'default' => '',
-				'label'   => __( 'Terms text', 'kanzoo-commerce-pages' ),
+				'label'   => __( 'Terms text (legacy)', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'Deprecated in 1.3.0. This setting was never rendered by earlier versions; it is now used as a fallback legal message when no other wording is set.', 'kanzoo-commerce-pages' ),
 			),
 			'empty_cart_text'        => array(
 				'type'    => 'text',
@@ -737,6 +742,48 @@ final class Defaults {
 					'static'    => __( 'Always visible at the bottom', 'kanzoo-commerce-pages' ),
 				),
 				'label'   => __( 'Mobile order summary behaviour', 'kanzoo-commerce-pages' ),
+			),
+			'layout_mode'            => array(
+				'type'    => 'select',
+				'default' => 'modern',
+				'choices' => array(
+					'modern'  => __( 'Modern Checkout — split layout with a sticky order summary', 'kanzoo-commerce-pages' ),
+					'classic' => __( 'Classic Checkout — familiar billing left, order and payment right', 'kanzoo-commerce-pages' ),
+				),
+				'label'   => __( 'Checkout layout', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'Existing sites stay on Modern Checkout. Classic Checkout is a refined take on the familiar WooCommerce arrangement.', 'kanzoo-commerce-pages' ),
+			),
+			'name_mode'              => array(
+				'type'    => 'select',
+				'default' => 'first_last',
+				'choices' => array(
+					'first_last' => __( 'First name + Last name (WooCommerce standard)', 'kanzoo-commerce-pages' ),
+					'full'       => __( 'Single Full name field', 'kanzoo-commerce-pages' ),
+				),
+				'label'   => __( 'Name field mode', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'Full name shows one field to the customer. WooCommerce still receives a first and last name, and the exact text the customer typed is stored on the order.', 'kanzoo-commerce-pages' ),
+			),
+			'show_edit_cart'         => array(
+				'type'    => 'bool',
+				'default' => true,
+				'label'   => __( 'Show an “Edit cart” link in the order summary', 'kanzoo-commerce-pages' ),
+			),
+			'edit_cart_text'         => array(
+				'type'    => 'text',
+				'default' => 'Edit cart',
+				'label'   => __( '“Edit cart” link text', 'kanzoo-commerce-pages' ),
+			),
+			'button_show_total'      => array(
+				'type'    => 'bool',
+				'default' => false,
+				'label'   => __( 'Show the order total in the place order button', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'The total is supplied by WooCommerce as its own AJAX fragment, so it stays correct when shipping, coupons, taxes, fees or currency change.', 'kanzoo-commerce-pages' ),
+			),
+			'marketing_save_user'    => array(
+				'type'    => 'bool',
+				'default' => false,
+				'label'   => __( 'Also store marketing consent on the customer account', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'Only applies to logged in customers. The consent is always stored on the order itself.', 'kanzoo-commerce-pages' ),
 			),
 			'bg_image_id'            => array(
 				'type'    => 'attachment',
@@ -1030,6 +1077,117 @@ final class Defaults {
 				'type'    => 'bool',
 				'default' => true,
 				'label'   => __( 'Show the note the customer left', 'kanzoo-commerce-pages' ),
+			),
+		);
+	}
+
+	/**
+	 * Legal and policy settings.
+	 *
+	 * Privacy and terms pages are inherited from WordPress and WooCommerce respectively so
+	 * a store configures them in one place. Both can be overridden here when a shop needs a
+	 * different page at checkout specifically.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	private static function legal_schema(): array {
+		return array(
+			'privacy_source'      => array(
+				'type'    => 'select',
+				'default' => 'wordpress',
+				'choices' => array(
+					'wordpress' => __( 'Use the WordPress privacy policy page', 'kanzoo-commerce-pages' ),
+					'custom'    => __( 'Choose a different page', 'kanzoo-commerce-pages' ),
+					'none'      => __( 'Do not link a privacy policy', 'kanzoo-commerce-pages' ),
+				),
+				'label'   => __( 'Privacy policy source', 'kanzoo-commerce-pages' ),
+			),
+			'privacy_page'        => array(
+				'type'    => 'page',
+				'default' => 0,
+				'label'   => __( 'Privacy policy page', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'Only used when the source above is set to “Choose a different page”.', 'kanzoo-commerce-pages' ),
+			),
+			'terms_source'        => array(
+				'type'    => 'select',
+				'default' => 'woocommerce',
+				'choices' => array(
+					'woocommerce' => __( 'Use the WooCommerce terms and conditions page', 'kanzoo-commerce-pages' ),
+					'custom'      => __( 'Choose a different page', 'kanzoo-commerce-pages' ),
+					'none'        => __( 'Do not link terms and conditions', 'kanzoo-commerce-pages' ),
+				),
+				'label'   => __( 'Terms and conditions source', 'kanzoo-commerce-pages' ),
+			),
+			'terms_page'          => array(
+				'type'    => 'page',
+				'default' => 0,
+				'label'   => __( 'Terms and conditions page', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'Only used when the source above is set to “Choose a different page”.', 'kanzoo-commerce-pages' ),
+			),
+			'returns_page'        => array(
+				'type'    => 'page',
+				'default' => 0,
+				'label'   => __( 'Return and refund policy page', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'Leave unset to omit the return policy from the checkout legal message.', 'kanzoo-commerce-pages' ),
+			),
+			'show_message'        => array(
+				'type'    => 'bool',
+				'default' => true,
+				'label'   => __( 'Show the legal message above the place order button', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'Nothing is rendered when none of the policy pages above resolve to a real page.', 'kanzoo-commerce-pages' ),
+			),
+			'message'             => array(
+				'type'    => 'textarea',
+				'default' => '',
+				'label'   => __( 'Legal message', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'Leave empty for the default wording. Use {terms}, {privacy} and {returns} where the policy links should appear.', 'kanzoo-commerce-pages' ),
+			),
+			'require_consent'     => array(
+				'type'    => 'bool',
+				'default' => false,
+				'label'   => __( 'Require an explicit consent checkbox', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'Off by default so updating the plugin never starts blocking orders on an existing store. When WooCommerce already requires terms acceptance, Kanzoo uses that checkbox instead of adding a second one.', 'kanzoo-commerce-pages' ),
+			),
+			'consent_label'       => array(
+				'type'    => 'text',
+				'default' => '',
+				'label'   => __( 'Consent checkbox label', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'Leave empty for the default wording. Supports the same {terms}, {privacy} and {returns} placeholders.', 'kanzoo-commerce-pages' ),
+			),
+			'consent_error'       => array(
+				'type'    => 'text',
+				'default' => '',
+				'label'   => __( 'Consent error message', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'Shown by WooCommerce when the customer submits without accepting.', 'kanzoo-commerce-pages' ),
+			),
+			'secure_enable'       => array(
+				'type'    => 'bool',
+				'default' => false,
+				'label'   => __( 'Show the secure checkout section', 'kanzoo-commerce-pages' ),
+			),
+			'secure_heading'      => array(
+				'type'    => 'text',
+				'default' => 'Guaranteed safe checkout',
+				'label'   => __( 'Secure checkout heading', 'kanzoo-commerce-pages' ),
+			),
+			'secure_image_id'     => array(
+				'type'    => 'attachment',
+				'default' => 0,
+				'label'   => __( 'Secure checkout image', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'Choose an image from the media library showing the payment or trust marks your store genuinely accepts.', 'kanzoo-commerce-pages' ),
+			),
+			'secure_image_width'  => array(
+				'type'    => 'int',
+				'default' => 320,
+				'min'     => 80,
+				'max'     => 900,
+				'unit'    => 'px',
+				'label'   => __( 'Secure checkout image maximum width', 'kanzoo-commerce-pages' ),
+			),
+			'secure_caption'      => array(
+				'type'    => 'text',
+				'default' => 'Your payment is 100% secure',
+				'label'   => __( 'Secure checkout caption', 'kanzoo-commerce-pages' ),
 			),
 		);
 	}

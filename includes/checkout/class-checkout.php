@@ -100,6 +100,35 @@ final class Checkout {
 	}
 
 	/**
+	 * Returns the configured checkout layout.
+	 *
+	 * @return string `modern` or `classic`.
+	 */
+	public function layout_mode(): string {
+		$mode = 'classic' === Settings::get( 'checkout', 'layout_mode', 'modern' ) ? 'classic' : 'modern';
+
+		/**
+		 * Filters the checkout layout.
+		 *
+		 * @since 1.3.0
+		 *
+		 * @param string $mode `modern` or `classic`.
+		 */
+		$mode = (string) apply_filters( 'kcp_checkout_layout_mode', $mode );
+
+		return 'classic' === $mode ? 'classic' : 'modern';
+	}
+
+	/**
+	 * Whether the classic two column layout is in use.
+	 *
+	 * @return bool
+	 */
+	public function is_classic_layout(): bool {
+		return 'classic' === $this->layout_mode();
+	}
+
+	/**
 	 * Renders the checkout.
 	 *
 	 * @return string
@@ -185,11 +214,13 @@ final class Checkout {
 		remove_action( 'woocommerce_before_checkout_form', 'woocommerce_checkout_login_form', 10 );
 		remove_action( 'woocommerce_before_checkout_form', 'woocommerce_checkout_coupon_form', 10 );
 		remove_action( 'woocommerce_checkout_order_review', 'woocommerce_checkout_payment', 20 );
-		remove_action( 'woocommerce_checkout_billing', array( $checkout, 'checkout_form_billing' ), 10 );
-		remove_action( 'woocommerce_checkout_shipping', array( $checkout, 'checkout_form_shipping' ), 10 );
+		if ( ! $this->uses_woocommerce_addresses() ) {
+			remove_action( 'woocommerce_checkout_billing', array( $checkout, 'checkout_form_billing' ), 10 );
+			remove_action( 'woocommerce_checkout_shipping', array( $checkout, 'checkout_form_shipping' ), 10 );
 
-		add_action( 'woocommerce_checkout_billing', array( $this, 'render_billing_section' ), 10 );
-		add_action( 'woocommerce_checkout_shipping', array( $this, 'render_delivery_section' ), 10 );
+			add_action( 'woocommerce_checkout_billing', array( $this, 'render_billing_section' ), 10 );
+			add_action( 'woocommerce_checkout_shipping', array( $this, 'render_delivery_section' ), 10 );
+		}
 
 		$this->hooks_prepared      = true;
 		$this->billing_hooks_fired = false;
@@ -301,7 +332,7 @@ final class Checkout {
 		$checkout = \WC()->checkout();
 
 		kcp_get_template(
-			'checkout/section-delivery',
+			$this->is_classic_layout() ? 'checkout/classic-shipping' : 'checkout/section-delivery',
 			array(
 				'checkout'   => $checkout,
 				'controller' => $this,
@@ -318,12 +349,24 @@ final class Checkout {
 		$checkout = \WC()->checkout();
 
 		kcp_get_template(
-			'checkout/section-billing',
+			$this->is_classic_layout() ? 'checkout/classic-billing' : 'checkout/section-billing',
 			array(
 				'checkout'   => $checkout,
 				'controller' => $this,
 			)
 		);
+	}
+
+	/**
+	 * Renders the inline sign in panel used by the classic layout.
+	 *
+	 * The classic layout has no separate contact section, so the "already have an
+	 * account?" affordance is rendered on its own above the billing block.
+	 *
+	 * @return void
+	 */
+	public function render_classic_login(): void {
+		kcp_get_template( 'checkout/classic-login' );
 	}
 
 	/**
@@ -396,6 +439,33 @@ final class Checkout {
 	}
 
 	/**
+	 * Whether WooCommerce renders the address forms itself.
+	 *
+	 * In `wc_default` mode Kanzoo genuinely steps aside: WooCommerce's own billing form,
+	 * its native "Ship to a different address?" checkbox and its shipping form all render
+	 * exactly as they do on a stock checkout. The Kanzoo delivery and billing sections,
+	 * and the Kanzoo billing selector, are not used at all — which is what the setting
+	 * says, so it is what it now does.
+	 *
+	 * @return bool
+	 */
+	public function uses_woocommerce_addresses(): bool {
+		return ! $this->is_classic_layout() && 'wc_default' === $this->billing_mode();
+	}
+
+	/**
+	 * Whether billing is collected directly rather than mirrored from a delivery address.
+	 *
+	 * True for the classic layout and for WooCommerce-default billing mode: in both the
+	 * customer types the billing address themselves, so nothing is copied into it.
+	 *
+	 * @return bool
+	 */
+	public function billing_entered_directly(): bool {
+		return $this->is_classic_layout() || $this->uses_woocommerce_addresses();
+	}
+
+	/**
 	 * Whether the "same as delivery / different billing" selector should be rendered.
 	 *
 	 * The selector only makes sense when WooCommerce is actually collecting a delivery
@@ -406,6 +476,12 @@ final class Checkout {
 	 * @return bool
 	 */
 	public function billing_selector_visible(): bool {
+		if ( $this->is_classic_layout() || $this->uses_woocommerce_addresses() ) {
+			// Classic collects billing directly and offers WooCommerce's own
+			// "Ship to a different address?" checkbox instead.
+			return false;
+		}
+
 		if ( ! $this->delivery_uses_shipping() ) {
 			return false;
 		}
@@ -429,6 +505,11 @@ final class Checkout {
 	 * @return bool
 	 */
 	public function billing_fields_visible(): bool {
+		if ( $this->uses_woocommerce_addresses() ) {
+			// WooCommerce renders its own billing fieldset in this mode.
+			return false;
+		}
+
 		if ( ! $this->delivery_uses_shipping() ) {
 			// The delivery section already rendered the billing fieldset.
 			return false;
@@ -453,6 +534,10 @@ final class Checkout {
 
 		if ( ! function_exists( 'WC' ) || ! \WC()->cart ) {
 			return __( 'The cart is not available.', 'kanzoo-commerce-pages' );
+		}
+
+		if ( $this->is_classic_layout() ) {
+			return __( 'Classic Checkout collects the billing address directly and offers a “Ship to a different address?” checkbox instead, so this setting does not apply.', 'kanzoo-commerce-pages' );
 		}
 
 		if ( ! wc_shipping_enabled() ) {
@@ -482,7 +567,7 @@ final class Checkout {
 		}
 
 		if ( 'wc_default' === $mode ) {
-			return __( 'The billing address behaviour is set to “use WooCommerce default behaviour”.', 'kanzoo-commerce-pages' );
+			return __( 'The billing address behaviour is set to “use WooCommerce default behaviour”, so WooCommerce renders its own billing form and its own “Ship to a different address?” checkbox.', 'kanzoo-commerce-pages' );
 		}
 
 		return __( 'The selector was hidden by a kcp_checkout_show_billing_selector filter.', 'kanzoo-commerce-pages' );
@@ -554,13 +639,45 @@ final class Checkout {
 		}
 
 		$show_company = Settings::flag( 'checkout', 'show_company' );
-		$grid         = array(
-			'first_name' => 'kcp-col-6',
-			'last_name'  => 'kcp-col-6',
-			'city'       => 'kcp-col-4',
-			'state'      => 'kcp-col-4',
-			'postcode'   => 'kcp-col-4',
-		);
+		$classic      = $this->is_classic_layout();
+
+		$grid = $classic
+			? array(
+				'first_name' => 'kcp-col-6',
+				'last_name'  => 'kcp-col-6',
+				'state'      => 'kcp-col-6',
+				'postcode'   => 'kcp-col-6',
+			)
+			: array(
+				'first_name' => 'kcp-col-6',
+				'last_name'  => 'kcp-col-6',
+				'city'       => 'kcp-col-4',
+				'state'      => 'kcp-col-4',
+				'postcode'   => 'kcp-col-4',
+			);
+
+		/**
+		 * Classic field order, as a shop owner reads the form top to bottom:
+		 * name, company, country, street, town/city, state, postcode, email, phone.
+		 *
+		 * Nothing here is locale specific — the country field decides which of these
+		 * WooCommerce actually shows and what it calls them.
+		 */
+		$priorities = $classic
+			? array(
+				'first_name' => 10,
+				'last_name'  => 20,
+				'company'    => 30,
+				'country'    => 40,
+				'address_1'  => 50,
+				'address_2'  => 60,
+				'city'       => 70,
+				'state'      => 80,
+				'postcode'   => 90,
+				'email'      => 100,
+				'phone'      => 110,
+			)
+			: array( 'country' => 5 );
 
 		foreach ( array( 'billing', 'shipping' ) as $set ) {
 			if ( ! isset( $fields[ $set ] ) || ! is_array( $fields[ $set ] ) ) {
@@ -586,9 +703,8 @@ final class Checkout {
 
 				$field['class'] = array_values( array_unique( array_filter( $classes ) ) );
 
-				// Country first, mirroring the reference layout.
-				if ( 'country' === $suffix ) {
-					$field['priority'] = 5;
+				if ( isset( $priorities[ $suffix ] ) ) {
+					$field['priority'] = $priorities[ $suffix ];
 				}
 
 				$fields[ $set ][ $key ] = $field;
@@ -642,6 +758,11 @@ final class Checkout {
 			return $data;
 		}
 
+		if ( $this->billing_entered_directly() ) {
+			// The customer typed the billing address; copying over it would discard it.
+			return $data;
+		}
+
 		if ( $this->billing_is_separate() ) {
 			return $data;
 		}
@@ -670,7 +791,8 @@ final class Checkout {
 	 * @return bool
 	 */
 	public function force_ship_to_different_address( $checked ): bool {
-		if ( ! $this->is_active() ) {
+		if ( ! $this->is_active() || $this->billing_entered_directly() ) {
+			// A real checkbox is on screen; the customer owns this value.
 			return (bool) $checked;
 		}
 

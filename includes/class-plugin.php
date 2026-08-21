@@ -13,6 +13,8 @@ use Kanzoo\CommercePages\Account\Account;
 use Kanzoo\CommercePages\Admin\Admin;
 use Kanzoo\CommercePages\Cart\Cart;
 use Kanzoo\CommercePages\Checkout\Checkout;
+use Kanzoo\CommercePages\Checkout\Marketing;
+use Kanzoo\CommercePages\Checkout\Name_Mode;
 use Kanzoo\CommercePages\Frontend\Frontend;
 use Kanzoo\CommercePages\Tracking\Tracking;
 
@@ -122,6 +124,9 @@ final class Plugin {
 	private function build_services(): void {
 		$this->services['template_loader'] = new Template_Loader();
 		$this->services['checkout']        = new Checkout();
+		$this->services['name_mode']       = new Name_Mode();
+		$this->services['marketing']       = new Marketing();
+		$this->services['legal']           = new Legal();
 		$this->services['cart']            = new Cart();
 		$this->services['account']         = new Account();
 		$this->services['tracking']        = new Tracking();
@@ -147,6 +152,9 @@ final class Plugin {
 		$this->services['template_loader']->register();
 		$this->services['shortcodes']->register();
 		$this->services['checkout']->register();
+		$this->services['name_mode']->register();
+		$this->services['marketing']->register();
+		$this->services['legal']->register();
 		$this->services['cart']->register();
 		$this->services['account']->register();
 		$this->services['compatibility']->register();

@@ -115,3 +115,7 @@ function wc_get_account_formatted_address( $t ) { return '12 Sample Street'; }
 function wc_get_order_notes( $a ) { return array(); }
 function wc_wp_theme_get_element_class_name( $e ) { return ''; }
 function wc_checkout_fields_uasort_comparison( $a, $b ) { return 0; }
+function wc_terms_and_conditions_checkbox_enabled() {
+	return ! empty( $GLOBALS['kcp_stub_wc_terms_checkbox'] );
+}
+function wc_terms_and_conditions_page_id() { return (int) get_option( 'woocommerce_terms_page_id', 0 ); }

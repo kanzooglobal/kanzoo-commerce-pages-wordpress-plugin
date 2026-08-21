@@ -90,6 +90,10 @@ final class Sanitizer {
 				$id = is_scalar( $value ) ? absint( $value ) : 0;
 				return ( $id > 0 && 'attachment' === get_post_type( $id ) ) ? $id : 0;
 
+			case 'page':
+				$id = is_scalar( $value ) ? absint( $value ) : 0;
+				return ( $id > 0 && 'page' === get_post_type( $id ) ) ? $id : 0;
+
 			case 'textarea':
 				return is_scalar( $value ) ? sanitize_textarea_field( (string) $value ) : '';
 

@@ -66,6 +66,7 @@ final class Template_Loader {
 		add_filter( 'wc_get_template', array( $this, 'filter_template' ), 20, 5 );
 		add_filter( 'wc_get_template_part', array( $this, 'filter_template_part' ), 20, 3 );
 		add_action( 'wp', array( $this, 'maybe_activate_for_ajax' ), 1 );
+		add_action( 'wp_loaded', array( $this, 'maybe_activate_for_checkout_post' ), 5 );
 	}
 
 	/**
@@ -229,6 +230,37 @@ final class Template_Loader {
 
 		if ( 'get_refreshed_fragments' === $action || 'add_to_cart' === $action || 'remove_from_cart' === $action ) {
 			$this->activate( 'minicart' );
+		}
+	}
+
+	/**
+	 * Re-activates the checkout context for a non AJAX checkout submission.
+	 *
+	 * When JavaScript is unavailable WooCommerce processes the order from
+	 * `WC_Form_Handler::checkout_action()` on `wp_loaded`, long before any shortcode has
+	 * rendered. Without this the checkout filters would silently do nothing for those
+	 * customers, so the context is restored from the session that the rendered page wrote.
+	 *
+	 * @return void
+	 */
+	public function maybe_activate_for_checkout_post(): void {
+		if ( $this->is_active( 'checkout' ) || $this->is_ajax_request() ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- routing check only; WooCommerce verifies the checkout nonce when it processes the post.
+		if ( empty( $_POST['woocommerce_checkout_place_order'] ) ) {
+			return;
+		}
+
+		if ( ! function_exists( 'WC' ) || ! WC()->session ) {
+			return;
+		}
+
+		$stored = WC()->session->get( self::SESSION_KEY );
+
+		if ( is_array( $stored ) && in_array( 'checkout', $stored, true ) ) {
+			$this->activate( 'checkout' );
 		}
 	}
 

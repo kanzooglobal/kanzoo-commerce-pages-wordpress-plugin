@@ -139,8 +139,36 @@ function get_avatar( ...$a ) { return ''; }
 function date_i18n( $f, $t = null ) { return gmdate( $f, $t ?? time() ); }
 
 // Posts.
-function get_post( $id = null ) { return null; }
-function get_post_type( $id ) { return 'page'; }
+function kcp_register_stub_page( $id, $title = 'Sample page', $status = 'publish' ) {
+	$GLOBALS['kcp_stub_pages'][ (int) $id ] = array( 'title' => $title, 'status' => $status );
+}
+function get_post( $id = null ) {
+	$pages = $GLOBALS['kcp_stub_pages'] ?? array();
+	$id    = (int) $id;
+	if ( ! isset( $pages[ $id ] ) ) { return null; }
+	$post              = new WP_Post();
+	$post->ID          = $id;
+	$post->post_title  = $pages[ $id ]['title'];
+	$post->post_status = $pages[ $id ]['status'];
+	return $post;
+}
+function get_permalink( $id = 0 ) {
+	$post = get_post( $id );
+	return $post ? home_url( '/page-' . (int) $id . '/' ) : false;
+}
+function wp_dropdown_pages( $args = array() ) {
+	$args   = is_array( $args ) ? $args : array();
+	$name   = $args['name'] ?? 'page_id';
+	$out    = '<select name="' . esc_attr( $name ) . '" id="' . esc_attr( $args['id'] ?? $name ) . '">';
+	$out   .= '<option value="0">' . esc_html( $args['show_option_none'] ?? '' ) . '</option>';
+	foreach ( ( $GLOBALS['kcp_stub_pages'] ?? array() ) as $id => $page ) {
+		$out .= '<option value="' . (int) $id . '">' . esc_html( $page['title'] ) . '</option>';
+	}
+	$out .= '</select>';
+	if ( ! empty( $args['echo'] ) ) { echo $out; return ''; }
+	return $out;
+}
+function get_post_type( $id ) { return get_post( $id ) ? 'page' : false; }
 function get_posts( $a = array() ) { return array(); }
 function get_pages( $a = array() ) { return array(); }
 function get_page_by_path( $p ) { return null; }

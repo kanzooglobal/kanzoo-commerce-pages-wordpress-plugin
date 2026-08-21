@@ -1,0 +1,439 @@
+<?php
+/**
+ * Legal and policy handling for the checkout.
+ *
+ * @package Kanzoo\CommercePages
+ */
+
+declare( strict_types = 1 );
+
+namespace Kanzoo\CommercePages;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Resolves the store's policy pages and owns the single checkout consent.
+ *
+ * Policy pages are inherited rather than duplicated: privacy comes from WordPress and
+ * terms from WooCommerce unless a shop explicitly overrides them here. A policy that does
+ * not resolve to a real published page is simply omitted — the checkout never renders a
+ * dead `#` link.
+ *
+ * There is exactly one consent control. When WooCommerce is already configured to require
+ * terms acceptance, that native checkbox is authoritative and Kanzoo adds none of its own,
+ * so a customer is never asked to agree twice.
+ */
+final class Legal {
+
+	/**
+	 * Field name of the Kanzoo consent checkbox.
+	 */
+	public const CONSENT_FIELD = 'kcp_legal_consent';
+
+	/**
+	 * Order meta key recording the accepted policy snapshot.
+	 */
+	public const CONSENT_META = '_kcp_legal_consent';
+
+	/**
+	 * Registers hooks.
+	 *
+	 * @return void
+	 */
+	public function register(): void {
+		add_action( 'woocommerce_checkout_process', array( $this, 'validate_consent' ) );
+		add_action( 'woocommerce_checkout_create_order', array( $this, 'record_consent' ), 10, 2 );
+		add_filter( 'woocommerce_get_privacy_policy_text', array( $this, 'filter_privacy_policy_text' ), 20, 2 );
+	}
+
+	/**
+	 * Suppresses WooCommerce's own checkout privacy paragraph when Kanzoo prints one.
+	 *
+	 * WooCommerce renders its privacy text from `checkout/terms.php`, immediately above the
+	 * Kanzoo legal area. Leaving both in place is the duplicate-legal-paragraph problem
+	 * this system exists to solve, so exactly one of them speaks — and only on the Kanzoo
+	 * checkout. Everywhere else WooCommerce's text is untouched.
+	 *
+	 * @param string $text Privacy text.
+	 * @param string $type Context, for example `checkout`.
+	 * @return string
+	 */
+	public function filter_privacy_policy_text( $text, $type = '' ): string {
+		$text = (string) $text;
+
+		if ( 'checkout' !== $type || ! Template_Loader::instance()->is_active( 'checkout' ) ) {
+			return $text;
+		}
+
+		if ( '' === $this->message() ) {
+			return $text;
+		}
+
+		/**
+		 * Filters whether WooCommerce's checkout privacy paragraph is suppressed.
+		 *
+		 * @since 1.3.0
+		 *
+		 * @param bool   $suppress Whether to suppress the WooCommerce text.
+		 * @param string $text     The text that would be shown.
+		 */
+		return apply_filters( 'kcp_legal_suppress_woocommerce_privacy_text', true, $text ) ? '' : $text;
+	}
+
+	/**
+	 * Whether WooCommerce itself is asking the customer to accept terms.
+	 *
+	 * When it is, WooCommerce renders and validates its own checkbox and Kanzoo defers to
+	 * it entirely.
+	 *
+	 * @return bool
+	 */
+	public function woocommerce_terms_active(): bool {
+		if ( ! function_exists( 'wc_terms_and_conditions_checkbox_enabled' ) ) {
+			return false;
+		}
+
+		return (bool) wc_terms_and_conditions_checkbox_enabled();
+	}
+
+	/**
+	 * Whether Kanzoo should render its own consent checkbox.
+	 *
+	 * @return bool
+	 */
+	public function consent_required(): bool {
+		if ( $this->woocommerce_terms_active() ) {
+			// WooCommerce owns the acceptance; adding a second checkbox would be a bug.
+			return false;
+		}
+
+		$required = Settings::flag( 'legal', 'require_consent' );
+
+		/**
+		 * Filters whether the Kanzoo legal consent checkbox is required.
+		 *
+		 * @since 1.3.0
+		 *
+		 * @param bool  $required Whether consent is required.
+		 * @param Legal $legal    Legal service.
+		 */
+		return (bool) apply_filters( 'kcp_legal_consent_required', $required, $this );
+	}
+
+	/**
+	 * Resolves the configured policy pages that actually exist.
+	 *
+	 * @return array<string,array{label:string,url:string}>
+	 */
+	public function policies(): array {
+		$policies = array();
+
+		$terms = $this->resolve_page(
+			(string) Settings::get( 'legal', 'terms_source', 'woocommerce' ),
+			absint( Settings::get( 'legal', 'terms_page', 0 ) ),
+			static function (): int {
+				return absint( get_option( 'woocommerce_terms_page_id', 0 ) );
+			}
+		);
+
+		if ( '' !== $terms ) {
+			$policies['terms'] = array(
+				'label' => __( 'Terms & Conditions', 'kanzoo-commerce-pages' ),
+				'url'   => $terms,
+			);
+		}
+
+		$privacy = $this->resolve_page(
+			(string) Settings::get( 'legal', 'privacy_source', 'wordpress' ),
+			absint( Settings::get( 'legal', 'privacy_page', 0 ) ),
+			static function (): int {
+				return absint( get_option( 'wp_page_for_privacy_policy', 0 ) );
+			}
+		);
+
+		if ( '' !== $privacy ) {
+			$policies['privacy'] = array(
+				'label' => __( 'Privacy Policy', 'kanzoo-commerce-pages' ),
+				'url'   => $privacy,
+			);
+		}
+
+		$returns_id = absint( Settings::get( 'legal', 'returns_page', 0 ) );
+		$returns    = $returns_id > 0 ? $this->page_url( $returns_id ) : '';
+
+		if ( '' !== $returns ) {
+			$policies['returns'] = array(
+				'label' => __( 'Return & Refund Policy', 'kanzoo-commerce-pages' ),
+				'url'   => $returns,
+			);
+		}
+
+		/**
+		 * Filters the policies linked from the checkout.
+		 *
+		 * Each entry is an array with `label` and `url`. Entries without a usable URL are
+		 * dropped before rendering.
+		 *
+		 * @since 1.3.0
+		 *
+		 * @param array<string,array{label:string,url:string}> $policies Resolved policies.
+		 */
+		$policies = (array) apply_filters( 'kcp_legal_policies', $policies );
+
+		return array_filter(
+			$policies,
+			static fn( $policy ): bool => is_array( $policy ) && ! empty( $policy['url'] ) && ! empty( $policy['label'] )
+		);
+	}
+
+	/**
+	 * Resolves one policy page URL from a source setting.
+	 *
+	 * @param string   $source   wordpress|woocommerce|custom|none.
+	 * @param int      $custom   Page id used when the source is `custom`.
+	 * @param callable $inherited Returns the inherited page id.
+	 * @return string URL or an empty string.
+	 */
+	private function resolve_page( string $source, int $custom, callable $inherited ): string {
+		if ( 'none' === $source ) {
+			return '';
+		}
+
+		$page_id = 'custom' === $source ? $custom : (int) $inherited();
+
+		return $this->page_url( $page_id );
+	}
+
+	/**
+	 * Returns the permalink of a published page, or an empty string.
+	 *
+	 * @param int $page_id Page id.
+	 * @return string
+	 */
+	private function page_url( int $page_id ): string {
+		if ( $page_id < 1 ) {
+			return '';
+		}
+
+		$post = get_post( $page_id );
+
+		if ( ! $post instanceof \WP_Post || 'publish' !== $post->post_status ) {
+			return '';
+		}
+
+		$url = get_permalink( $page_id );
+
+		return is_string( $url ) ? $url : '';
+	}
+
+	/**
+	 * Builds the anchor markup for one policy.
+	 *
+	 * @param array{label:string,url:string} $policy Policy.
+	 * @return string
+	 */
+	private function link( array $policy ): string {
+		return sprintf(
+			'<a href="%1$s" class="kcp-legal__link" target="_blank" rel="noopener noreferrer">%2$s</a>',
+			esc_url( $policy['url'] ),
+			esc_html( $policy['label'] )
+		);
+	}
+
+	/**
+	 * Renders a template string, replacing policy placeholders with links.
+	 *
+	 * Unresolved placeholders are removed rather than left as literal text.
+	 *
+	 * @param string                                       $template Template containing {terms}, {privacy}, {returns}.
+	 * @param array<string,array{label:string,url:string}> $policies Resolved policies.
+	 * @return string
+	 */
+	private function fill( string $template, array $policies ): string {
+		foreach ( array( 'terms', 'privacy', 'returns' ) as $key ) {
+			$replacement = isset( $policies[ $key ] ) ? $this->link( $policies[ $key ] ) : '';
+			$template    = str_replace( '{' . $key . '}', $replacement, $template );
+		}
+
+		// Tidy the punctuation left behind by any omitted policy.
+		$template = (string) preg_replace( '/\s*,(\s*,)+/', ',', $template );
+		$template = (string) preg_replace( '/,\s*(and|&)\s*([.,]|$)/u', '$2', $template );
+		$template = (string) preg_replace( '/\s*,\s*\./', '.', $template );
+		$template = (string) preg_replace( '/\s{2,}/', ' ', $template );
+
+		return trim( $template );
+	}
+
+	/**
+	 * Joins the resolved policy links into a readable list.
+	 *
+	 * @param array<string,array{label:string,url:string}> $policies Resolved policies.
+	 * @return string
+	 */
+	private function join( array $policies ): string {
+		$links = array_map( fn( array $policy ): string => $this->link( $policy ), array_values( $policies ) );
+
+		if ( ! $links ) {
+			return '';
+		}
+
+		if ( 1 === count( $links ) ) {
+			return $links[0];
+		}
+
+		$last = array_pop( $links );
+
+		return implode( ', ', $links ) . ' ' . __( 'and', 'kanzoo-commerce-pages' ) . ' ' . $last;
+	}
+
+	/**
+	 * Returns the legal sentence shown above the place order button.
+	 *
+	 * @return string Escaped HTML, or an empty string when nothing should render.
+	 */
+	public function message(): string {
+		if ( ! Settings::flag( 'legal', 'show_message' ) ) {
+			return '';
+		}
+
+		$policies = $this->policies();
+
+		if ( ! $policies ) {
+			// Nothing is configured, so there is nothing honest to say.
+			return '';
+		}
+
+		$custom = trim( (string) Settings::get( 'legal', 'message', '' ) );
+
+		// Wording from the pre-1.3.0 settings is honoured so existing stores keep their text.
+		if ( '' === $custom ) {
+			$custom = trim( (string) Settings::get( 'checkout', 'privacy_text', '' ) );
+		}
+
+		if ( '' === $custom ) {
+			$custom = trim( (string) Settings::get( 'checkout', 'terms_text', '' ) );
+		}
+
+		if ( '' !== $custom ) {
+			$filled = $this->fill( wp_kses_post( $custom ), $policies );
+		} else {
+			$filled = sprintf(
+				/* translators: %s: list of policy links, for example "Terms & Conditions, Privacy Policy and Return & Refund Policy". */
+				__( 'By placing your order, you confirm that you have read and agree to our %s.', 'kanzoo-commerce-pages' ),
+				$this->join( $policies )
+			);
+		}
+
+		/**
+		 * Filters the checkout legal message.
+		 *
+		 * @since 1.3.0
+		 *
+		 * @param string                                       $filled   Message HTML.
+		 * @param array<string,array{label:string,url:string}> $policies Resolved policies.
+		 */
+		return (string) apply_filters( 'kcp_legal_message', $filled, $policies );
+	}
+
+	/**
+	 * Returns the consent checkbox label.
+	 *
+	 * @return string Escaped HTML.
+	 */
+	public function consent_label(): string {
+		$policies = $this->policies();
+		$custom   = trim( (string) Settings::get( 'legal', 'consent_label', '' ) );
+
+		if ( '' !== $custom ) {
+			$label = $this->fill( wp_kses_post( $custom ), $policies );
+		} elseif ( $policies ) {
+			$label = sprintf(
+				/* translators: %s: list of policy links. */
+				__( 'I have read and agree to the %s.', 'kanzoo-commerce-pages' ),
+				$this->join( $policies )
+			);
+		} else {
+			$label = __( 'I have read and agree to the store policies.', 'kanzoo-commerce-pages' );
+		}
+
+		/**
+		 * Filters the consent checkbox label.
+		 *
+		 * @since 1.3.0
+		 *
+		 * @param string $label    Label HTML.
+		 * @param array  $policies Resolved policies.
+		 */
+		return (string) apply_filters( 'kcp_legal_consent_label', $label, $policies );
+	}
+
+	/**
+	 * Returns the validation message shown when consent is missing.
+	 *
+	 * @return string
+	 */
+	public function consent_error(): string {
+		$custom = trim( (string) Settings::get( 'legal', 'consent_error', '' ) );
+
+		if ( '' !== $custom ) {
+			return $custom;
+		}
+
+		return __( 'Please read and accept the store policies to proceed with your order.', 'kanzoo-commerce-pages' );
+	}
+
+	/**
+	 * Server side validation of the consent checkbox.
+	 *
+	 * Runs on `woocommerce_checkout_process` so the failure surfaces as a normal
+	 * WooCommerce checkout error and the order is never created. This does not rely on
+	 * JavaScript in any way.
+	 *
+	 * @return void
+	 */
+	public function validate_consent(): void {
+		if ( ! $this->consent_required() ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the checkout nonce before this action fires.
+		$accepted = ! empty( $_POST[ self::CONSENT_FIELD ] );
+
+		if ( ! $accepted ) {
+			wc_add_notice( $this->consent_error(), 'error' );
+		}
+	}
+
+	/**
+	 * Records what the customer accepted, on the order.
+	 *
+	 * Storing the policy URLs alongside the timestamp means the shop can later show which
+	 * version of its policies an order was placed against.
+	 *
+	 * @param \WC_Order            $order Order being created.
+	 * @param array<string,mixed>  $data  Posted checkout data.
+	 * @return void
+	 */
+	public function record_consent( $order, $data ): void {
+		unset( $data );
+
+		if ( ! $order instanceof \WC_Order || ! $this->consent_required() ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the checkout nonce before this action fires.
+		if ( empty( $_POST[ self::CONSENT_FIELD ] ) ) {
+			return;
+		}
+
+		$snapshot = array(
+			'accepted_at' => gmdate( 'c' ),
+			'policies'    => array_map(
+				static fn( array $policy ): string => (string) $policy['url'],
+				$this->policies()
+			),
+		);
+
+		$order->update_meta_data( self::CONSENT_META, $snapshot );
+	}
+}

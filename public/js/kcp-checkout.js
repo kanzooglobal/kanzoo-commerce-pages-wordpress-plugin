@@ -26,6 +26,7 @@
 			this.bindSummary();
 			this.bindLoginToggle();
 			this.bindBillingToggle();
+			this.bindShipToDifferent();
 			this.bindCoupon();
 			this.bindSubmitState();
 			this.bindWooEvents();
@@ -163,6 +164,32 @@
 					}
 				}
 			} );
+		},
+
+		/* ------------------------------------------------------------------
+		 * Classic layout: ship to a different address
+		 * --------------------------------------------------------------- */
+
+		/**
+		 * Keeps the ARIA state of WooCommerce's ship-to-different-address checkbox in step.
+		 *
+		 * WooCommerce's own checkout script shows and hides the shipping fields; it does
+		 * not manage ARIA, so that is all this adds. When that script is absent the fields
+		 * simply stay visible, which is the correct no-JavaScript behaviour.
+		 */
+		bindShipToDifferent: function () {
+			var checkbox = document.getElementById( 'ship-to-different-address-checkbox' );
+
+			if ( ! checkbox ) {
+				return;
+			}
+
+			var sync = function () {
+				checkbox.setAttribute( 'aria-expanded', checkbox.checked ? 'true' : 'false' );
+			};
+
+			checkbox.addEventListener( 'change', sync );
+			sync();
 		},
 
 		/* ------------------------------------------------------------------
@@ -492,6 +519,10 @@
 			$( document.body ).on( 'updated_checkout', function () {
 				self.form = document.querySelector( 'form.checkout' );
 				self.refreshSummaryTotal();
+				// The payment box is re-rendered by WooCommerce on every refresh, so the
+				// place order button and its total come back correct on their own; only
+				// the loading state has to be cleared.
+				self.resetSubmitState();
 				// Re-apply without moving focus: an order review refresh must never steal
 				// the caret from the field the customer is typing in.
 				self.syncBillingChoice( false );

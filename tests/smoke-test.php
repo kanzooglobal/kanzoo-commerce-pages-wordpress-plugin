@@ -167,7 +167,7 @@ echo "\n4. Settings schema\n";
 $schema = Kanzoo\CommercePages\Defaults::schema();
 $fields = array_sum( array_map( 'count', $schema ) );
 
-kcp_check( count( $schema ) === 6, 'six settings groups', implode( ', ', array_keys( $schema ) ) );
+kcp_check( count( $schema ) === 7, 'seven settings groups', implode( ', ', array_keys( $schema ) ) );
 kcp_check( $fields > 100, 'schema populated', $fields . ' fields' );
 
 $schema_problems = array();

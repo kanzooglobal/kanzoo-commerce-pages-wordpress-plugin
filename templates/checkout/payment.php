@@ -9,18 +9,31 @@
  * stock template.
  *
  * @package Kanzoo\CommercePages
- * @version 1.0.0
+ * @version 1.3.0
  *
  * @var WC_Checkout             $checkout           Checkout instance.
  * @var WC_Payment_Gateway[]    $available_gateways Available gateways.
  * @var string                  $order_button_text  Submit button label.
  */
 
+use Kanzoo\CommercePages\Plugin;
 use Kanzoo\CommercePages\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
-$kcp_privacy = Settings::text( 'checkout', 'privacy_text' );
+$kcp_legal = Plugin::instance()->get( 'legal' );
+
+/*
+ * The total inside the button is rendered server-side on every pass. WooCommerce replaces
+ * this whole `.woocommerce-checkout-payment` block through its own `update_order_review`
+ * fragment, so a change of shipping method, coupon, tax, fee, country or gateway brings
+ * back a freshly calculated figure — there is no second source of truth to drift.
+ */
+$kcp_button_total = '';
+
+if ( Settings::flag( 'checkout', 'button_show_total' ) && WC()->cart ) {
+	$kcp_button_total = (string) WC()->cart->get_total();
+}
 ?>
 <div id="payment" class="woocommerce-checkout-payment kcp-payment">
 	<?php if ( WC()->cart->needs_payment() ) : ?>
@@ -60,12 +73,18 @@ $kcp_privacy = Settings::text( 'checkout', 'privacy_text' );
 
 		<?php wc_get_template( 'checkout/terms.php' ); ?>
 
+		<?php
+		if ( $kcp_legal ) {
+			kcp_get_template( 'checkout/section-legal', array( 'legal' => $kcp_legal ) );
+		}
+		?>
+
 		<?php do_action( 'woocommerce_review_order_before_submit' ); ?>
 
 		<?php
 		echo apply_filters( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WooCommerce core filter, markup escaped before filtering.
 			'woocommerce_order_button_html',
-			'<button type="submit" class="button alt kcp-button kcp-button--primary kcp-place-order__button' . esc_attr( wc_wp_theme_get_element_class_name( 'button' ) ? ' ' . wc_wp_theme_get_element_class_name( 'button' ) : '' ) . '" name="woocommerce_checkout_place_order" id="place_order" value="' . esc_attr( $order_button_text ) . '" data-value="' . esc_attr( $order_button_text ) . '"><span class="kcp-button__label">' . esc_html( $order_button_text ) . '</span><span class="kcp-button__spinner" aria-hidden="true"></span></button>'
+			'<button type="submit" class="button alt kcp-button kcp-button--primary kcp-place-order__button' . esc_attr( wc_wp_theme_get_element_class_name( 'button' ) ? ' ' . wc_wp_theme_get_element_class_name( 'button' ) : '' ) . '" name="woocommerce_checkout_place_order" id="place_order" value="' . esc_attr( $order_button_text ) . '" data-value="' . esc_attr( $order_button_text ) . '"><span class="kcp-button__label">' . esc_html( $order_button_text ) . '</span>' . ( '' !== $kcp_button_total ? '<span class="kcp-button__total">' . wp_kses_post( $kcp_button_total ) . '</span>' : '' ) . '<span class="kcp-button__spinner" aria-hidden="true"></span></button>'
 		);
 		?>
 
@@ -73,8 +92,4 @@ $kcp_privacy = Settings::text( 'checkout', 'privacy_text' );
 
 		<?php wp_nonce_field( 'woocommerce-process_checkout', 'woocommerce-process-checkout-nonce' ); ?>
 	</div>
-
-	<?php if ( '' !== $kcp_privacy ) : ?>
-		<div class="kcp-payment__privacy"><?php echo wp_kses_post( wpautop( $kcp_privacy ) ); ?></div>
-	<?php endif; ?>
 </div>

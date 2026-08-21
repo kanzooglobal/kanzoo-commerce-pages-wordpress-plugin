@@ -195,7 +195,18 @@ function wc_get_customer_order_count( $i ) { return 0; }
 function wc_get_customer_available_downloads( $i ) { return array(); }
 function get_woocommerce_currency() { return 'USD'; }
 function get_woocommerce_currency_symbol() { return '$'; }
-function woocommerce_checkout_payment() { echo '<div id="payment" class="woocommerce-checkout-payment"></div>'; }
+function woocommerce_checkout_payment() {
+	// Mirrors WooCommerce: renders checkout/payment.php, which the Kanzoo override
+	// replaces. Stubbing this out would hide every defect in that template.
+	wc_get_template(
+		'checkout/payment.php',
+		array(
+			'checkout'           => WC()->checkout(),
+			'available_gateways' => WC()->payment_gateways()->get_available_payment_gateways(),
+			'order_button_text'  => apply_filters( 'woocommerce_order_button_text', 'Place order' ),
+		)
+	);
+}
 function woocommerce_login_form( $a = array() ) {}
 function woocommerce_shipping_calculator( $t = '' ) {}
 function woocommerce_mini_cart( $a = array() ) {}
@@ -214,3 +225,20 @@ function woocommerce_form_field( $key, $args, $value = null ) {
 		esc_attr( (string) $value )
 	);
 }
+function wc_terms_and_conditions_checkbox_enabled() {
+	return ! empty( $GLOBALS['kcp_stub_wc_terms_checkbox'] );
+}
+
+/**
+ * Mirrors WooCommerce's `checkout/review-order.php` renderer.
+ */
+function woocommerce_order_review( $deprecated = false ) {
+	wc_get_template( 'checkout/review-order.php', array( 'checkout' => WC()->checkout() ) );
+}
+
+/*
+ * WooCommerce's own template hooks for the order review column, registered here so the
+ * Kanzoo overrides of review-order.php and payment.php are genuinely exercised.
+ */
+add_action( 'woocommerce_checkout_order_review', 'woocommerce_order_review', 10 );
+add_action( 'woocommerce_checkout_order_review', 'woocommerce_checkout_payment', 20 );
