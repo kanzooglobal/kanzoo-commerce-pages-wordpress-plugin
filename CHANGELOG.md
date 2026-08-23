@@ -4,6 +4,40 @@ All notable changes to Kanzoo Commerce Pages are documented here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] — 2026-08-23
+
+### Fixed
+
+- **Fatal error on activation when two copies of the plugin are installed.** Uploading an
+  update before deleting the previous folder leaves both installed, and WordPress loads both
+  plugin files in the same request. The main plugin file declared two functions and three
+  namespaced constants, so the second load was a `Cannot redeclare` fatal and WordPress
+  reported "the plugin could not be activated because it triggered a fatal error".
+
+  An early `return` could never have fixed this: PHP binds top level functions and constants
+  when a file is *compiled*, not when it runs, so the declarations happened whether the guard
+  returned or not. The main plugin file now declares nothing at all — every constant is
+  defined at runtime with `define()`, and everything declarable moved to
+  `includes/bootstrap.php`, which the guard can genuinely skip. A second copy now stops
+  itself and explains the situation in an admin notice naming both paths, instead of taking
+  the site down.
+
+### Added
+
+- `tests/activation-test.php` — 28 checks covering the ways activation can fatal, none of
+  which the other suites could reach: loading the plugin file twice from two installed
+  copies, the main file declaring anything that could collide, the main file using syntax
+  newer than the PHP version it claims to support (which would be a parse error *before* its
+  own version guard could run), and the version matching across all six places it is
+  declared.
+- A troubleshooting section explaining how to read the real error behind WordPress's generic
+  activation message.
+
+### Changed
+
+- The version-consistency check is now enforced by a test rather than by remembering. It
+  caught two files still on 1.3.0 while writing this release.
+
 ## [1.3.0] — 2026-08-21
 
 ### Added

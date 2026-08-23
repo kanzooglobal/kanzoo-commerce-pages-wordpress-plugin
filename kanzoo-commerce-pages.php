@@ -3,7 +3,7 @@
  * Plugin Name:       Kanzoo Commerce Pages
  * Plugin URI:        https://kanzoo.global/plugins/kanzoo-commerce-pages/
  * Description:       Modern, premium Cart, Checkout, My Account and Order Tracking interfaces for WooCommerce, available through shortcodes and optional page replacement.
- * Version:           1.3.0
+ * Version:           1.3.1
  * Requires at least: 6.3
  * Requires PHP:      8.1
  * Author:            Kanzoo Global
@@ -18,27 +18,50 @@
  * @package Kanzoo\CommercePages
  */
 
-declare( strict_types = 1 );
-
 namespace Kanzoo\CommercePages;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION     = '1.3.0';
-const DB_VERSION  = '1';
-const PLUGIN_FILE = __FILE__;
+/*
+ * This file deliberately declares no constants, functions or classes of its own.
+ *
+ * PHP binds top level functions and constants when a file is *compiled*, not when it runs,
+ * so a `return` here could never prevent a redeclaration fatal — only not compiling the
+ * declarations at all can. Everything declarable therefore lives in includes/bootstrap.php,
+ * which the guards below can genuinely skip.
+ *
+ * It also uses no syntax newer than PHP 7.1, so that on an unsupported PHP version the site
+ * gets the notice below rather than a parse error.
+ */
 
-define( 'KCP_VERSION', VERSION );
-define( 'KCP_PLUGIN_FILE', __FILE__ );
-define( 'KCP_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
-define( 'KCP_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
-define( 'KCP_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
+// A second copy of this plugin is already loaded. Two copies end up installed when an
+// update is uploaded without removing the old folder first; loading both is a fatal error.
+if ( defined( 'KCP_PLUGIN_FILE' ) ) {
+	add_action(
+		'admin_notices',
+		function () {
+			$first  = defined( 'KCP_PLUGIN_FILE' ) ? KCP_PLUGIN_FILE : '';
+			$second = __FILE__;
 
-// Minimum supported PHP is enforced before anything namespaced/typed is loaded.
+			printf(
+				'<div class="notice notice-error"><p><strong>%1$s</strong></p><p>%2$s</p><ul style="list-style:disc;margin-left:20px;"><li><code>%3$s</code></li><li><code>%4$s</code></li></ul><p>%5$s</p></div>',
+				esc_html__( 'Kanzoo Commerce Pages is installed twice.', 'kanzoo-commerce-pages' ),
+				esc_html__( 'Two copies of this plugin are present. Only the first is running; the second has been stopped so the site does not crash. Delete the copy you do not want from Plugins, then reactivate.', 'kanzoo-commerce-pages' ),
+				esc_html( $first ),
+				esc_html( $second ),
+				esc_html__( 'This usually happens when an update is uploaded before the previous version is deleted.', 'kanzoo-commerce-pages' )
+			);
+		}
+	);
+
+	return;
+}
+
+// Minimum supported PHP is enforced before anything namespaced or typed is compiled.
 if ( version_compare( PHP_VERSION, '8.1', '<' ) ) {
 	add_action(
 		'admin_notices',
-		static function (): void {
+		function () {
 			printf(
 				'<div class="notice notice-error"><p>%s</p></div>',
 				esc_html(
@@ -52,44 +75,14 @@ if ( version_compare( PHP_VERSION, '8.1', '<' ) ) {
 			);
 		}
 	);
+
 	return;
 }
 
-require_once __DIR__ . '/includes/class-autoloader.php';
-Autoloader::register();
-require_once __DIR__ . '/includes/functions.php';
+define( 'KCP_PLUGIN_FILE', __FILE__ );
+define( 'KCP_VERSION', '1.3.1' );
+define( 'KCP_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
+define( 'KCP_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
+define( 'KCP_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
 
-register_activation_hook( __FILE__, array( Activator::class, 'activate' ) );
-register_deactivation_hook( __FILE__, array( Deactivator::class, 'deactivate' ) );
-
-/**
- * Declares compatibility with WooCommerce feature flags.
- *
- * High-Performance Order Storage is fully supported: the plugin never queries order
- * post tables directly and only uses CRUD objects. Cart & Checkout Blocks are declared
- * incompatible on purpose — this plugin renders the classic shortcode based interfaces
- * and does not ship block variants.
- *
- * @return void
- */
-function declare_woocommerce_compatibility(): void {
-	if ( ! class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
-		return;
-	}
-
-	\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true );
-	\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'product_block_editor', __FILE__, true );
-	\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', __FILE__, false );
-}
-add_action( 'before_woocommerce_init', __NAMESPACE__ . '\\declare_woocommerce_compatibility' );
-
-/**
- * Returns the plugin container.
- *
- * @return Plugin
- */
-function plugin(): Plugin {
-	return Plugin::instance();
-}
-
-add_action( 'plugins_loaded', static fn() => plugin()->boot(), 5 );
+require_once __DIR__ . '/includes/bootstrap.php';

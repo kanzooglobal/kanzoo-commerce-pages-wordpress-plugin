@@ -6,7 +6,7 @@ Tested up to: 6.7
 Requires PHP: 8.1
 WC requires at least: 8.0
 WC tested up to: 9.6
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -119,6 +119,14 @@ and customer data are never deleted in any case.
 
 == Changelog ==
 
+= 1.3.1 =
+* Fixed: fatal error on activation when two copies of the plugin were installed at once,
+  which is what uploading an update before deleting the old folder leaves behind. The main
+  plugin file no longer declares anything that can collide, and a second copy now stops
+  itself with an explanatory notice instead of crashing the site.
+* Added: an activation safety test covering double loading, declaration collisions, PHP
+  version guarding and version consistency.
+
 = 1.3.0 =
 * Added: Classic Checkout layout — billing left, order and payment right — selectable under
   Checkout > Checkout layout. Modern stays the default, so nothing changes when you update.
@@ -172,6 +180,10 @@ and customer data are never deleted in any case.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.3.1 =
+Fixes a fatal error on activation when two copies of the plugin are installed. Recommended
+for anyone who saw "the plugin could not be activated because it triggered a fatal error".
 
 = 1.3.0 =
 Adds a Classic Checkout layout, a single Full name field option, and a coherent Legal & Policies

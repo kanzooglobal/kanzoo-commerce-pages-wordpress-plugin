@@ -4,6 +4,65 @@ Start at **Kanzoo Commerce → System Status**. It reports page assignments, mis
 block detection, template drift, cache writability and gateway availability, and its warnings
 usually name the problem outright.
 
+## "The plugin could not be activated because it triggered a fatal error"
+
+WordPress prints that sentence without the error itself, which is why this section exists.
+
+### Most likely cause: the plugin is installed twice
+
+Uploading an update before deleting the previous folder leaves two copies in
+`wp-content/plugins/`, often `kanzoo-commerce-pages/` and something like
+`kanzoo-commerce-pages-2/` or `kanzoo-commerce-pages-main/`. WordPress loads both, and before
+1.3.1 that was a fatal `Cannot redeclare` error.
+
+From **1.3.1 onward this no longer crashes**: the second copy stops itself and shows an admin
+notice naming both paths. To fix it properly:
+
+1. Go to **Plugins** and look for two Kanzoo Commerce Pages entries.
+2. Deactivate and **delete** the one you do not want. Deleting a plugin from this screen never
+   touches your settings — they live in the database.
+3. Activate the remaining copy.
+
+If you cannot reach the Plugins screen, delete the extra folder over SFTP or the host's file
+manager. Settings and page assignments survive.
+
+### Install the release ZIP, not the source ZIP
+
+Install `kanzoo-commerce-pages-<version>.zip` from the release. GitHub's green **Code →
+Download ZIP** button produces `kanzoo-commerce-pages-main.zip`, which unpacks to a
+differently named folder — so installing it alongside an existing copy is exactly how you end
+up with two.
+
+### Read the actual error
+
+If the message persists, get the real reason. Add this to `wp-config.php` above the
+`/* That's all, stop editing! */` line:
+
+```php
+define( 'WP_DEBUG', true );
+define( 'WP_DEBUG_LOG', true );
+define( 'WP_DEBUG_DISPLAY', false );
+```
+
+Try the activation again, then open `wp-content/debug.log` and read the last entry. It names
+the file and line. **Turn these off again afterwards** — `WP_DEBUG_DISPLAY` is already off
+here, but leaving debugging on in production is a bad idea.
+
+Many hosts also keep a PHP error log in the control panel; the same entry appears there.
+
+### Check the PHP version
+
+The plugin requires **PHP 8.1 or newer**. On an older version it shows a notice rather than
+crashing, but a host that reports one version to WordPress and runs another can still produce
+a parse error. **Tools → Site Health → Info → Server** shows what is actually running.
+
+### Verify the upload is complete
+
+A truncated or partially-extracted upload leaves class files missing, which fatals as soon as
+one is needed. Reinstalling from a freshly downloaded ZIP rules this out. A complete install
+has 147 files, including `includes/bootstrap.php`, `includes/class-legal.php` and
+`includes/checkout/class-name-mode.php`.
+
 ## The page shows the old WooCommerce design
 
 1. Is the shortcode on the page? System Status says "shortcode MISSING" when it is not.

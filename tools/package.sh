@@ -12,7 +12,8 @@ set -euo pipefail
 
 ROOT="$( cd "$( dirname "${BASH_SOURCE[0]}" )/.." && pwd )"
 SLUG="kanzoo-commerce-pages"
-VERSION="$( sed -n "s/^const VERSION *= *'\([^']*\)';/\1/p" "${ROOT}/${SLUG}.php" )"
+# Read the version from the plugin header — the same string WordPress reads.
+VERSION="$( sed -n 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*\(.*\)$/\1/p' "${ROOT}/${SLUG}.php" | head -1 | tr -d '[:space:]' )"
 
 if [ -z "${VERSION}" ]; then
 	echo "Could not read the version from ${SLUG}.php" >&2

@@ -62,12 +62,14 @@ function kcp_upgrade_from( array $scenario ): array {
 	return is_array( $decoded ) ? $decoded : array( 'error' => trim( (string) $output ) );
 }
 
-// Read the version the plugin declares rather than repeating it here.
+// Read the version from the plugin header — the same string WordPress reads — rather than
+// repeating it here or grepping for a constant that may move between files.
 preg_match(
-	"/const VERSION\s*=\s*'([^']+)'/",
+	'/^\s*\*\s*Version:\s*(.+)$/m',
 	(string) file_get_contents( dirname( __DIR__ ) . '/kanzoo-commerce-pages.php' ),
 	$kcp_version_match
 );
+$kcp_version_match[1] = isset( $kcp_version_match[1] ) ? trim( $kcp_version_match[1] ) : '';
 
 define( 'KCP_EXPECTED_VERSION', $kcp_version_match[1] ?? '' );
 
