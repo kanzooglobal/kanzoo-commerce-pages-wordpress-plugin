@@ -242,3 +242,17 @@ function woocommerce_order_review( $deprecated = false ) {
  */
 add_action( 'woocommerce_checkout_order_review', 'woocommerce_order_review', 10 );
 add_action( 'woocommerce_checkout_order_review', 'woocommerce_checkout_payment', 20 );
+
+/*
+ * WooCommerce conditional tags, driven by $GLOBALS['kcp_request'] so a test can simulate a
+ * shop archive, a product page or a Kanzoo page.
+ */
+function is_shop() { return (bool) kcp_request( 'is_shop' ); }
+function is_product() { return (bool) kcp_request( 'is_product' ); }
+function is_product_category( $t = '' ) { return (bool) kcp_request( 'is_product_category' ); }
+function is_product_tag( $t = '' ) { return (bool) kcp_request( 'is_product_tag' ); }
+function is_woocommerce() { return (bool) kcp_request( 'is_woocommerce' ); }
+function is_cart() { return (bool) kcp_request( 'is_cart' ); }
+function is_checkout() { return (bool) kcp_request( 'is_checkout' ); }
+function is_account_page() { return (bool) kcp_request( 'is_account_page' ); }
+function is_order_received_page() { return (bool) kcp_request( 'is_order_received_page' ); }

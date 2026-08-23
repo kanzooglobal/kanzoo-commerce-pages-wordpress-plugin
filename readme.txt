@@ -6,7 +6,7 @@ Tested up to: 6.7
 Requires PHP: 8.1
 WC requires at least: 8.0
 WC tested up to: 9.6
-Stable tag: 1.3.1
+Stable tag: 1.3.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -119,6 +119,16 @@ and customer data are never deleted in any case.
 
 == Changelog ==
 
+= 1.3.2 =
+* Fixed: "There has been a critical error on this website" on the shop page, and on any page
+  that renders a WooCommerce template. Kanzoo's template filters declared strict parameter
+  types, so a theme passing a null through wc_get_template() or wc_get_template_part() —
+  which is entirely normal — became an uncaught TypeError. Kanzoo swaps no templates on those
+  pages, so it was crashing pages it does not touch.
+* Added: a front-end safety test proving Kanzoo is inert on the shop, product, category,
+  front and blog pages, and that no hook callback can be crashed by an unexpected argument
+  type.
+
 = 1.3.1 =
 * Fixed: fatal error on activation when two copies of the plugin were installed at once,
   which is what uploading an update before deleting the old folder leaves behind. The main
@@ -180,6 +190,11 @@ and customer data are never deleted in any case.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.3.2 =
+Fixes a critical error on the shop page caused by strict parameter types on Kanzoo's
+WooCommerce template filters. Update immediately if any page shows "There has been a critical
+error on this website".
 
 = 1.3.1 =
 Fixes a fatal error on activation when two copies of the plugin are installed. Recommended

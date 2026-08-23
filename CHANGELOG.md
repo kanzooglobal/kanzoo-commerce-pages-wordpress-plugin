@@ -4,6 +4,43 @@ All notable changes to Kanzoo Commerce Pages are documented here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.2] — 2026-08-23
+
+### Fixed
+
+- **Critical error on the shop page, and on any page rendering a WooCommerce template.**
+  `Template_Loader::filter_template()` and `filter_template_part()` are hooked to
+  `wc_get_template` and `wc_get_template_part`, and declared their parameters as `string` and
+  `array` under `declare( strict_types = 1 )`. WordPress hooks are duck typed: any theme or
+  plugin can fire a filter with whatever it holds, and passing `null` — from
+  `wc_get_template_part( 'content', get_post_type() )`, from an unset variable, from a theme
+  that omits a template path — became an uncaught `TypeError`. That is a white screen, or
+  WordPress's "There has been a critical error on this website" in the middle of a product
+  grid.
+
+  Kanzoo does not swap any template on those pages, so it was crashing pages it had no
+  business touching at all. All seven strictly typed hook callbacks are now untyped and
+  validate their input instead, which is what `Frontend::filter_checkout_script_data()`
+  already did correctly.
+
+### Added
+
+- `tests/frontend-test.php` — 29 checks establishing two guarantees nothing else covered:
+  that Kanzoo is completely inert on the shop archive, a single product, a product category,
+  the front page and the blog (no template swapped, no body class, no filtered content,
+  nothing printed into `wp_head` or `wp_footer`), and that no hook callback can be crashed by
+  an unexpected argument type. The second runs both ways: a fuzzer fires every registered
+  callback with `null`, `false`, `true`, `0`, `''`, `array()`, `'0'` and a float across 472
+  calls, and a static scan fails the build if any registered callback declares a typed
+  parameter at all.
+
+### Changed
+
+- The test bootstrap's request predicates — `is_page()`, `in_the_loop()`, `is_main_query()`,
+  and the WooCommerce conditional tags — now read from `$GLOBALS['kcp_request']` instead of
+  returning a hard-coded `false`. They could not previously describe any front-end request,
+  which is why no test had ever rendered a shop page.
+
 ## [1.3.1] — 2026-08-23
 
 ### Fixed

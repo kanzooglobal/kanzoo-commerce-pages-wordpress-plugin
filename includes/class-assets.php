@@ -345,7 +345,10 @@ final class Assets {
 	 * @param array<int,string> $classes Body classes.
 	 * @return array<int,string>
 	 */
-	public function body_classes( array $classes ): array {
+	public function body_classes( $classes ): array {
+		// Untyped: other plugins fire body_class with whatever they have.
+		$classes = is_array( $classes ) ? $classes : array();
+
 		foreach ( self::contexts() as $context ) {
 			$classes[] = 'kcp-has-' . sanitize_html_class( $context );
 		}

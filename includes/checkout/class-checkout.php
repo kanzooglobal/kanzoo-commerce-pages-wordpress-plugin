@@ -633,7 +633,10 @@ final class Checkout {
 	 * @param array<string,array<string,array<string,mixed>>> $fields Checkout fields.
 	 * @return array<string,array<string,array<string,mixed>>>
 	 */
-	public function filter_checkout_fields( array $fields ): array {
+	public function filter_checkout_fields( $fields ): array {
+		// Untyped: WooCommerce is not the only caller of this filter.
+		$fields = is_array( $fields ) ? $fields : array();
+
 		if ( ! $this->is_active() ) {
 			return $fields;
 		}
@@ -753,7 +756,10 @@ final class Checkout {
 	 * @param array<string,mixed> $data Posted data.
 	 * @return array<string,mixed>
 	 */
-	public function mirror_billing_from_delivery( array $data ): array {
+	public function mirror_billing_from_delivery( $data ): array {
+		// Untyped: see filter_checkout_fields().
+		$data = is_array( $data ) ? $data : array();
+
 		if ( ! $this->is_active() || ! $this->delivery_uses_shipping() ) {
 			return $data;
 		}

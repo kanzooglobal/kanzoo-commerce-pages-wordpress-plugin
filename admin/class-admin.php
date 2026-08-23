@@ -187,7 +187,10 @@ final class Admin {
 	 * @param string $hook Current admin page hook.
 	 * @return void
 	 */
-	public function enqueue( string $hook ): void {
+	public function enqueue( $hook = '' ): void {
+		// Untyped: wp_enqueue_scripts fires with no argument at all on the front end.
+		$hook = is_scalar( $hook ) ? (string) $hook : '';
+
 		if ( ! str_contains( $hook, self::MENU_SLUG ) ) {
 			return;
 		}

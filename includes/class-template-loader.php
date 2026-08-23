@@ -308,8 +308,15 @@ final class Template_Loader {
 	 * @param string               $default_path  Plugin default path.
 	 * @return string
 	 */
-	public function filter_template( string $template, string $template_name, array $args, string $template_path, string $default_path ): string {
-		if ( ! $this->active ) {
+	public function filter_template( $template, $template_name = '', $args = array(), $template_path = '', $default_path = '' ): string {
+		// Untyped for the same reason as filter_template_part() above: this filter is fired
+		// by third party code that owes us nothing about argument types.
+		unset( $args, $template_path, $default_path );
+
+		$template      = is_string( $template ) ? $template : '';
+		$template_name = is_scalar( $template_name ) ? (string) $template_name : '';
+
+		if ( ! $this->active || '' === $template_name ) {
 			return $template;
 		}
 
@@ -335,8 +342,19 @@ final class Template_Loader {
 	 * @param string $name     Name.
 	 * @return string
 	 */
-	public function filter_template_part( string $template, string $slug, string $name ): string {
-		if ( ! $this->active ) {
+	public function filter_template_part( $template, $slug = '', $name = '' ): string {
+		/*
+		 * Deliberately untyped. WordPress hooks are duck typed and any theme or plugin can
+		 * fire this filter with whatever it happens to hold — `wc_get_template_part(
+		 * 'content', get_post_type() )` passes false when the post type cannot be resolved,
+		 * and a null slips through just as easily. A typed signature turns that into an
+		 * uncaught TypeError, which takes the whole page down.
+		 */
+		$template = is_string( $template ) ? $template : '';
+		$slug     = is_scalar( $slug ) ? (string) $slug : '';
+		$name     = is_scalar( $name ) ? (string) $name : '';
+
+		if ( ! $this->active || '' === $slug ) {
 			return $template;
 		}
 

@@ -126,9 +126,21 @@ function is_multisite() { return false; }
 function is_child_theme() { return false; }
 function wp_doing_ajax() { return false; }
 function is_feed() { return false; }
-function is_page() { return false; }
-function in_the_loop() { return false; }
-function is_main_query() { return false; }
+/*
+ * Request predicates read from $GLOBALS['kcp_request'] so a test can describe the page it
+ * is simulating. They previously returned a hard-coded false, which meant no test could
+ * exercise a real front-end request at all.
+ */
+function kcp_request( $key, $default = false ) {
+	return $GLOBALS['kcp_request'][ $key ] ?? $default;
+}
+function is_page( $p = '' ) { return (bool) kcp_request( 'is_page' ); }
+function in_the_loop() { return (bool) kcp_request( 'in_the_loop' ); }
+function is_main_query() { return (bool) kcp_request( 'is_main_query' ); }
+function is_archive() { return (bool) kcp_request( 'is_archive' ); }
+function is_singular( $t = '' ) { return (bool) kcp_request( 'is_singular' ); }
+function is_front_page() { return (bool) kcp_request( 'is_front_page' ); }
+function is_home() { return (bool) kcp_request( 'is_home' ); }
 function get_queried_object_id() { return 0; }
 function wp_create_nonce( $a ) { return 'nonce'; }
 function wp_json_encode( $d, $f = 0 ) { return json_encode( $d, $f ); }
