@@ -89,6 +89,10 @@ No page is ever deleted.
 | [`docs/KNOWN-LIMITATIONS.md`](docs/KNOWN-LIMITATIONS.md) | Honest list of what this release does not do |
 | [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | Symptom → fix |
 | [`docs/CURRENT-PLUGIN-AUDIT.md`](docs/CURRENT-PLUGIN-AUDIT.md) | Full source audit, defects and upgrade strategy |
+| [`docs/PREMIUM-PLUGIN-RESEARCH.md`](docs/PREMIUM-PLUGIN-RESEARCH.md) | 40+ competing products surveyed, with the market context that matters |
+| [`docs/COMPETITOR-FEATURE-MATRIX.md`](docs/COMPETITOR-FEATURE-MATRIX.md) | Feature-by-feature comparison against the field |
+| [`docs/FEATURE-GAP-ANALYSIS.md`](docs/FEATURE-GAP-ANALYSIS.md) | Where Kanzoo leads, where it lags, and what not to build |
+| [`docs/PRODUCT-ROADMAP.md`](docs/PRODUCT-ROADMAP.md) | Proposed 1.4.0 → 1.7.0 sequencing |
 | [`docs/screenshots/`](docs/screenshots/) | Before/after captures at 375/768/1024/1440, all six presets, and the classic layout |
 | [`CHANGELOG.md`](CHANGELOG.md) | Release history |
 
