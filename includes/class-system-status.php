@@ -29,6 +29,7 @@ final class System_Status {
 			'pages'       => self::pages(),
 			'woocommerce' => self::woocommerce(),
 			'checkout'    => self::checkout_setup(),
+			'theme'       => self::theme(),
 			'templates'   => self::templates(),
 			'assets'      => self::assets(),
 			'warnings'    => self::warnings(),
@@ -246,6 +247,57 @@ final class System_Status {
 			__( 'Not shown (mode: %1$s) — %2$s', 'kanzoo-commerce-pages' ),
 			$mode,
 			$checkout->billing_selector_reason()
+		);
+	}
+
+	/**
+	 * Active theme and page builder rows.
+	 *
+	 * Kanzoo styles WooCommerce's own markup, so the two things that most often explain
+	 * "it looks wrong on my theme" are a theme that overrides the same WooCommerce
+	 * templates, and a page builder that hides the shortcode from asset detection.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function theme(): array {
+		$theme  = wp_get_theme();
+		$parent = $theme->parent();
+
+		$builders = array();
+
+		foreach ( array(
+			'Elementor'      => 'ELEMENTOR_VERSION',
+			'Beaver Builder' => 'FL_BUILDER_VERSION',
+			'Bricks'         => 'BRICKS_VERSION',
+			'Divi Builder'   => 'ET_BUILDER_VERSION',
+			'WPBakery'       => 'WPB_VC_VERSION',
+			'Oxygen'         => 'CT_VERSION',
+		) as $label => $constant ) {
+			if ( defined( $constant ) ) {
+				$builders[] = $label . ' ' . (string) constant( $constant );
+			}
+		}
+
+		$detected = Assets::contexts();
+
+		return array(
+			'label' => __( 'Theme and page builders', 'kanzoo-commerce-pages' ),
+			'rows'  => array(
+				__( 'Active theme', 'kanzoo-commerce-pages' ) => $theme->get( 'Name' ) . ' ' . $theme->get( 'Version' ),
+				__( 'Parent theme', 'kanzoo-commerce-pages' ) => $parent ? $parent->get( 'Name' ) . ' ' . $parent->get( 'Version' ) : __( 'None (not a child theme)', 'kanzoo-commerce-pages' ),
+				__( 'Page builders active', 'kanzoo-commerce-pages' ) => $builders
+					? implode( ', ', $builders )
+					: __( 'None detected', 'kanzoo-commerce-pages' ),
+				__( 'Contexts detected for this request', 'kanzoo-commerce-pages' ) => $detected
+					? implode( ', ', $detected )
+					: __( 'None — Kanzoo loads no assets on this screen, which is expected in the admin', 'kanzoo-commerce-pages' ),
+				__( 'Theme wins template overrides', 'kanzoo-commerce-pages' ) => Settings::flag( 'advanced', 'respect_theme_templates' )
+					? __( 'Yes — the theme\'s WooCommerce templates take priority over Kanzoo\'s', 'kanzoo-commerce-pages' )
+					: __( 'No — Kanzoo\'s templates take priority inside its own pages', 'kanzoo-commerce-pages' ),
+				__( 'Theme checkout styles removed', 'kanzoo-commerce-pages' ) => Settings::flag( 'design', 'dequeue_theme_checkout_styles' )
+					? __( 'Yes', 'kanzoo-commerce-pages' )
+					: __( 'No', 'kanzoo-commerce-pages' ),
+			),
 		);
 	}
 

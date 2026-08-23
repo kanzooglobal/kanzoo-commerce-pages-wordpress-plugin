@@ -91,17 +91,98 @@ Choosing "Use a different billing address" reveals the real billing fieldset and
 mirroring. When the cart needs no shipping, the delivery section collects the billing fieldset
 directly and the billing section renders nothing extra.
 
-## Themes
 
-* All CSS is namespaced under `.kcp-page` / `kcp-` classes. No element outside the plugin
-  wrappers is styled, and no global reset is applied.
-* Generic class names (`.container`, `.button`, `.card`, `.row`, `.column`) are never used.
-* *Maximum style isolation* is available for themes that fight the design.
-* *Disable theme checkout styles* dequeues theme checkout stylesheets, on Kanzoo pages only.
-* Body classes `kcp-active`, `kcp-has-{context}` are added for your own targeting.
+## Payment gateways
+
+**Kanzoo names no gateway, and has no per-gateway code.** There is no allow list, no
+integration, and no gateway id anywhere in the source — you can verify that with a grep.
+
+The payment section is rendered by WooCommerce itself. `templates/checkout/payment.php`
+overrides WooCommerce's own template and keeps every hook and class name the platform and its
+gateways depend on:
+
+* the `#payment` container and its `woocommerce-checkout-payment` class, which is the exact
+  selector WooCommerce replaces on every `update_order_review` AJAX refresh;
+* the `.wc_payment_methods.payment_methods.methods` list, and one `<li class="wc_payment_method payment_method_{id}">` per gateway, produced by looping `$available_gateways` — whatever WooCommerce puts in it;
+* each gateway's own `payment_box`, so gateways that render card fields, iframes or hosted
+  fields get the DOM they expect;
+* `#place_order` with its `name="woocommerce_checkout_place_order"` and value, passed through
+  the `woocommerce_order_button_html` filter so a gateway can replace the button entirely;
+* the `woocommerce-process-checkout-nonce` field, unmodified;
+* `woocommerce_review_order_before_submit` and `woocommerce_review_order_after_submit`, where
+  express checkout buttons and gateway notices are normally injected.
+
+So Stripe, PayPal, SSLCommerz, bKash, Razorpay, Mollie, Klarna, Square, offline methods and
+anything else that is a normal `WC_Payment_Gateway` all render through their own code. If a
+gateway works on the stock WooCommerce checkout, the same markup is what it gets here.
+
+Two honest caveats:
+
+1. **No gateway has been exercised against a live payment.** See `KNOWN-LIMITATIONS.md`. The
+   markup contract is preserved deliberately and is covered by tests; an actual transaction is
+   not something this project has been able to run.
+2. **Gateways that only support the Checkout *block* will not appear**, because Kanzoo renders
+   the classic checkout. That is a platform-level limitation, not a Kanzoo one — the same
+   gateway is missing from any classic checkout.
 
 ## Page builders
 
-Gutenberg (Shortcode block) and Elementor (Shortcode widget) both work. If a builder renders
-shortcodes in a way the asset detector cannot see, enable **Tools → Advanced → Load frontend
-assets on every page**, or filter `kcp_request_contexts`.
+Kanzoo detects its shortcodes in `post_content` and, since 1.3.3, in the layout data that page
+builders store in post meta instead:
+
+| Builder | Meta key |
+| --- | --- |
+| Elementor | `_elementor_data` |
+| Beaver Builder | `_fl_builder_data` |
+| Oxygen | `ct_builder_shortcodes` |
+| Bricks | `_bricks_page_content_2` |
+| SiteOrigin Page Builder | `panels_data` |
+| Themify | `_themify_builder_settings_json` |
+
+Divi and WPBakery keep their layout in `post_content`, so they were already covered.
+
+Detection decides **when** the stylesheet is enqueued. Before 1.3.3 a shortcode placed in an
+Elementor widget was invisible to detection, so nothing was enqueued in `wp_head`; the
+interface then rendered with no styling until the shortcode itself forced a late enqueue, and
+on setups that defer or combine CSS it could be dropped entirely. That is the "it looks
+completely broken in Elementor" symptom.
+
+If your builder is not listed, add its meta key:
+
+```php
+add_filter( 'kcp_builder_meta_keys', function ( array $keys ): array {
+	$keys[] = '_my_builder_layout';
+
+	return $keys;
+} );
+```
+
+Or, if detection is hopeless on your setup, load the assets everywhere:
+**Kanzoo Commerce → Advanced → Load assets on every page**.
+
+## Themes
+
+Kanzoo renders inside whatever page template the theme provides, and styles WooCommerce's own
+markup. Most themes need nothing. Two behaviours are worth knowing about, and both are
+reported on **Kanzoo Commerce → System Status → Theme and page builders**:
+
+**The theme overrides the same WooCommerce templates.** Premium WooCommerce themes — XStore,
+Flatsome, Woodmart, Astra Pro, Porto and others — commonly ship their own
+`woocommerce/checkout/*.php`. Kanzoo's overrides are applied at priority 20 on
+`wc_get_template`, so inside a Kanzoo page Kanzoo wins by default. If you would rather keep the
+theme's version, enable **Advanced → Let theme template overrides win**. System Status lists
+every theme override it finds.
+
+**The theme's own checkout CSS fights Kanzoo's.** Enable **Design → Remove theme checkout
+styles**, which dequeues stylesheets that belong to the theme *and* are checkout-specific. It
+deliberately leaves everything else alone, so the header, footer and typography stay yours.
+
+**How Kanzoo stays out of the theme's way.** All CSS is namespaced under `.kcp-page` and
+`kcp-` classes; nothing outside the plugin's own wrappers is styled and no global reset is
+applied. Generic class names (`.container`, `.button`, `.card`, `.row`, `.column`) are never
+used. *Maximum style isolation* is available under Design for themes that still fight it, and
+the body classes `kcp-active` and `kcp-has-{context}` are there for your own targeting.
+
+Kanzoo has been developed against WooCommerce's default markup and has **not been tested
+against any specific commercial theme**, XStore included. The mechanisms above exist so a theme
+conflict is adjustable rather than fatal, not because a particular theme is certified.

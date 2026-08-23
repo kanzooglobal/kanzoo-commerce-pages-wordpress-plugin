@@ -24,7 +24,7 @@
 		"lint": "phpcs",
 		"lint:fix": "phpcbf",
 		"analyse": "phpstan analyse --memory-limit=1G",
-		"test": "php tests/smoke-test.php && php tests/activation-test.php && php tests/frontend-test.php && php tests/checkout-billing-test.php && php tests/checkout-layout-test.php && php tests/upgrade-test.php",
+		"test": "php tests/smoke-test.php && php tests/activation-test.php && php tests/frontend-test.php && php tests/settings-test.php && php tests/checkout-billing-test.php && php tests/checkout-layout-test.php && php tests/upgrade-test.php",
 		"check": [
 			"@test",
 			"@lint",

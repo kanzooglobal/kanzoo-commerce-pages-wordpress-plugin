@@ -91,7 +91,7 @@ php tests/smoke-test.php ; echo "exit: $?"   # 0
 - [ ] "Same as delivery" billing → order billing address matches delivery
 - [ ] "Use a different billing address" → order stores both addresses correctly
 - [ ] JavaScript disabled → server side billing mirroring still produces a valid order
-- [ ] Redirect gateway (e.g. PayPal, SSLCommerz) → redirect happens, return URL works
+- [ ] Redirect gateway (whichever your store uses) → redirect happens, return URL works
 - [ ] Hosted field / iframe gateway → gateway fields render inside the payment box
 - [ ] Failed validation → first invalid field focused, error announced, button re-enabled
 - [ ] Double click on Pay now → only one order created

@@ -6,7 +6,7 @@ Tested up to: 6.7
 Requires PHP: 8.1
 WC requires at least: 8.0
 WC tested up to: 9.6
-Stable tag: 1.3.2
+Stable tag: 1.3.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -119,6 +119,19 @@ and customer data are never deleted in any case.
 
 == Changelog ==
 
+= 1.3.3 =
+* Fixed: the interface rendered with no styling when placed with a page builder. Elementor and
+  others keep the layout in post meta, so the shortcode was invisible to asset detection and
+  the stylesheet was never loaded — which also made every design setting look like it did
+  nothing. Elementor, Beaver Builder, Oxygen, Bricks, SiteOrigin and Themify are now detected.
+* Fixed: the privacy, terms and return policy page settings showed no dropdown at all on a site
+  with no published pages, so they could not be set.
+* Added: System Status now reports the active theme, any page builders, and which contexts were
+  detected — the questions behind "it looks wrong on my theme".
+* Added: documentation of exactly which hooks and class names the payment template preserves,
+  and why that means Stripe, PayPal and every other normal WooCommerce gateway needs no
+  Kanzoo-specific support.
+
 = 1.3.2 =
 * Fixed: "There has been a critical error on this website" on the shop page, and on any page
   that renders a WooCommerce template. Kanzoo's template filters declared strict parameter
@@ -190,6 +203,10 @@ and customer data are never deleted in any case.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.3.3 =
+Fixes the interface rendering unstyled when placed with Elementor or another page builder,
+which also made the design settings appear to do nothing. Recommended for all users.
 
 = 1.3.2 =
 Fixes a critical error on the shop page caused by strict parameter types on Kanzoo's

@@ -215,7 +215,12 @@ final class Settings_Page {
 	 * @return void
 	 */
 	private function render_page_select( string $id, string $name, int $value ): void {
-		wp_dropdown_pages(
+		/*
+		 * wp_dropdown_pages() returns an empty string when the site has no published pages
+		 * — no <select>, no explanation. Left as-is the setting would render as a label and
+		 * nothing else, and the value would be dropped on save because no field is posted.
+		 */
+		$dropdown = wp_dropdown_pages(
 			array(
 				'name'              => $name,
 				'id'                => $id,
@@ -223,8 +228,23 @@ final class Settings_Page {
 				'show_option_none'  => __( '— Not set —', 'kanzoo-commerce-pages' ),
 				'option_none_value' => '0',
 				'post_status'       => 'publish',
+				'echo'              => 0,
 			)
 		);
+
+		if ( '' === trim( (string) $dropdown ) ) {
+			printf(
+				'<input type="hidden" name="%1$s" id="%2$s" value="%3$s" /><span class="kcp-field-empty description">%4$s</span>',
+				esc_attr( $name ),
+				esc_attr( $id ),
+				esc_attr( (string) $value ),
+				esc_html__( 'No published pages found. Publish the policy page first, then choose it here.', 'kanzoo-commerce-pages' )
+			);
+
+			return;
+		}
+
+		echo $dropdown; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built and escaped by wp_dropdown_pages().
 
 		if ( $value > 0 ) {
 			$link = get_permalink( $value );

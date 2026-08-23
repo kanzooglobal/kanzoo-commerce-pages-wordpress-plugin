@@ -5,7 +5,7 @@
  * @package Kanzoo\CommercePages
  */
 
-define( 'KCP_VERSION', '1.3.2' );
+define( 'KCP_VERSION', '1.3.3' );
 define( 'KCP_PLUGIN_FILE', __DIR__ . '/../kanzoo-commerce-pages.php' );
 define( 'KCP_PLUGIN_DIR', __DIR__ . '/../' );
 define( 'KCP_PLUGIN_URL', 'https://example.test/wp-content/plugins/kanzoo-commerce-pages/' );

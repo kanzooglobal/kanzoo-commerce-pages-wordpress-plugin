@@ -82,6 +82,7 @@ final class Assets {
 
 			if ( $post instanceof \WP_Post ) {
 				$content  = (string) $post->post_content;
+				$builder  = self::builder_content( $post );
 				$map      = array(
 					'kanzoo_checkout'       => 'checkout',
 					'kanzoo_cart'           => 'cart',
@@ -92,6 +93,16 @@ final class Assets {
 
 				foreach ( $map as $shortcode => $context ) {
 					if ( has_shortcode( $content, $shortcode ) ) {
+						$contexts[] = $context;
+						continue;
+					}
+
+					/*
+					 * Page builders keep their layout in post meta, not post_content, so
+					 * has_shortcode() above never sees it. Without this a page built in
+					 * Elementor renders the interface with no stylesheet at all.
+					 */
+					if ( '' !== $builder && str_contains( $builder, '[' . $shortcode ) ) {
 						$contexts[] = $context;
 					}
 				}
@@ -118,6 +129,59 @@ final class Assets {
 	}
 
 	/**
+	 * Returns the raw page builder layout stored for a post, if any.
+	 *
+	 * Elementor, Beaver Builder, Oxygen, Bricks and SiteOrigin all keep the page layout in
+	 * post meta and leave `post_content` empty or stale, so a shortcode placed in one of
+	 * their widgets is invisible to `has_shortcode()`. The meta is returned raw and searched
+	 * as text: Elementor stores JSON, and a shortcode inside it still appears verbatim.
+	 *
+	 * @param \WP_Post $post Post to inspect.
+	 * @return string Concatenated builder content, or an empty string.
+	 */
+	private static function builder_content( \WP_Post $post ): string {
+		/**
+		 * Filters the post meta keys searched for Kanzoo shortcodes.
+		 *
+		 * Add your builder's meta key here if its layout is not stored in `post_content`.
+		 *
+		 * @since 1.3.3
+		 *
+		 * @param array<int,string> $keys Meta keys.
+		 * @param \WP_Post          $post Post being inspected.
+		 */
+		$keys = (array) apply_filters(
+			'kcp_builder_meta_keys',
+			array(
+				'_elementor_data',        // Elementor.
+				'_fl_builder_data',       // Beaver Builder.
+				'ct_builder_shortcodes',  // Oxygen.
+				'_bricks_page_content_2', // Bricks.
+				'panels_data',            // SiteOrigin Page Builder.
+				'_themify_builder_settings_json', // Themify.
+			),
+			$post
+		);
+
+		$found = '';
+
+		foreach ( $keys as $key ) {
+			$value = get_post_meta( $post->ID, (string) $key, true );
+
+			if ( is_array( $value ) ) {
+				$value = wp_json_encode( $value );
+			}
+
+			if ( is_string( $value ) && '' !== $value ) {
+				$found .= ' ' . $value;
+			}
+		}
+
+		return $found;
+	}
+
+	/**
+	 * Whether the current request renders a Kanzoo interface.	/**
 	 * Whether the current request renders a Kanzoo interface.
 	 *
 	 * @param string|null $context Optional context filter.

@@ -146,22 +146,44 @@ function wp_create_nonce( $a ) { return 'nonce'; }
 function wp_json_encode( $d, $f = 0 ) { return json_encode( $d, $f ); }
 function flush_rewrite_rules( $h = true ) {}
 function nocache_headers() {}
-function wp_get_theme() { return new class { public function get( $k ) { return 'Fake Theme'; } }; }
+function wp_get_theme( $s = null ) {
+	return new class {
+		public function get( $k ) { return 'Name' === $k ? 'Fake Theme' : '1.0.0'; }
+		public function parent() { return false; }
+	};
+}
 function get_avatar( ...$a ) { return ''; }
 function date_i18n( $f, $t = null ) { return gmdate( $f, $t ?? time() ); }
 
 // Posts.
+/** Post meta registry, so a test can describe a page built with Elementor or another builder. */
+function kcp_set_stub_meta( $post_id, $key, $value ) {
+	$GLOBALS['kcp_stub_meta'][ (int) $post_id ][ $key ] = $value;
+}
+function get_post_meta( $post_id, $key = '', $single = false ) {
+	$all = $GLOBALS['kcp_stub_meta'][ (int) $post_id ] ?? array();
+	if ( '' === $key ) { return $all; }
+	$value = $all[ $key ] ?? '';
+	return $single ? $value : ( '' === $value ? array() : array( $value ) );
+}
+function kcp_register_stub_attachment( $id, $title = 'Sample image' ) {
+	$GLOBALS['kcp_stub_pages'][ (int) $id ] = array( 'title' => $title, 'status' => 'inherit', 'type' => 'attachment' );
+}
 function kcp_register_stub_page( $id, $title = 'Sample page', $status = 'publish' ) {
 	$GLOBALS['kcp_stub_pages'][ (int) $id ] = array( 'title' => $title, 'status' => $status );
 }
 function get_post( $id = null ) {
 	$pages = $GLOBALS['kcp_stub_pages'] ?? array();
-	$id    = (int) $id;
+	// With no id, return the post currently being rendered, the way WordPress does.
+	$id    = (int) ( $id ?? ( $GLOBALS['kcp_current_post'] ?? 0 ) );
+	if ( 0 === $id ) { $id = (int) ( $GLOBALS['kcp_current_post'] ?? 0 ); }
 	if ( ! isset( $pages[ $id ] ) ) { return null; }
-	$post              = new WP_Post();
-	$post->ID          = $id;
-	$post->post_title  = $pages[ $id ]['title'];
-	$post->post_status = $pages[ $id ]['status'];
+	$post               = new WP_Post();
+	$post->ID           = $id;
+	$post->post_title   = $pages[ $id ]['title'];
+	$post->post_status  = $pages[ $id ]['status'];
+	$post->post_type    = $pages[ $id ]['type'] ?? 'page';
+	$post->post_content = $pages[ $id ]['content'] ?? '';
 	return $post;
 }
 function get_permalink( $id = 0 ) {
@@ -169,18 +191,36 @@ function get_permalink( $id = 0 ) {
 	return $post ? home_url( '/page-' . (int) $id . '/' ) : false;
 }
 function wp_dropdown_pages( $args = array() ) {
-	$args   = is_array( $args ) ? $args : array();
-	$name   = $args['name'] ?? 'page_id';
-	$out    = '<select name="' . esc_attr( $name ) . '" id="' . esc_attr( $args['id'] ?? $name ) . '">';
-	$out   .= '<option value="0">' . esc_html( $args['show_option_none'] ?? '' ) . '</option>';
-	foreach ( ( $GLOBALS['kcp_stub_pages'] ?? array() ) as $id => $page ) {
-		$out .= '<option value="' . (int) $id . '">' . esc_html( $page['title'] ) . '</option>';
+	/*
+	 * Mirrors WordPress: `echo` defaults to 1, and — importantly — the whole <select> is
+	 * omitted when there are no pages to list. A caller that assumes markup always comes
+	 * back renders an empty setting.
+	 */
+	$args  = is_array( $args ) ? $args : array();
+	$args += array( 'echo' => 1 );
+	$name  = $args['name'] ?? 'page_id';
+	$pages = $GLOBALS['kcp_stub_pages'] ?? array();
+	$out   = '';
+
+	if ( ! empty( $pages ) ) {
+		$out  = '<select name="' . esc_attr( $name ) . '" id="' . esc_attr( $args['id'] ?? $name ) . '">';
+		if ( isset( $args['show_option_none'] ) ) {
+			$out .= '<option value="' . esc_attr( (string) ( $args['option_none_value'] ?? '0' ) ) . '">' . esc_html( $args['show_option_none'] ) . '</option>';
+		}
+		foreach ( $pages as $id => $page ) {
+			$selected = ( (int) ( $args['selected'] ?? 0 ) === (int) $id ) ? ' selected' : '';
+			$out     .= '<option value="' . (int) $id . '"' . $selected . '>' . esc_html( $page['title'] ) . '</option>';
+		}
+		$out .= '</select>';
 	}
-	$out .= '</select>';
-	if ( ! empty( $args['echo'] ) ) { echo $out; return ''; }
+
+	if ( $args['echo'] ) { echo $out; }
 	return $out;
 }
-function get_post_type( $id ) { return get_post( $id ) ? 'page' : false; }
+function get_post_type( $id ) {
+	$p = $GLOBALS['kcp_stub_pages'][ (int) $id ] ?? null;
+	return $p ? ( $p['type'] ?? 'page' ) : false;
+}
 function get_posts( $a = array() ) { return array(); }
 function get_pages( $a = array() ) { return array(); }
 function get_page_by_path( $p ) { return null; }

@@ -4,6 +4,46 @@ All notable changes to Kanzoo Commerce Pages are documented here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.3] — 2026-08-23
+
+### Fixed
+
+- **The interface rendered unstyled when placed with a page builder.** Asset detection only
+  searched `post_content`, but Elementor, Beaver Builder, Oxygen, Bricks, SiteOrigin and
+  Themify keep the page layout in post meta and leave `post_content` empty. A shortcode in an
+  Elementor Shortcode widget was therefore invisible to detection, nothing was enqueued in
+  `wp_head`, and the page rendered with no stylesheet at all — which also made every design
+  setting look like it did nothing, because they are all custom properties in that
+  stylesheet. Detection now reads the builder meta too, and `kcp_builder_meta_keys` adds
+  your own.
+- **The three policy page settings rendered no control whatsoever on a site with no published
+  pages.** `wp_dropdown_pages()` returns an empty string rather than an empty `<select>` when
+  there is nothing to list, so the field showed a label, its help text and nothing else — and
+  because no input was posted, the value could not be set at all. It now falls back to a
+  hidden field and says what to do.
+
+### Added
+
+- `tests/settings-test.php` — 12 checks against the three ways a setting can appear not to
+  work: it renders no control (all 154 fields are now asserted to render one, on a site with
+  content and on an empty one), it does not survive sanitising (all 154 are round tripped
+  through the real sanitiser), or the stylesheet never reaches the page (detection is
+  asserted for the classic editor, Elementor, Beaver Builder, Bricks and Oxygen, and asserted
+  to stay quiet on a page with no Kanzoo shortcode).
+- **System Status → Theme and page builders**: active theme and parent theme with versions,
+  which page builders are active, which contexts were detected for the request, and the state
+  of the two theme-conflict settings. These are the questions behind "it looks wrong on my
+  theme".
+- `docs/COMPATIBILITY.md` gains a payment gateway section documenting exactly which hooks and
+  class names `checkout/payment.php` preserves, and why that means no gateway needs Kanzoo
+  support; plus the page builder meta key table and a theme conflict section.
+
+### Changed
+
+- The test bootstrap gained post meta, attachments, and a `get_post()` that returns the post
+  being rendered. Without those no test could describe a builder-built page, which is why
+  this class of bug was reachable.
+
 ## [1.3.2] — 2026-08-23
 
 ### Fixed
