@@ -162,7 +162,15 @@ $kcp_wc_address = $kcp_controller instanceof \Kanzoo\CommercePages\Checkout\Chec
 
 				<?php do_action( 'woocommerce_checkout_after_order_review' ); ?>
 
-				<?php if ( ! empty( $kcp_settings['show_trust'] ) && '' !== Settings::text( 'checkout', 'trust_text' ) ) : ?>
+				<?php
+				/*
+				 * The Secure Checkout block carries its own caption, so showing the older
+				 * trust message as well stacks two sentences that say the same thing.
+				 */
+				$kcp_secure_on = Settings::flag( 'legal', 'secure_enable' ) && '' !== Settings::text( 'legal', 'secure_caption' );
+				?>
+
+				<?php if ( ! $kcp_secure_on && ! empty( $kcp_settings['show_trust'] ) && '' !== Settings::text( 'checkout', 'trust_text' ) ) : ?>
 					<p class="kcp-summary__trust">
 						<?php echo kcp_icon( 'lock', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static inline SVG. ?>
 						<?php echo esc_html( Settings::text( 'checkout', 'trust_text' ) ); ?>

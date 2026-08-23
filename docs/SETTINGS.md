@@ -75,6 +75,13 @@ Background: image, position, size, repeat, opacity.
 
 ## Legal & Policies
 
+The screen opens with a panel reporting what your checkout shows right now, and if it shows
+nothing, which of the reasons below applies. Start there.
+
+**Updating from a version before 1.3.0 leaves the legal message switched off on purpose**, so
+an update never adds new wording to a checkout that was already live. Tick *Show the legal
+message above the place order button* to turn it on. A fresh install has it on by default.
+
 Privacy policy source: the WordPress privacy policy page (default), a page you choose, or none.
 Terms and conditions source: the WooCommerce terms page (default), a page you choose, or none.
 Return and refund policy: an optional page. A source that does not resolve to a **published**

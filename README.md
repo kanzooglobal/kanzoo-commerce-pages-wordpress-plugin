@@ -4,7 +4,7 @@ Modern, premium **Cart**, **Checkout**, **My Account** and **Order Tracking** in
 WooCommerce — available as shortcodes, with optional page replacement.
 
 * **Requires** PHP 8.1 · WordPress 6.3 · WooCommerce 8.0
-* **Version** 1.3.3 · GPL-2.0-or-later
+* **Version** 1.3.4 · GPL-2.0-or-later
 * **Text domain** `kanzoo-commerce-pages`
 
 ## The idea

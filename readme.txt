@@ -6,7 +6,7 @@ Tested up to: 6.7
 Requires PHP: 8.1
 WC requires at least: 8.0
 WC tested up to: 9.6
-Stable tag: 1.3.3
+Stable tag: 1.3.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -119,6 +119,14 @@ and customer data are never deleted in any case.
 
 == Changelog ==
 
+= 1.3.4 =
+* Fixed: the checkout legal message (Privacy Policy, Terms, Return & Refund links) did not
+  appear on stores updated from an earlier version, because the update deliberately leaves it
+  switched off so it never adds wording to a live checkout on its own — but nothing told you
+  that. Kanzoo Commerce > Legal & Policies now opens with a panel saying exactly what your
+  checkout shows and, if nothing, why.
+* Fixed: the Secure Checkout caption and the older trust message stacked when both were on.
+
 = 1.3.3 =
 * Fixed: the interface rendered with no styling when placed with a page builder. Elementor and
   others keep the layout in post meta, so the shortcode was invisible to asset detection and
@@ -203,6 +211,10 @@ and customer data are never deleted in any case.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.3.4 =
+Adds a panel to Legal & Policies explaining exactly what your checkout shows and why. If your
+policy links were not appearing, this tells you which switch to flip.
 
 = 1.3.3 =
 Fixes the interface rendering unstyled when placed with Elementor or another page builder,

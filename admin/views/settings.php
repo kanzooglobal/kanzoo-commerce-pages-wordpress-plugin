@@ -31,6 +31,12 @@ $kcp_view = $kcp_preview_views[ $group ] ?? '';
 
 			<h2><?php echo esc_html( $title ); ?></h2>
 
+			<?php
+			if ( 'legal' === $group ) {
+				require __DIR__ . '/legal-status.php';
+			}
+			?>
+
 			<?php $renderer->render_group( $group ); ?>
 
 			<?php submit_button( __( 'Save changes', 'kanzoo-commerce-pages' ) ); ?>

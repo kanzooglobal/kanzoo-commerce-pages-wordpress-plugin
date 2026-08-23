@@ -4,6 +4,34 @@ All notable changes to Kanzoo Commerce Pages are documented here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.4] — 2026-08-23
+
+### Fixed
+
+- **The checkout legal message was invisible on upgraded stores, with nothing to say why.**
+  1.3.1 added a migration that leaves `legal.show_message` off when updating from before
+  1.3.0, so an update could never add new wording to a checkout that was already live. That
+  reasoning still holds — but it made a headline 1.3.0 feature silently absent, and the only
+  place that hinted at it was a System Status row. A shop owner who configured their policy
+  pages and saw nothing at checkout had no way to find out that a checkbox was off.
+- The Secure Checkout caption and the older trust message stacked when both were enabled,
+  showing two sentences that say the same thing. The trust message now stands down when the
+  Secure Checkout block is carrying a caption.
+
+### Added
+
+- **A "what your checkout shows right now" panel at the top of Legal & Policies.** It states
+  whether the legal message renders, and if not, exactly why — the setting is off, or no
+  policy source resolves to a published page. It lists the policies that do resolve with
+  their live URLs, lists the ones that do not with the specific reason for each, reports
+  which consent mechanism is in force, and links straight to the WordPress privacy setting,
+  the WooCommerce terms setting and the new-page screen.
+- `Legal::status()`, the same diagnosis as structured data, for System Status and for
+  anything else that needs it.
+- Four more checks in `tests/settings-test.php` covering each reason the legal area can be
+  empty: upgraded-and-switched-off, switched-on-and-rendering, switched-on-with-no-pages, and
+  WooCommerce owning the consent checkbox.
+
 ## [1.3.3] — 2026-08-23
 
 ### Fixed

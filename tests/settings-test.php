@@ -172,6 +172,80 @@ foreach ( $placements as $label => $case ) {
 	);
 }
 
+/* ---------------------------------------------------------------------------
+ * 4. The legal area explains itself
+ * ------------------------------------------------------------------------ */
+
+echo "\n  4. The checkout legal area reports why it does or does not show\n";
+
+$legal_cases = array(
+	'upgraded from 1.2.0 with policy pages set' => array(
+		'input'  => array(
+			'from'    => '1.2.0',
+			'pages'   => array( 11 => 'Privacy Policy', 12 => 'Terms' ),
+			'options' => array( 'wp_page_for_privacy_policy' => 11, 'woocommerce_terms_page_id' => 12 ),
+		),
+		'shows'  => false,
+		'needle' => 'switched off',
+	),
+	'message on with policy pages set' => array(
+		'input'  => array(
+			'settings' => array( 'legal' => array( 'show_message' => true ) ),
+			'pages'    => array( 11 => 'Privacy Policy', 12 => 'Terms' ),
+			'options'  => array( 'wp_page_for_privacy_policy' => 11, 'woocommerce_terms_page_id' => 12 ),
+		),
+		'shows'  => true,
+		'needle' => '',
+	),
+	'message on with no policy page anywhere' => array(
+		'input'  => array( 'settings' => array( 'legal' => array( 'show_message' => true ) ) ),
+		'shows'  => false,
+		'needle' => 'none of the policy sources',
+	),
+);
+
+foreach ( $legal_cases as $label => $case ) {
+	$result = kcp_run( 'run-legal-status.php', $case['input'] );
+
+	if ( isset( $result['error'] ) ) {
+		kcp_assert( false, $label, $result['error'] );
+		continue;
+	}
+
+	kcp_assert(
+		$case['shows'] === $result['shows'],
+		$label . ': the message ' . ( $case['shows'] ? 'shows' : 'does not show' )
+	);
+
+	if ( '' !== $case['needle'] ) {
+		kcp_assert(
+			str_contains( (string) $result['reason'], $case['needle'] ),
+			$label . ': the reason is explained',
+			(string) $result['reason']
+		);
+	} else {
+		kcp_assert( '' !== (string) $result['message'], $label . ': a message is actually produced' );
+		kcp_assert( count( (array) $result['policies'] ) >= 2, $label . ': the policies are linked', implode( ', ', (array) $result['policies'] ) );
+	}
+}
+
+// WooCommerce owning the consent must be reported, not silently ignored.
+$wc_owned = kcp_run(
+	'run-legal-status.php',
+	array(
+		'settings'       => array( 'legal' => array( 'show_message' => true, 'require_consent' => true ) ),
+		'pages'          => array( 12 => 'Terms' ),
+		'options'        => array( 'woocommerce_terms_page_id' => 12 ),
+		'terms_checkbox' => true,
+	)
+);
+
+kcp_assert(
+	isset( $wc_owned['consent'] ) && str_contains( (string) $wc_owned['consent'], 'WooCommerce' ),
+	'a WooCommerce-owned consent checkbox is reported as such',
+	(string) ( $wc_owned['consent'] ?? '' )
+);
+
 printf(
 	"\n==================================\n%d checks, %d failure%s\n\n",
 	$checks,

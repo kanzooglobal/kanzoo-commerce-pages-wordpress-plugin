@@ -287,6 +287,88 @@ final class Legal {
 	}
 
 	/**
+	 * Explains what the checkout will actually show, and why.
+	 *
+	 * The legal area has several honest reasons to render nothing — the message is switched
+	 * off, no policy page resolves, WooCommerce already owns the consent — and a shop owner
+	 * looking at an empty checkout cannot tell which applies. This turns that into a
+	 * readable answer for the settings screen and System Status.
+	 *
+	 * @return array{shows:bool,reason:string,policies:array<string,array{label:string,url:string}>,unresolved:array<int,string>,consent:string}
+	 */
+	public function status(): array {
+		$policies   = $this->policies();
+		$unresolved = array();
+
+		foreach ( array(
+			'terms'   => array( __( 'Terms & Conditions', 'kanzoo-commerce-pages' ), 'terms_source', 'woocommerce_terms_page_id', __( 'WooCommerce → Settings → Advanced → Terms and conditions', 'kanzoo-commerce-pages' ) ),
+			'privacy' => array( __( 'Privacy Policy', 'kanzoo-commerce-pages' ), 'privacy_source', 'wp_page_for_privacy_policy', __( 'Settings → Privacy', 'kanzoo-commerce-pages' ) ),
+		) as $key => $meta ) {
+			if ( isset( $policies[ $key ] ) ) {
+				continue;
+			}
+
+			list( $label, $source_key, $option, $where ) = $meta;
+			$source = (string) Settings::get( 'legal', $source_key, '' );
+
+			if ( 'none' === $source ) {
+				/* translators: %s: policy name. */
+				$unresolved[] = sprintf( __( '%s: set to “do not link”.', 'kanzoo-commerce-pages' ), $label );
+			} elseif ( 'custom' === $source ) {
+				/* translators: %s: policy name. */
+				$unresolved[] = sprintf( __( '%s: the chosen page is missing or not published.', 'kanzoo-commerce-pages' ), $label );
+			} else {
+				$unresolved[] = sprintf(
+					/* translators: 1: policy name, 2: where to set it in wp-admin. */
+					__( '%1$s: no page is set under %2$s.', 'kanzoo-commerce-pages' ),
+					$label,
+					$where
+				);
+			}
+		}
+
+		if ( ! isset( $policies['returns'] ) ) {
+			$unresolved[] = __( 'Return & Refund Policy: no page chosen on this screen.', 'kanzoo-commerce-pages' );
+		}
+
+		if ( $this->woocommerce_terms_active() ) {
+			$consent = __( 'WooCommerce’s own terms checkbox is enabled, so Kanzoo adds none of its own.', 'kanzoo-commerce-pages' );
+		} elseif ( $this->consent_required() ) {
+			$consent = __( 'A required Kanzoo consent checkbox is shown and validated on the server.', 'kanzoo-commerce-pages' );
+		} else {
+			$consent = __( 'No consent checkbox is shown.', 'kanzoo-commerce-pages' );
+		}
+
+		if ( ! Settings::flag( 'legal', 'show_message' ) ) {
+			return array(
+				'shows'      => false,
+				'reason'     => __( '“Show the legal message above the place order button” is switched off. Updating from a version before 1.3.0 leaves it off on purpose, so an update never adds new wording to a checkout that was already live. Tick it below to turn it on.', 'kanzoo-commerce-pages' ),
+				'policies'   => $policies,
+				'unresolved' => $unresolved,
+				'consent'    => $consent,
+			);
+		}
+
+		if ( ! $policies ) {
+			return array(
+				'shows'      => false,
+				'reason'     => __( 'The message is switched on, but none of the policy sources resolves to a published page, so there is nothing to link to.', 'kanzoo-commerce-pages' ),
+				'policies'   => $policies,
+				'unresolved' => $unresolved,
+				'consent'    => $consent,
+			);
+		}
+
+		return array(
+			'shows'      => true,
+			'reason'     => '',
+			'policies'   => $policies,
+			'unresolved' => $unresolved,
+			'consent'    => $consent,
+		);
+	}
+
+	/**
 	 * Returns the legal sentence shown above the place order button.
 	 *
 	 * @return string Escaped HTML, or an empty string when nothing should render.
