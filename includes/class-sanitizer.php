@@ -216,7 +216,9 @@ final class Sanitizer {
 
 		// Applied to everyone: the value is printed inside a <style> element, so no
 		// closing style tag may survive or it could break out into markup.
-		$css = (string) preg_replace( '#</\s*style[^>]*>?#i', '', $css );
+		do {
+			$css = (string) preg_replace( '#</\s*style[^>]*>?#i', '', $css, -1, $removed );
+		} while ( $removed > 0 );
 
 		if ( current_user_can( 'unfiltered_html' ) ) {
 			return trim( $css );

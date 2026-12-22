@@ -188,6 +188,7 @@ if ( ! function_exists( 'kcp_wrapper_classes' ) ) {
 			array(
 				'kcp-page',
 				'kcp-' . sanitize_html_class( $context ),
+				'kcp-theme-' . sanitize_html_class( get_template() ),
 				'kcp-width-' . sanitize_html_class( (string) ( $design['page_width_mode'] ?? 'contained' ) ),
 				'kcp-shadow-' . sanitize_html_class( (string) ( $design['shadow'] ?? 'none' ) ),
 			),
@@ -217,6 +218,39 @@ if ( ! function_exists( 'kcp_wrapper_classes' ) ) {
 	}
 }
 
+if ( ! function_exists( 'kcp_open_wrapper' ) ) {
+	/**
+	 * Prints the opening tags of a Kanzoo interface.
+	 *
+	 * The inner element is the CSS container every layout rule measures, so the interface
+	 * follows the space the theme gives it and not the width of the browser. It has to be a
+	 * second element: a container cannot size itself from its content, and the outer element
+	 * holds the width open where the theme or page builder shrinks a box to fit.
+	 *
+	 * @since 1.4.0
+	 *
+	 * @param string        $context Context key: checkout|cart|account|tracking.
+	 * @param array<string> $extra   Additional classes.
+	 * @return void
+	 */
+	function kcp_open_wrapper( string $context, array $extra = array() ): void {
+		printf( '<div class="%s"><div class="kcp-fit">', esc_attr( kcp_wrapper_classes( $context, $extra ) ) );
+	}
+}
+
+if ( ! function_exists( 'kcp_close_wrapper' ) ) {
+	/**
+	 * Prints the closing tags of a Kanzoo interface.
+	 *
+	 * @since 1.4.0
+	 *
+	 * @return void
+	 */
+	function kcp_close_wrapper(): void {
+		echo '</div></div>';
+	}
+}
+
 if ( ! function_exists( 'kcp_notice' ) ) {
 	/**
 	 * Renders a namespaced inline notice.
@@ -241,5 +275,37 @@ if ( ! function_exists( 'kcp_notice' ) ) {
 			kcp_icon( $icons[ $type ], 18 ),
 			wp_kses_post( $message )
 		);
+	}
+}
+
+if ( ! function_exists( 'kcp_shipping_method_note' ) ) {
+	/**
+	 * Returns what other plugins add to the name of a delivery method, such as "arrives in 2 days".
+	 *
+	 * They add it to one text that holds the name and the price. The Kanzoo pages show those two
+	 * apart, so only the addition is of interest.
+	 *
+	 * @since 1.4.0
+	 *
+	 * @param WC_Shipping_Rate $method Delivery method.
+	 * @return string HTML that still has to be escaped, empty when nothing was added.
+	 */
+	function kcp_shipping_method_note( $method ): string {
+		$before = '';
+		$catch  = static function ( $label ) use ( &$before ) {
+			$before = (string) $label;
+
+			return $label;
+		};
+
+		add_filter( 'woocommerce_cart_shipping_method_full_label', $catch, PHP_INT_MIN );
+		$after = (string) wc_cart_totals_shipping_method_label( $method );
+		remove_filter( 'woocommerce_cart_shipping_method_full_label', $catch, PHP_INT_MIN );
+
+		if ( '' === $before || $after === $before || ! str_contains( $after, $before ) ) {
+			return '';
+		}
+
+		return trim( str_replace( $before, ' ', $after ) );
 	}
 }

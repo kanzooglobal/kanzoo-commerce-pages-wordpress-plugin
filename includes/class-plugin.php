@@ -102,9 +102,20 @@ final class Plugin {
 
 		$this->build_services();
 		$this->register_services();
-		$this->maybe_upgrade();
+
+		// It fills in new settings with texts in the shop's language, which WordPress can only
+		// translate from `init` on.
+		if ( did_action( 'init' ) ) {
+			$this->maybe_upgrade();
+		} else {
+			add_action( 'init', array( $this, 'maybe_upgrade' ), 1 );
+		}
 
 		add_action( 'init', array( Page_Manager::class, 'maybe_flush_rewrite_rules' ), 999 );
+
+		// However the settings are changed (this screen, WP-CLI, a migration), the design follows.
+		add_action( 'add_option_' . Settings::OPTION, array( Settings::class, 'flush' ) );
+		add_action( 'update_option_' . Settings::OPTION, array( Settings::class, 'flush' ) );
 
 		/**
 		 * Fires once every Kanzoo service is registered.
@@ -159,9 +170,9 @@ final class Plugin {
 		$this->services['account']->register();
 		$this->services['compatibility']->register();
 		$this->services['ajax']->register();
+		$this->services['preview']->register();
 
 		if ( is_admin() ) {
-			$this->services['preview']->register();
 			$this->boot_admin();
 		}
 
@@ -190,10 +201,11 @@ final class Plugin {
 	 *
 	 * @return void
 	 */
-	private function maybe_upgrade(): void {
+	public function maybe_upgrade(): void {
 		$stored = (string) get_option( 'kcp_version', '' );
 
-		if ( $stored === KCP_VERSION ) {
+		// A preview reads unsaved settings. The next ordinary request does the upgrade.
+		if ( $stored === KCP_VERSION || Preview::is_preview() ) {
 			return;
 		}
 
@@ -233,8 +245,8 @@ final class Plugin {
 	/**
 	 * Version specific settings migrations.
 	 *
-	 * Only ever adjusts settings whose *default* changed the visible behaviour of a store
-	 * that was already running. Nothing configured by the shop owner is overwritten.
+	 * Only ever adjusts settings that would otherwise change how a running store looks or
+	 * behaves. What the shop owner configured keeps its meaning.
 	 *
 	 * @param array<string,array<string,mixed>> $settings Settings after the defaults top-up.
 	 * @param string                            $from     Previously stored version.
@@ -252,6 +264,16 @@ final class Plugin {
 			$legacy = trim( (string) ( $settings['checkout']['privacy_text'] ?? '' ) );
 
 			$settings['legal']['show_message'] = '' !== $legacy;
+		}
+
+		if ( version_compare( $from, '1.4.0', '<' ) && isset( $settings['design']['mobile_breakpoint'] ) ) {
+			/*
+			 * 1.4.0 compares the breakpoint with the space the page is given instead of the
+			 * width of the window. Themes give a page about 1140 pixels on a computer, so a
+			 * value such as 1200, chosen to put tablets in one column, would put computers in
+			 * one column too. The new maximum keeps tablets in one column and computers in two.
+			 */
+			$settings['design']['mobile_breakpoint'] = min( CSS_Generator::MAX_BREAKPOINT, (int) $settings['design']['mobile_breakpoint'] );
 		}
 
 		/**

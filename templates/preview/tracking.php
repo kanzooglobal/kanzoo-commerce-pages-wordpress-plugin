@@ -22,7 +22,7 @@ $kcp_events = array(
 	array( 'label' => __( 'Completed', 'kanzoo-commerce-pages' ), 'icon' => 'check', 'state' => 'pending' ),
 );
 ?>
-<div class="<?php echo esc_attr( kcp_wrapper_classes( 'tracking' ) ); ?>">
+<?php kcp_open_wrapper( 'tracking' ); ?>
 	<div class="kcp-checkout__inner">
 
 		<div class="kcp-tracking__form-wrap">
@@ -138,4 +138,4 @@ $kcp_events = array(
 		</div>
 
 	</div>
-</div>
+<?php kcp_close_wrapper(); ?>

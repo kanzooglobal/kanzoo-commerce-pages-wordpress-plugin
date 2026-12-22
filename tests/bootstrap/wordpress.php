@@ -120,6 +120,9 @@ function wp_delete_file( $f ) { @unlink( $f ); }
 // Environment.
 function get_bloginfo( $k ) { return 'version' === $k ? '6.7' : 'UTF-8'; }
 function get_locale() { return 'en_US'; }
+function get_template() {
+	return 'twentytwentyone';
+}
 function is_rtl() { return false; }
 if ( ! function_exists( "is_admin" ) ) { function is_admin() { return true; } }
 function is_multisite() { return false; }

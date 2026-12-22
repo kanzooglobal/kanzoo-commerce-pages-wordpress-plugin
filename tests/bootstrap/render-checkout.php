@@ -147,7 +147,7 @@ echo wp_json_encode(
 		'has_consent_checkbox'    => str_contains( $html, 'name="kcp_legal_consent"' ),
 		'legal_links'             => substr_count( $html, 'kcp-legal__link' ),
 		'has_secure_block'        => str_contains( $html, 'class="kcp-secure"' ),
-		'has_button_total'        => str_contains( $html, 'kcp-button__total' ),
+		'has_button_total'        => str_contains( $html, ' data-kcp-total="' ),
 		'has_coupon_widget'       => str_contains( $html, 'kcp-coupon-row' ),
 		'billing_field_order'     => kcp_field_order( $html, 'billing' ),
 		'posted'                  => $kcp_posted,

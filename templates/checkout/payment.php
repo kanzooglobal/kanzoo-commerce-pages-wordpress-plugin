@@ -33,7 +33,9 @@ $kcp_legal = Plugin::instance()->get( 'legal' );
 $kcp_button_total = '';
 
 if ( Settings::flag( 'checkout', 'button_show_total' ) && WC()->cart ) {
-	$kcp_button_total = (string) WC()->cart->get_total();
+	// Plain text in an attribute, which the stylesheet prints. WooCommerce replaces everything
+	// inside the button with its text whenever a payment method is chosen, and on page load.
+	$kcp_button_total = trim( html_entity_decode( wp_strip_all_tags( (string) WC()->cart->get_total() ), ENT_QUOTES, 'UTF-8' ) );
 }
 
 if ( ! wp_doing_ajax() ) {
@@ -90,7 +92,7 @@ if ( ! wp_doing_ajax() ) {
 		<?php
 		echo apply_filters( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WooCommerce core filter, markup escaped before filtering.
 			'woocommerce_order_button_html',
-			'<button type="submit" class="button alt kcp-button kcp-button--primary kcp-place-order__button' . esc_attr( wc_wp_theme_get_element_class_name( 'button' ) ? ' ' . wc_wp_theme_get_element_class_name( 'button' ) : '' ) . '" name="woocommerce_checkout_place_order" id="place_order" value="' . esc_attr( $order_button_text ) . '" data-value="' . esc_attr( $order_button_text ) . '"><span class="kcp-button__label">' . esc_html( $order_button_text ) . '</span>' . ( '' !== $kcp_button_total ? '<span class="kcp-button__total">' . wp_kses_post( $kcp_button_total ) . '</span>' : '' ) . '<span class="kcp-button__spinner" aria-hidden="true"></span></button>'
+			'<button type="submit" class="button alt kcp-button kcp-button--primary kcp-place-order__button' . esc_attr( wc_wp_theme_get_element_class_name( 'button' ) ? ' ' . wc_wp_theme_get_element_class_name( 'button' ) : '' ) . '" name="woocommerce_checkout_place_order" id="place_order" value="' . esc_attr( $order_button_text ) . '" data-value="' . esc_attr( $order_button_text ) . '"' . ( '' !== $kcp_button_total ? ' data-kcp-total="' . esc_attr( $kcp_button_total ) . '"' : '' ) . '>' . esc_html( $order_button_text ) . '</button>'
 		);
 		?>
 

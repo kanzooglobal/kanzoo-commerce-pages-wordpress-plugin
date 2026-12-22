@@ -11,20 +11,26 @@
  *
  * @var int  $order_id       Order id.
  * @var bool $show_downloads Whether downloads should be listed.
+ * @var WC_Order|null $order Order that is not in the database, used by the admin preview.
  */
 
 defined( 'ABSPATH' ) || exit;
 
-$kcp_order = wc_get_order( $order_id );
+$kcp_order = isset( $order ) && \Kanzoo\CommercePages\Preview\Sample::is_sample( $order ) ? $order : wc_get_order( $order_id );
 
 if ( ! $kcp_order instanceof WC_Order ) {
 	return;
 }
 
-// The address and the action links are only for the signed in customer who owns the order:
-// this template also serves the public tracking page, and the links carry the order key.
+// The address and the action links are only for the customer who owns the order: this template also
+// serves the public tracking page, and the links carry the order key.
 $kcp_is_owner = is_user_logged_in() && $kcp_order->get_user_id() === get_current_user_id();
-$kcp_actions  = $kcp_is_owner ? array_diff_key( wc_get_account_orders_actions( $kcp_order ), array( 'view' => true ) ) : array();
+
+// A guest proves with the secret key in the link that the order is theirs, as in WooCommerce.
+$kcp_key      = isset( $_GET['key'] ) && is_string( $_GET['key'] ) ? sanitize_text_field( wp_unslash( $_GET['key'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- compared with the order key, changes nothing.
+$kcp_is_guest = ! is_user_logged_in() && 0 === $kcp_order->get_user_id() && '' !== $kcp_key && hash_equals( $kcp_order->get_order_key(), $kcp_key );
+
+$kcp_actions = $kcp_is_owner || $kcp_is_guest ? array_diff_key( wc_get_account_orders_actions( $kcp_order ), array( 'view' => true ) ) : array();
 
 $kcp_items = $kcp_order->get_items( apply_filters( 'woocommerce_purchase_order_item_types', 'line_item' ) );
 
@@ -119,7 +125,7 @@ if ( $kcp_show_downloads ) {
 do_action( 'woocommerce_after_order_details', $kcp_order );
 
 // On the tracking page the shop owner can hide the address block entirely.
-$kcp_show_customer_details = $kcp_is_owner;
+$kcp_show_customer_details = $kcp_is_owner || $kcp_is_guest;
 
 if ( \Kanzoo\CommercePages\Template_Loader::instance()->is_active( 'tracking' ) && ! \Kanzoo\CommercePages\Settings::flag( 'tracking', 'show_addresses' ) ) {
 	$kcp_show_customer_details = false;

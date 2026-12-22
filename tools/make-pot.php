@@ -263,9 +263,9 @@ uasort(
 	}
 );
 
-$version = '1.3.0';
+$version = '';
 
-if ( preg_match( "/const VERSION\s*=\s*'([^']+)'/", (string) file_get_contents( $root . '/kanzoo-commerce-pages.php' ), $m ) ) {
+if ( preg_match( '/^\s*\*\s*Version:\s*(\S+)/m', (string) file_get_contents( $root . '/kanzoo-commerce-pages.php' ), $m ) ) {
 	$version = $m[1];
 }
 

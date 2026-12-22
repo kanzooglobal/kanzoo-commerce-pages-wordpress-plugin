@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace Kanzoo\CommercePages\Tracking;
 
+use Kanzoo\CommercePages\Preview\Real_Page;
+use Kanzoo\CommercePages\Preview\Sample;
 use Kanzoo\CommercePages\Settings;
 use Kanzoo\CommercePages\Template_Loader;
 
@@ -46,7 +48,7 @@ final class Tracking {
 
 		ob_start();
 
-		printf( '<div class="%s">', esc_attr( kcp_wrapper_classes( 'tracking' ) ) );
+		kcp_open_wrapper( 'tracking' );
 
 		/**
 		 * Fires before the Kanzoo order tracking markup.
@@ -55,7 +57,11 @@ final class Tracking {
 		 */
 		do_action( 'kcp_before_order_tracking' );
 
-		\WC_Shortcode_Order_Tracking::output( array() );
+		if ( Real_Page::is_showing( 'tracking-result' ) ) {
+			Sample::render_tracking_result();
+		} else {
+			\WC_Shortcode_Order_Tracking::output( array() );
+		}
 
 		/**
 		 * Fires after the Kanzoo order tracking markup.
@@ -64,7 +70,7 @@ final class Tracking {
 		 */
 		do_action( 'kcp_after_order_tracking' );
 
-		echo '</div>';
+		kcp_close_wrapper();
 
 		$html = (string) ob_get_clean();
 
@@ -243,6 +249,10 @@ final class Tracking {
 	public function customer_notes( \WC_Order $order ): array {
 		if ( ! Settings::flag( 'tracking', 'show_notes' ) ) {
 			return array();
+		}
+
+		if ( Sample::is_sample( $order ) ) {
+			return Sample::notes();
 		}
 
 		$notes = wc_get_order_notes(

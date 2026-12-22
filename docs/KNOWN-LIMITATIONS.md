@@ -15,11 +15,12 @@ block-only shipping extensions), this plugin is not the right fit.
 ## 2. What has and has not been tested on a real store
 
 Since 1.3.5 `tests/e2e/` runs the checkout, cart, account and tracking pages in a real browser on
-WordPress 7.2 and WooCommerce 11.4.1, and places orders with Cash on Delivery. See
-`docs/TESTING.md`.
+WordPress 7.2 and WooCommerce 11.4.1, and places orders with Cash on Delivery. Since 1.4.0 the layout
+is also measured on Storefront, Hello Elementor with Elementor pages, and the WordPress default
+themes. See `docs/TESTING.md`.
 
-**Not** tested: online payment gateways (including SSLCommerz, Stripe and PayPal), page builders
-(including Elementor), premium themes (including XStore), and currency switchers. Place a test
+**Not** tested: real online payment gateways (including SSLCommerz, Stripe and PayPal), page builders
+other than Elementor, commercial themes (including XStore), and currency switchers. Place a test
 order on a staging site with your own combination before going live.
 
 ## 3. No PHPUnit suite
@@ -40,11 +41,9 @@ surprised. `docs/COMPATIBILITY.md` documents each swap and why.
 
 When "Same as delivery address" is selected, billing fields are filled from the shipping
 fields — client side by script, server side by a `woocommerce_checkout_posted_data` filter.
-Custom **billing** fields added by other plugins that have no `shipping_` counterpart are not
-mirrored; if such a field is required, it stays in the visible billing section, which is only
-shown when the customer chooses a separate billing address. If you add required custom billing
-fields, test this path, or hook `kcp_checkout_delivery_extra_fields` to move them into the
-delivery section.
+Custom **billing** fields added by other plugins that have no `shipping_` counterpart cannot be
+filled that way. They are shown below the choice of billing address, whichever is chosen. Hook
+`kcp_checkout_delivery_extra_fields` to show them in the delivery section instead.
 
 ## 6. Shipping methods live in a table
 
@@ -93,11 +92,18 @@ The web font option loads one family with a weight list. Multiple families, loca
 `font-display` control are not offered. Use a custom stack or a dedicated font plugin for
 anything more involved.
 
-## 13. Live preview is partial by design
+## 13. What the preview cannot show
 
-Colours, spacing, typography and radii update live. Layout, copy and toggle changes need a save
-or a refresh, because they change the rendered markup rather than a CSS variable. The Refresh
-button is right there in the preview toolbar.
+The preview is the shop's real page with sample products, but nothing in it can reach the outside.
+A payment method that loads its card fields from its own servers may therefore show an empty box.
+The preview also leaves out what depends on a real visitor, such as saved cards.
+
+Opening a preview changes nothing in the shop, with two exceptions that come from other plugins:
+
+* A tracking pixel, which is a picture on another site, is still loaded. Server-side reports and
+  scripts that send data are stopped, but a browser cannot tell a pixel from a product photo.
+* A plugin that saves an option of its own while a page is shown can still do so. Page builders keep
+  generated styles in options, and refusing that would show the page unstyled.
 
 ## 14. A full name cannot always be split correctly
 
@@ -120,3 +126,24 @@ The consent snapshot stores when the customer accepted and which policy URLs wer
 time. It does not store the *content* of those pages, so if a policy is later edited there is no
 record of what the customer actually read. Stores with a regulatory need for that should keep
 dated revisions of the policy pages themselves.
+
+## 17. Block themes keep WooCommerce's order received page
+
+On a block theme (Twenty Twenty-Two and later, and any theme with a Site Editor) WooCommerce shows its
+own "Order confirmation" template after an order, whatever the checkout page contains. The Kanzoo
+thank you page appears on classic themes only.
+
+WooCommerce 8.0 does the same with the cart and the checkout: on a block theme it shows its own blocks
+instead of what is on the page. From 8.1 on the Kanzoo cart and checkout are shown.
+
+## 18. Browsers from before 2025 measure the screen
+
+Chrome before 132 and Safari before 18.4 do not have what the layout needs to follow the page. They
+follow the width of the screen, which is what every version before 1.4.0 did. Nothing is missing, but
+a page beside a theme sidebar can be tight.
+
+## 19. On phones the Tab key reaches the order summary last in some browsers
+
+On phones the order summary is shown above the form, but in the page it comes after it. Chrome and
+Edge from version 137 on follow what is shown. In Safari and Firefox a customer with a keyboard or a screen
+reader still meets the summary after the order button. Nothing is out of reach.

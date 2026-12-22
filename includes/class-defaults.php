@@ -459,10 +459,10 @@ final class Defaults {
 				'type'    => 'int',
 				'default' => 900,
 				'min'     => 480,
-				'max'     => 1400,
+				'max'     => CSS_Generator::MAX_BREAKPOINT,
 				'unit'    => 'px',
 				'label'   => __( 'Mobile breakpoint', 'kanzoo-commerce-pages' ),
-				'help'    => __( 'Below this width the interfaces switch to a single column.', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'When your theme gives the page less room than this, it switches to a single column. A sidebar counts: what matters is the space the page gets, not the size of the screen.', 'kanzoo-commerce-pages' ),
 			),
 			'style_isolation'    => array(
 				'type'    => 'bool',
@@ -668,7 +668,7 @@ final class Defaults {
 					'wc_default'        => __( 'Hand the address forms back to WooCommerce (billing form plus its own “Ship to a different address?” checkbox)', 'kanzoo-commerce-pages' ),
 				),
 				'label'   => __( 'Billing address behaviour', 'kanzoo-commerce-pages' ),
-				'help'    => __( 'Controls how the billing address is collected when the cart also collects a delivery address. When WooCommerce does not collect a separate delivery address (virtual carts, shipping disabled, or “force shipping to billing address”) a single billing section is shown instead and this setting does not apply. The last option is a genuine hand-back: WooCommerce renders both address forms itself, styled to match, and the Kanzoo address sections are not used.', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'Controls how the billing address is collected when the cart also collects a delivery address. When WooCommerce does not collect a separate delivery address (virtual carts, shipping disabled, or “force shipping to billing address”) a single billing section is shown instead and this setting does not apply. A signed-in customer whose account has another billing address starts with that address, also with the first option. The last option is a genuine hand-back: WooCommerce renders both address forms itself, styled to match, and the Kanzoo address sections are not used.', 'kanzoo-commerce-pages' ),
 			),
 			'ship_different_label'   => array(
 				'type'    => 'text',
@@ -784,7 +784,7 @@ final class Defaults {
 				'type'    => 'bool',
 				'default' => false,
 				'label'   => __( 'Show the order total in the place order button', 'kanzoo-commerce-pages' ),
-				'help'    => __( 'The total is supplied by WooCommerce as its own AJAX fragment, so it stays correct when shipping, coupons, taxes, fees or currency change.', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'The total comes from WooCommerce and stays correct when shipping, coupons, taxes, fees or currency change.', 'kanzoo-commerce-pages' ),
 			),
 			'marketing_save_user'    => array(
 				'type'    => 'bool',

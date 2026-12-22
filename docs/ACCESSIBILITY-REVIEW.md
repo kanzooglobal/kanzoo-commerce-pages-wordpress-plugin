@@ -66,9 +66,13 @@ with a screen reader on a live install, which is listed as a required manual tes
 
 * Every control is reachable and operable by keyboard; there are no click-only handlers on
   non-interactive elements.
-* DOM order matches visual order in every layout, including the mobile reflow — the summary
-  moves with CSS `order` only inside a flex container where it is a complementary block, and
-  the interactive sections stay in reading order.
+* DOM order matches visual order, with one exception: on a narrow page the order summary is shown
+  above the form with CSS `order` while it follows the form in the document. It is a complementary
+  block, and the sections to fill in stay in reading order. "Always visible at the bottom" removes
+  the exception.
+* On touch screens fields use at least 16px text, so that a phone does not zoom into the page, and
+  links, checkboxes and small buttons react on an area larger than they look.
+* The discount code being typed, and the focus, survive a refresh of the totals.
 * Without JavaScript the checkout still works: WooCommerce's native submit path is intact, the
   billing mirror runs server side, and the mobile summary renders expanded because the
   `hidden` attribute is only applied where the script can undo it.

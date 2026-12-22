@@ -13,15 +13,8 @@ use Kanzoo\CommercePages\Preview;
 
 defined( 'ABSPATH' ) || exit;
 
-$kcp_preview_views = array(
-	'design'   => 'checkout',
-	'checkout' => 'checkout',
-	'cart'     => 'cart',
-	'account'  => 'account',
-	'tracking' => 'tracking',
-);
-
-$kcp_view = $kcp_preview_views[ $group ] ?? '';
+$kcp_views  = Preview::views_for( $group );
+$kcp_config = $kcp_views ? Preview::config( $group ) : array();
 ?>
 <div class="kcp-settings">
 
@@ -54,28 +47,45 @@ $kcp_view = $kcp_preview_views[ $group ] ?? '';
 		</form>
 	</div>
 
-	<?php if ( '' !== $kcp_view ) : ?>
-		<div class="kcp-settings__preview kcp-panel" data-kcp-preview>
+	<?php if ( $kcp_views ) : ?>
+		<div class="kcp-settings__preview kcp-panel" data-kcp-preview="<?php echo esc_attr( (string) wp_json_encode( $kcp_config ) ); ?>">
 			<div class="kcp-preview__bar">
 				<h2><?php esc_html_e( 'Preview', 'kanzoo-commerce-pages' ); ?></h2>
 
+				<?php if ( count( $kcp_views ) > 1 ) : ?>
+					<label class="kcp-preview__view">
+						<span class="screen-reader-text"><?php esc_html_e( 'Page to preview', 'kanzoo-commerce-pages' ); ?></span>
+						<select data-kcp-preview-view>
+							<?php foreach ( $kcp_views as $kcp_view ) : ?>
+								<option value="<?php echo esc_attr( $kcp_view ); ?>"><?php echo esc_html( Preview::label( $kcp_view ) ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</label>
+				<?php endif; ?>
+
 				<div class="kcp-preview__devices" role="group" aria-label="<?php esc_attr_e( 'Preview width', 'kanzoo-commerce-pages' ); ?>">
-					<button type="button" class="button is-active" data-kcp-preview-width="100%"><?php esc_html_e( 'Desktop', 'kanzoo-commerce-pages' ); ?></button>
-					<button type="button" class="button" data-kcp-preview-width="820px"><?php esc_html_e( 'Tablet', 'kanzoo-commerce-pages' ); ?></button>
-					<button type="button" class="button" data-kcp-preview-width="390px"><?php esc_html_e( 'Mobile', 'kanzoo-commerce-pages' ); ?></button>
+					<button type="button" class="button is-active" aria-pressed="true" data-kcp-preview-width="1280"><?php esc_html_e( 'Desktop', 'kanzoo-commerce-pages' ); ?></button>
+					<button type="button" class="button" aria-pressed="false" data-kcp-preview-width="820"><?php esc_html_e( 'Tablet', 'kanzoo-commerce-pages' ); ?></button>
+					<button type="button" class="button" aria-pressed="false" data-kcp-preview-width="390"><?php esc_html_e( 'Mobile', 'kanzoo-commerce-pages' ); ?></button>
 				</div>
 
 				<button type="button" class="button" data-kcp-preview-refresh><?php esc_html_e( 'Refresh', 'kanzoo-commerce-pages' ); ?></button>
 			</div>
 
-			<p class="description"><?php esc_html_e( 'Colours, spacing, typography and radii update as you type. Layout and copy changes appear after saving or refreshing. Preview data is sample data — no order can be placed from here.', 'kanzoo-commerce-pages' ); ?></p>
+			<p class="description kcp-preview__status" role="status" data-kcp-preview-status></p>
 
-			<div class="kcp-preview__frame">
-				<iframe title="<?php esc_attr_e( 'Kanzoo interface preview', 'kanzoo-commerce-pages' ); ?>"
-					src="<?php echo esc_url( Preview::url( $kcp_view ) ); ?>"
-					data-kcp-preview-frame
-					loading="lazy"></iframe>
+			<p class="kcp-preview__links">
+				<a href="<?php echo esc_url( Preview::url( $kcp_views[0] ) ); ?>" target="_blank" rel="noopener" data-kcp-preview-open><?php esc_html_e( 'Open in a new tab', 'kanzoo-commerce-pages' ); ?><span class="screen-reader-text"> <?php esc_html_e( '(opens in a new tab)', 'kanzoo-commerce-pages' ); ?></span></a>
+				<a class="kcp-preview__skip" href="#kcp-preview-end"><?php esc_html_e( 'Skip the preview', 'kanzoo-commerce-pages' ); ?></a>
+			</p>
+
+			<div class="kcp-preview__frame" data-kcp-preview-stage>
+				<noscript>
+					<iframe title="<?php esc_attr_e( 'Kanzoo interface preview', 'kanzoo-commerce-pages' ); ?>" src="<?php echo esc_url( Preview::url( $kcp_views[0] ) ); ?>"></iframe>
+				</noscript>
 			</div>
+
+			<span id="kcp-preview-end" tabindex="-1"></span>
 		</div>
 	<?php endif; ?>
 

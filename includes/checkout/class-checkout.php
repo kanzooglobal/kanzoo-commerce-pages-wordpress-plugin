@@ -29,6 +29,16 @@ final class Checkout {
 	private bool $hooks_prepared = false;
 
 	/**
+	 * Fields that together make up an address, without their billing_ or shipping_ prefix.
+	 */
+	private const PLACE_PARTS = array( 'country', 'address_1', 'address_2', 'city', 'state', 'postcode' );
+
+	/**
+	 * The parts of an address, with the name of the person.
+	 */
+	private const ADDRESS_PARTS = array( 'first_name', 'last_name', 'full_name', 'company', 'country', 'address_1', 'address_2', 'city', 'state', 'postcode' );
+
+	/**
 	 * Tracks whether the billing form hooks have already been fired this request.
 	 */
 	private bool $billing_hooks_fired = false;
@@ -44,11 +54,19 @@ final class Checkout {
 	public function register(): void {
 		add_filter( 'woocommerce_checkout_fields', array( $this, 'filter_checkout_fields' ), 20 );
 		add_filter( 'woocommerce_checkout_posted_data', array( $this, 'mirror_billing_from_delivery' ), 20 );
+		add_action( 'woocommerce_before_checkout_process', array( $this, 'mirror_billing_country' ), 5 );
 		add_action( 'woocommerce_checkout_update_order_review', array( $this, 'mirror_billing_for_order_review' ), 5 );
+		add_action( 'woocommerce_after_checkout_validation', array( $this, 'report_copied_fields_once' ), 5, 2 );
 		add_filter( 'woocommerce_ship_to_different_address_checked', array( $this, 'force_ship_to_different_address' ) );
 		add_filter( 'woocommerce_update_order_review_fragments', array( $this, 'add_review_fragments' ) );
 		add_filter( 'woocommerce_checkout_show_terms', array( $this, 'show_terms' ) );
 		add_filter( 'woocommerce_order_button_text', array( $this, 'filter_order_button_text' ), 20 );
+		add_filter( 'woocommerce_country_locale_field_selectors', array( $this, 'keep_country_first' ) );
+		add_filter( 'default_checkout_shipping_phone', array( $this, 'default_delivery_phone' ) );
+
+		foreach ( self::PLACE_PARTS as $part ) {
+			add_filter( 'default_checkout_shipping_' . $part, array( $this, 'default_delivery_address' ), 5, 2 );
+		}
 	}
 
 	/**
@@ -89,6 +107,26 @@ final class Checkout {
 		}
 
 		return implode( ', ', $labels );
+	}
+
+	/**
+	 * Whether every part of the order has a delivery method, so a delivery price can be shown.
+	 *
+	 * @since 1.4.0
+	 *
+	 * @return bool
+	 */
+	public function has_chosen_rate(): bool {
+		$packages = \WC()->shipping() ? \WC()->shipping()->get_packages() : array();
+		$chosen   = \WC()->session ? (array) \WC()->session->get( 'chosen_shipping_methods', array() ) : array();
+
+		foreach ( $packages as $index => $package ) {
+			if ( ! isset( $package['rates'][ $chosen[ $index ] ?? '' ] ) ) {
+				return false;
+			}
+		}
+
+		return (bool) $packages;
 	}
 
 	/**
@@ -145,7 +183,7 @@ final class Checkout {
 
 		ob_start();
 
-		printf( '<div class="%s">', esc_attr( kcp_wrapper_classes( 'checkout' ) ) );
+		kcp_open_wrapper( 'checkout' );
 
 		/**
 		 * Fires before the Kanzoo checkout markup.
@@ -169,7 +207,7 @@ final class Checkout {
 		 */
 		do_action( 'kcp_after_checkout' );
 
-		echo '</div>';
+		kcp_close_wrapper();
 
 		$html = (string) ob_get_clean();
 
@@ -311,6 +349,46 @@ final class Checkout {
 	}
 
 	/**
+	 * Billing fields that the delivery address cannot fill in, such as a tax number.
+	 *
+	 * They stay on screen while the billing address itself is a hidden copy. Otherwise a shop
+	 * that asks for one could not receive orders: the customer would be told to fill in a
+	 * field that is nowhere to be seen.
+	 *
+	 * @since 1.4.0
+	 *
+	 * @param \WC_Checkout $checkout Checkout instance.
+	 * @return array<int,string>
+	 */
+	public function billing_only_keys( \WC_Checkout $checkout ): array {
+		if ( ! $this->delivery_uses_shipping() || $this->billing_entered_directly() || 'always_full' === $this->billing_mode() ) {
+			return array();
+		}
+
+		$delivery  = (array) $checkout->get_checkout_fields( 'shipping' );
+		$elsewhere = array_merge( $this->contact_field_keys(), $this->delivery_extra_billing_keys( $checkout ) );
+		$keys      = array();
+
+		foreach ( (array) $checkout->get_checkout_fields( 'billing' ) as $key => $field ) {
+			$part = str_starts_with( (string) $key, 'billing_' ) ? substr( (string) $key, 8 ) : (string) $key;
+
+			if ( in_array( $key, $elsewhere, true ) || isset( $delivery[ 'shipping_' . $part ] ) ) {
+				continue;
+			}
+
+			// A shop that took an optional part of the address, such as the company, out of the
+			// delivery form has no wish to see it appear here.
+			if ( empty( $field['required'] ) && in_array( $part, self::ADDRESS_PARTS, true ) ) {
+				continue;
+			}
+
+			$keys[] = (string) $key;
+		}
+
+		return $keys;
+	}
+
+	/**
 	 * Renders the contact section.
 	 *
 	 * @param \WC_Checkout $checkout Checkout instance.
@@ -382,6 +460,8 @@ final class Checkout {
 	 * @return void
 	 */
 	public function render_fields( array $fields, \WC_Checkout $checkout, array $only = array(), array $skip = array() ): void {
+		$own = isset( $fields['billing_address_1'] ) && $this->delivery_uses_shipping() ? $this->saved_billing() : array();
+
 		foreach ( $fields as $key => $field ) {
 			if ( $only && ! in_array( $key, $only, true ) ) {
 				continue;
@@ -390,8 +470,63 @@ final class Checkout {
 				continue;
 			}
 
-			woocommerce_form_field( $key, $field, $checkout->get_value( $key ) );
+			if ( 'billing_state' === $key && isset( $own['billing_country'] ) ) {
+				// Otherwise the list has the states of the country in the session.
+				$field['country'] = $own['billing_country'];
+			}
+
+			woocommerce_form_field( $key, $field, $own[ $key ] ?? $checkout->get_value( $key ) );
 		}
+	}
+
+	/**
+	 * The billing address saved in the customer's account, when the checkout is about to hide it.
+	 *
+	 * With "same as delivery" preselected, WooCommerce's session soon holds the delivery address
+	 * for both. A customer who then picks "use a different billing address" expects to find the
+	 * one from the account, not a copy of the delivery address to type over.
+	 *
+	 * @since 1.4.0
+	 *
+	 * @return array<string,string> Field values keyed by field id, empty when there is nothing to add.
+	 */
+	private function saved_billing(): array {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- only decides which values are shown; what was just posted always wins.
+		if ( ! empty( $_POST ) || ! is_user_logged_in() || $this->billing_entered_directly() || $this->billing_is_separate() ) {
+			return array();
+		}
+
+		$current = \WC()->customer;
+		$account = new \WC_Customer( get_current_user_id() );
+
+		if ( ! $current || '' === (string) $account->get_billing_address_1() ) {
+			return array();
+		}
+
+		$saved = array();
+
+		foreach ( $account->get_billing() as $part => $value ) {
+			if ( ! in_array( $part, self::ADDRESS_PARTS, true ) ) {
+				continue;
+			}
+
+			$typed    = (string) $current->{"get_billing_$part"}();
+			$delivery = (string) $current->{"get_shipping_$part"}();
+
+			// WooCommerce fills an empty billing state with the shop's own, so there it means nothing.
+			$is_filler = 'state' === $part && '' === $delivery;
+
+			if ( $typed !== (string) $value && $typed !== $delivery && ! $is_filler ) {
+				// Another billing address was entered during this visit, which is newer.
+				return array();
+			}
+
+			$saved[ 'billing_' . $part ] = (string) $value;
+		}
+
+		$saved[ Name_Mode::BILLING_FIELD ] = Name_Mode::combine( (string) $account->get_billing_first_name(), (string) $account->get_billing_last_name() );
+
+		return $saved;
 	}
 
 	/**
@@ -581,7 +716,8 @@ final class Checkout {
 	 * Whether the customer is entering a separate billing address.
 	 *
 	 * The posted value wins so the choice survives validation errors and AJAX refreshes;
-	 * otherwise the configured default applies.
+	 * otherwise the configured default applies. "Same as delivery" is no default for a customer
+	 * whose account has another billing address: the order and the account would lose it.
 	 *
 	 * @return bool
 	 */
@@ -602,7 +738,116 @@ final class Checkout {
 			return $posted;
 		}
 
-		return 'different_default' === $mode;
+		return 'different_default' === $mode || $this->has_other_billing_address();
+	}
+
+	/**
+	 * Whether a signed in customer has a billing address that is not the delivery address.
+	 *
+	 * @return bool
+	 */
+	private function has_other_billing_address(): bool {
+		$current = \WC()->customer;
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- a form that was sent carries the choice itself.
+		if ( ! empty( $_POST ) || ! is_user_logged_in() || ! $current || ! $this->billing_selector_visible() ) {
+			return false;
+		}
+
+		if ( '' === (string) $current->get_billing_address_1() || '' === (string) $current->get_shipping_address_1() ) {
+			return false;
+		}
+
+		if ( self::addresses_differ( $current, self::PLACE_PARTS ) ) {
+			return true;
+		}
+
+		// WooCommerce keeps the place in the session as it is typed, but not the names. After
+		// "same as delivery" was chosen in this visit, only the account still knows both.
+		$account = new \WC_Customer( get_current_user_id() );
+		$names   = Settings::flag( 'checkout', 'show_company' ) ? array( 'first_name', 'last_name', 'company' ) : array( 'first_name', 'last_name' );
+
+		return ! self::addresses_differ( $account, self::PLACE_PARTS ) && self::addresses_differ( $account, $names );
+	}
+
+	/**
+	 * Whether a customer's billing and delivery address are different.
+	 *
+	 * @param \WC_Customer      $customer Customer.
+	 * @param array<int,string> $parts    Address parts to compare.
+	 * @return bool
+	 */
+	private static function addresses_differ( \WC_Customer $customer, array $parts ): bool {
+		foreach ( $parts as $part ) {
+			$billing  = trim( (string) $customer->{"get_billing_$part"}() );
+			$delivery = trim( (string) $customer->{"get_shipping_$part"}() );
+
+			// WooCommerce fills an empty billing state with the shop's own, so there it means nothing.
+			if ( 0 !== strcasecmp( $billing, $delivery ) && ! ( 'state' === $part && '' === $delivery ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Keeps the delivery address that a signed in customer typed earlier in this visit.
+	 *
+	 * When both addresses are the same, WooCommerce takes the delivery address for a copy of the
+	 * billing address and shows the one from the account again. In the Modern layout it is the other
+	 * way round. The order would go to the old address.
+	 *
+	 * @since 1.4.0
+	 *
+	 * @param mixed  $value Value WooCommerce is about to show.
+	 * @param string $input Field id, such as `shipping_city`.
+	 * @return mixed
+	 */
+	public function default_delivery_address( $value, $input = '' ) {
+		$current = \WC()->customer;
+		$part    = substr( (string) $input, 9 );
+
+		if ( ! $current || ! in_array( $part, self::PLACE_PARTS, true ) || ! is_user_logged_in() || ! Template_Loader::instance()->is_active( 'checkout' ) ) {
+			return $value;
+		}
+
+		if ( ! $this->delivery_uses_shipping() || $this->billing_entered_directly() || '' === (string) $current->get_shipping_country() || self::addresses_differ( $current, self::PLACE_PARTS ) ) {
+			return $value;
+		}
+
+		$account = new \WC_Customer( get_current_user_id() );
+		$is_copy = true;
+
+		foreach ( self::PLACE_PARTS as $name ) {
+			$is_copy = $is_copy && (string) $current->{"get_shipping_$name"}() === (string) $account->{"get_billing_$name"}();
+		}
+
+		// The billing address from the account: WooCommerce's own checkout or cart copied it.
+		return $is_copy ? $value : $current->{"get_shipping_$part"}();
+	}
+
+	/**
+	 * Offers the phone number from the customer's billing address for the delivery.
+	 *
+	 * The Modern layout asks for one number. WooCommerce saves it with the billing address, and
+	 * most accounts have none for delivery.
+	 *
+	 * @since 1.4.0
+	 *
+	 * @param mixed $value Saved delivery phone.
+	 * @return mixed
+	 */
+	public function default_delivery_phone( $value ) {
+		if ( ( is_string( $value ) && '' !== trim( $value ) ) || ! Template_Loader::instance()->is_active( 'checkout' ) ) {
+			return $value;
+		}
+
+		if ( ! \WC()->customer || ! $this->delivery_uses_shipping() || $this->billing_entered_directly() || $this->billing_is_separate() ) {
+			return $value;
+		}
+
+		return \WC()->customer->get_billing_phone();
 	}
 
 	/**
@@ -668,7 +913,9 @@ final class Checkout {
 		 * name, company, country, street, town/city, state, postcode, email, phone.
 		 *
 		 * Nothing here is locale specific — the country field decides which of these
-		 * WooCommerce actually shows and what it calls them.
+		 * WooCommerce actually shows, what it calls them, and in which order the street,
+		 * city, state and postcode come. That order is WooCommerce's own unless the
+		 * country has another one, such as postcode before city in Germany.
 		 */
 		$priorities = $classic
 			? array(
@@ -676,11 +923,6 @@ final class Checkout {
 				'last_name'  => 20,
 				'company'    => 30,
 				'country'    => 40,
-				'address_1'  => 50,
-				'address_2'  => 60,
-				'city'       => 70,
-				'state'      => 80,
-				'postcode'   => 90,
 				'email'      => 100,
 				'phone'      => 110,
 			)
@@ -751,6 +993,25 @@ final class Checkout {
 	}
 
 	/**
+	 * Lets WooCommerce's script sort an address for its country without moving the country.
+	 *
+	 * The Modern layout asks for the country first, because the other fields depend on it. The
+	 * script would put it back in its usual place after the names as soon as it is changed.
+	 *
+	 * @since 1.4.0
+	 *
+	 * @param mixed $selectors Fields the script changes, and how to find them.
+	 * @return mixed
+	 */
+	public function keep_country_first( $selectors ) {
+		if ( is_array( $selectors ) && ! $this->is_classic_layout() && Assets::is_kanzoo_request( 'checkout' ) ) {
+			unset( $selectors['country'] );
+		}
+
+		return $selectors;
+	}
+
+	/**
 	 * Copies the delivery address into the billing fields when they are the same.
 	 *
 	 * Runs inside `WC_Checkout::get_posted_data()`, after WooCommerce has verified the
@@ -764,16 +1025,7 @@ final class Checkout {
 		// Untyped: see filter_checkout_fields().
 		$data = is_array( $data ) ? $data : array();
 
-		if ( ! $this->is_active() || ! $this->delivery_uses_shipping() ) {
-			return $data;
-		}
-
-		if ( $this->billing_entered_directly() ) {
-			// The customer typed the billing address; copying over it would discard it.
-			return $data;
-		}
-
-		if ( $this->billing_is_separate() ) {
+		if ( ! $this->billing_is_copied() ) {
 			return $data;
 		}
 
@@ -786,12 +1038,88 @@ final class Checkout {
 
 			$shipping_key = 'shipping_' . substr( $key, 8 );
 
-			if ( array_key_exists( $shipping_key, $data ) && '' !== (string) $data[ $shipping_key ] ) {
+			if ( ! array_key_exists( $shipping_key, $data ) ) {
+				continue;
+			}
+
+			// An empty part of the address is copied too: an apartment number from an earlier
+			// order must not stay behind. Other details, such as a phone number, are kept.
+			if ( '' !== (string) $data[ $shipping_key ] || in_array( substr( $key, 8 ), self::ADDRESS_PARTS, true ) ) {
 				$data[ $key ] = $data[ $shipping_key ];
 			}
 		}
 
 		return $data;
+	}
+
+	/**
+	 * Uses the delivery country as the billing country before WooCommerce reads an order.
+	 *
+	 * The country decides which billing fields are required. Without JavaScript the hidden one is
+	 * still the country of an earlier address, and a state could be asked for that is not on the page.
+	 *
+	 * @since 1.4.0
+	 *
+	 * @return void
+	 */
+	public function mirror_billing_country(): void {
+		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput -- WC_Checkout verified the nonce before this action, and sanitises the value when it reads it.
+		if ( isset( $_POST['shipping_country'] ) && $this->billing_is_copied() ) {
+			$_POST['billing_country'] = $_POST['shipping_country'];
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput
+	}
+
+	/**
+	 * Whether the billing address is a copy of the delivery address.
+	 *
+	 * @return bool
+	 */
+	private function billing_is_copied(): bool {
+		return $this->is_active() && $this->delivery_uses_shipping() && ! $this->billing_entered_directly() && ! $this->billing_is_separate();
+	}
+
+	/**
+	 * Keeps a missing delivery field from being reported a second time as a billing field.
+	 *
+	 * WooCommerce checks the billing address as well, which is right, but here it is a copy
+	 * the customer cannot see. Its messages would link to fields that are hidden.
+	 *
+	 * @param array<string,mixed> $data   Posted data.
+	 * @param mixed               $errors Validation errors.
+	 * @return void
+	 */
+	public function report_copied_fields_once( $data, $errors ): void {
+		// Untyped: see filter_checkout_fields().
+		unset( $data );
+
+		if ( ! $errors instanceof \WP_Error || ! $this->billing_is_copied() ) {
+			return;
+		}
+
+		$checkout = \WC()->checkout();
+		$delivery = (array) $checkout->get_checkout_fields( 'shipping' );
+		$visible  = array_merge( $this->contact_field_keys(), $this->delivery_extra_billing_keys( $checkout ) );
+
+		foreach ( $errors->get_error_codes() as $code ) {
+			if ( ! is_string( $code ) || ! preg_match( '/^billing_(.+)_(?:required|validation)$/', $code, $match ) || ! isset( $delivery[ 'shipping_' . $match[1] ] ) ) {
+				continue;
+			}
+
+			if ( in_array( 'billing_' . $match[1], $visible, true ) ) {
+				// No copy: the customer fills in this one, such as the email address.
+				continue;
+			}
+
+			$twin    = 'shipping_' . substr( $code, 8 );
+			$message = $errors->get_error_message( $code );
+			$errors->remove( $code );
+
+			if ( ! $errors->get_error_messages( $twin ) ) {
+				// Only the billing address needs it, but the field to fill in is this one.
+				$errors->add( $twin, $message, array( 'id' => 'shipping_' . $match[1] ) );
+			}
+		}
 	}
 
 	/**
@@ -806,7 +1134,7 @@ final class Checkout {
 	 * @return void
 	 */
 	public function mirror_billing_for_order_review(): void {
-		if ( ! $this->is_active() || ! $this->delivery_uses_shipping() || $this->billing_entered_directly() || $this->billing_is_separate() ) {
+		if ( ! $this->billing_is_copied() ) {
 			return;
 		}
 

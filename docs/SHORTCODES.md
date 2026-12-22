@@ -5,13 +5,13 @@ editor via the Shortcode block, in Elementor via the Shortcode widget, and in cl
 content. Assets load only on pages where a shortcode is present or on an assigned
 WooCommerce page.
 
-Attributes override the global settings **for that instance only**; they never write to the
-database.
+Attributes override the global settings **for that instance only**; they never change what is
+saved.
 
 ## `[kanzoo_checkout]`
 
 Renders the full WooCommerce checkout, including the `order-pay` and `order-received`
-endpoints.
+endpoints. On block themes WooCommerce shows its own order received page instead.
 
 | Attribute | Values | Default |
 | --- | --- | --- |

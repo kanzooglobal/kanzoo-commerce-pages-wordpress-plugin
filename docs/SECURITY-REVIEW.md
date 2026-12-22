@@ -14,7 +14,9 @@ penetration test on a live install.
 | Admin screens | `current_user_can( 'manage_woocommerce' )` on every render and every action |
 | Admin actions (`admin-post.php`) | Capability check plus `check_admin_referer()` with a per-action nonce |
 | Settings save | WordPress Settings API with `option_page_capability_*` raised to `manage_woocommerce`, plus a typed sanitise callback |
-| Preview endpoint | `manage_woocommerce` + nonce, sample data only, `X-Robots-Tag: noindex`, no order can be placed |
+| Sample preview | `manage_woocommerce` + nonce, sample data only, `X-Robots-Tag: noindex`, no order can be placed |
+| Real page preview (`kcp_preview`, `kcp_nonce`) | Ignored unless the user has `manage_woocommerce` and the nonce is valid. GET only. The cart and customer live in memory; writes to the database, cookies, e-mail and orders are blocked on the server, and a Content-Security-Policy without form targets or connections blocks them in the browser. Requests made from a preview are refused with 403 An expired link is refused rather than answered with the manager's own live page. Scheduled tasks and data the server would send to other services are refused while the page is built, because the checkout is built for a visitor and statistics plugins would not recognise the manager. What is left: pixels loaded as pictures, and options other plugins save, see KNOWN-LIMITATIONS 13 |
+| Preview drafts (`kcp_preview_draft`) | `manage_woocommerce` + nonce. Unsaved settings pass the same sanitiser as a save, are stored for 15 minutes per user, and are applied only inside that user's preview |
 | Preview `postMessage` bridge | Origin checked against `window.location.origin`; property names must match `^--kcp-[a-z0-9-]+$` and values a restrictive character class |
 
 ## Input handling
@@ -38,8 +40,9 @@ penetration test on a live install.
 * All output is escaped at the point of echo: `esc_html`, `esc_attr`, `esc_url`,
   `esc_textarea`, `wp_kses_post`.
 * The handful of unescaped echoes are WooCommerce core filter output (`woocommerce_order_button_html`,
-  `woocommerce_cart_item_remove_link`, `woocommerce_cart_item_subtotal`) or static inline SVG
-  from `kcp_icon()`. Each carries an inline `phpcs:ignore` with a justification.
+  `woocommerce_cart_item_remove_link`, `woocommerce_cart_item_subtotal`), the logo of a payment
+  gateway (made by the gateway's own code, printed as WooCommerce prints it, because
+  `wp_kses_post()` breaks inline SVG and data images) or static inline SVG from `kcp_icon()`. Each carries an inline `phpcs:ignore` with a justification.
 * `kcp_icon()` only emits from a fixed internal path table — the `$name` argument selects a
   key, it is never interpolated into the SVG.
 
@@ -61,8 +64,10 @@ Stored CSS is the classic stored-XSS risk in a design plugin, so it is handled i
   flags, gateway ids and titles. No API keys, secrets, passwords, customer records or order
   contents are included.
 * Order addresses on the tracking and order-details templates follow WooCommerce's own rule:
-  they are only shown to a logged in customer who owns the order, and the shop owner can hide
-  them entirely on the tracking page.
+  they are only shown to a logged in customer who owns the order, or to a guest whose link carries
+  the secret key of a guest order (the order received page). The tracking form asks for the order
+  number and email address only, so it never shows a guest the address. The shop owner can hide
+  addresses entirely on the tracking page.
 * Errors are never surfaced raw to customers. Gateway failures and AJAX failures produce
   friendly messages; debug detail goes to the WooCommerce logger only under `WP_DEBUG`.
 

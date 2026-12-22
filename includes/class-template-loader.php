@@ -26,6 +26,16 @@ final class Template_Loader {
 	private const SESSION_KEY = 'kcp_active_contexts';
 
 	/**
+	 * Session key used to remember the options given in a shortcode.
+	 */
+	private const OPTIONS_KEY = 'kcp_shortcode_options';
+
+	/**
+	 * Hidden field that marks a checkout form as Kanzoo's.
+	 */
+	private const FORM_FIELD = 'kcp_checkout';
+
+	/**
 	 * WooCommerce templates that only work as a set on the checkout page.
 	 *
 	 * The Kanzoo checkout form moves the payment box and the delivery options out of the
@@ -47,6 +57,16 @@ final class Template_Loader {
 	 * @var array<string,int>
 	 */
 	private array $active = array();
+
+	/**
+	 * Mark of the checkout form: which shortcode options belong to it.
+	 */
+	private string $form_key = 'default';
+
+	/**
+	 * Whether the checkout form that is being printed has its mark.
+	 */
+	private bool $form_marked = false;
 
 	/**
 	 * Singleton instance so template helpers can reach the loader.
@@ -83,6 +103,56 @@ final class Template_Loader {
 		add_filter( 'wc_get_template_part', array( $this, 'filter_template_part' ), 20, 3 );
 		add_action( 'wp', array( $this, 'maybe_activate_for_ajax' ), 1 );
 		add_action( 'wp_loaded', array( $this, 'maybe_activate_for_checkout_post' ), 5 );
+
+		// The first of these that a theme's own form has. All of them are inside the form.
+		add_action( 'woocommerce_checkout_before_customer_details', array( $this, 'mark_form' ), 0 );
+		add_action( 'woocommerce_checkout_billing', array( $this, 'mark_form' ), 0 );
+		add_action( 'woocommerce_checkout_order_review', array( $this, 'mark_form' ), 0 );
+	}
+
+	/**
+	 * Marks the checkout form as Kanzoo's.
+	 *
+	 * WooCommerce sends the whole form with every request, so the mark tells later requests which
+	 * checkout they come from, also when a shop has WooCommerce's own checkout on another page and
+	 * the customer has both open.
+	 *
+	 * @since 1.4.0
+	 *
+	 * @return void
+	 */
+	public function mark_form(): void {
+		if ( $this->form_marked || ! $this->is_active( 'checkout' ) ) {
+			return;
+		}
+
+		printf( '<input type="hidden" name="%s" value="%s" />', esc_attr( self::FORM_FIELD ), esc_attr( $this->form_key ) );
+		$this->form_marked = true;
+	}
+
+	/**
+	 * Reads the mark from the checkout form in the current request.
+	 *
+	 * @return string|null Null when the request brings no checkout form, '' when the form has no mark.
+	 */
+	private function posted_mark(): ?string {
+		$form = null;
+
+		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- routing check only; WooCommerce verifies its nonce when it processes the request.
+		if ( isset( $_POST['post_data'] ) && is_string( $_POST['post_data'] ) ) {
+			wp_parse_str( wp_unslash( $_POST['post_data'] ), $form );
+		} elseif ( isset( $_POST[ self::FORM_FIELD ] ) || isset( $_POST['woocommerce-process-checkout-nonce'] ) || isset( $_POST['_wpnonce'], $_POST['payment_method'] ) ) {
+			$form = wp_unslash( $_POST );
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+
+		if ( ! is_array( $form ) ) {
+			return null;
+		}
+
+		$mark = $form[ self::FORM_FIELD ] ?? '';
+
+		return is_string( $mark ) ? sanitize_key( $mark ) : '';
 	}
 
 	/**
@@ -155,6 +225,11 @@ final class Template_Loader {
 	 */
 	public function activate( string $context ): void {
 		$this->active[ $context ] = ( $this->active[ $context ] ?? 0 ) + 1;
+
+		if ( 'checkout' === $context ) {
+			$this->form_marked = false;
+		}
+
 		$this->remember( $context );
 	}
 
@@ -213,6 +288,66 @@ final class Template_Loader {
 	}
 
 	/**
+	 * Keeps what a checkout shortcode was told, such as another button text, for the requests that
+	 * follow.
+	 *
+	 * WooCommerce prints the order review and the payment box again after every change on the
+	 * checkout. Those requests know the settings, but not the shortcode in the page.
+	 *
+	 * @since 1.4.0
+	 *
+	 * @param array<string,mixed> $options Checked options of the shortcode.
+	 * @return void
+	 */
+	public function keep_options( array $options ): void {
+		$this->form_key = $options ? substr( md5( (string) wp_json_encode( $options ) ), 0, 12 ) : 'default';
+
+		if ( ! $options || ! function_exists( 'WC' ) || ! WC()->session || ! WC()->session->has_session() ) {
+			return;
+		}
+
+		$stored = WC()->session->get( self::OPTIONS_KEY );
+		$stored = is_array( $stored ) ? $stored : array();
+
+		if ( isset( $stored[ $this->form_key ] ) ) {
+			return;
+		}
+
+		$stored[ $this->form_key ] = $options;
+
+		// A shop has one or two of these. The limit keeps a session from growing.
+		WC()->session->set( self::OPTIONS_KEY, array_slice( $stored, -5, null, true ) );
+	}
+
+	/**
+	 * Continues the checkout the current request comes from, when that is a Kanzoo one.
+	 *
+	 * @param array<int,string> $remembered Contexts the customer has seen.
+	 * @return void
+	 */
+	private function resume_checkout( array $remembered ): void {
+		$mark = $this->posted_mark();
+
+		// Some requests, such as those for a discount code, bring no form.
+		if ( '' === $mark || ( null === $mark && ! in_array( 'checkout', $remembered, true ) ) ) {
+			return;
+		}
+
+		$this->activate( 'checkout' );
+
+		if ( ! $mark ) {
+			return;
+		}
+
+		$this->form_key = $mark;
+		$stored         = WC()->session->get( self::OPTIONS_KEY );
+
+		if ( is_array( $stored ) && isset( $stored[ $mark ] ) && is_array( $stored[ $mark ] ) ) {
+			Settings::push_overrides( 'checkout', $stored[ $mark ] );
+		}
+	}
+
+	/**
 	 * Re-activates contexts for the WooCommerce AJAX endpoints our pages talk to.
 	 *
 	 * @return void
@@ -228,7 +363,7 @@ final class Template_Loader {
 		}
 
 		$checkout_actions = array( 'update_order_review', 'checkout', 'apply_coupon', 'remove_coupon' );
-		$cart_actions     = array( 'apply_coupon', 'remove_coupon', 'update_shipping_method', 'get_cart_totals', 'remove_from_cart', 'update_order_review' );
+		$cart_actions     = array( 'apply_coupon', 'remove_coupon', 'update_shipping_method', 'get_cart_totals', 'remove_from_cart' );
 
 		$remembered = array();
 		if ( function_exists( 'WC' ) && WC()->session ) {
@@ -236,8 +371,8 @@ final class Template_Loader {
 			$remembered = is_array( $stored ) ? $stored : array();
 		}
 
-		if ( in_array( $action, $checkout_actions, true ) && in_array( 'checkout', $remembered, true ) ) {
-			$this->activate( 'checkout' );
+		if ( in_array( $action, $checkout_actions, true ) && function_exists( 'WC' ) && WC()->session ) {
+			$this->resume_checkout( $remembered );
 		}
 
 		if ( in_array( $action, $cart_actions, true ) && in_array( 'cart', $remembered, true ) ) {
@@ -251,7 +386,7 @@ final class Template_Loader {
 	 * When JavaScript is unavailable WooCommerce processes the order from
 	 * `WC_Form_Handler::checkout_action()` on `wp_loaded`, long before any shortcode has
 	 * rendered. Without this the checkout filters would silently do nothing for those
-	 * customers, so the context is restored from the session that the rendered page wrote.
+	 * customers, so the context is restored from the mark in the form.
 	 *
 	 * @return void
 	 */
@@ -261,7 +396,7 @@ final class Template_Loader {
 		}
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- routing check only; WooCommerce verifies the checkout nonce when it processes the post.
-		if ( empty( $_POST['woocommerce_checkout_place_order'] ) ) {
+		if ( empty( $_POST['woocommerce_checkout_place_order'] ) && empty( $_POST['woocommerce_checkout_update_totals'] ) ) {
 			return;
 		}
 
@@ -269,11 +404,7 @@ final class Template_Loader {
 			return;
 		}
 
-		$stored = WC()->session->get( self::SESSION_KEY );
-
-		if ( is_array( $stored ) && in_array( 'checkout', $stored, true ) ) {
-			$this->activate( 'checkout' );
-		}
+		$this->resume_checkout( array() );
 	}
 
 	/**

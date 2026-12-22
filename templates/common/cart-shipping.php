@@ -7,7 +7,7 @@
  * action so the stock checkout and cart scripts, and shipping extensions, keep working.
  *
  * @package Kanzoo\CommercePages
- * @version 1.3.5
+ * @version 1.4.0
  *
  * @var array               $package                  Shipping package.
  * @var bool                $show_package_details     Whether to show the package contents.
@@ -27,6 +27,22 @@ $kcp_available = isset( $available_methods ) && is_array( $available_methods ) ?
 $kcp_index     = isset( $index ) ? (int) $index : 0;
 $kcp_chosen    = isset( $chosen_method ) ? (string) $chosen_method : '';
 $kcp_packages  = function_exists( 'WC' ) && WC()->shipping() ? count( WC()->shipping()->get_packages() ) : 1;
+
+/*
+ * WooCommerce stores the contents of the package on every rate, for the order screen in the
+ * admin. The shopper already sees the products, so that one line is left out. It is found by its
+ * value, written the way WooCommerce writes it: its name depends on the language of the visit
+ * in which the rate was calculated.
+ */
+$kcp_contents = array();
+
+foreach ( (array) ( $package['contents'] ?? array() ) as $kcp_item ) {
+	if ( isset( $kcp_item['data'], $kcp_item['quantity'] ) && $kcp_item['data'] instanceof WC_Product ) {
+		$kcp_contents[] = $kcp_item['data']->get_name() . ' &times; ' . $kcp_item['quantity'];
+	}
+}
+
+$kcp_contents = wc_clean( implode( ', ', $kcp_contents ) );
 
 /**
  * Formats the cost of a shipping rate, respecting the store tax display settings.
@@ -75,7 +91,8 @@ $kcp_format_cost = static function ( WC_Shipping_Rate $rate ): string {
 					<?php
 					$kcp_slug = sanitize_title( $kcp_method->id );
 					$kcp_id   = 'shipping_method_' . $kcp_index . '_' . $kcp_slug;
-					$kcp_meta = array_filter( (array) $kcp_method->get_meta_data() );
+					$kcp_meta = array_diff( array_filter( (array) $kcp_method->get_meta_data(), 'is_scalar' ), array( '', $kcp_contents ) );
+					$kcp_note = kcp_shipping_method_note( $kcp_method );
 					?>
 					<label class="kcp-radio-card kcp-radio-card--shipping" for="<?php echo esc_attr( $kcp_id ); ?>">
 						<input type="radio"
@@ -87,6 +104,9 @@ $kcp_format_cost = static function ( WC_Shipping_Rate $rate ): string {
 							<?php checked( $kcp_chosen, $kcp_method->id ); ?> />
 						<span class="kcp-radio-card__body">
 							<span class="kcp-radio-card__title"><?php echo wp_kses_post( $kcp_method->get_label() ); ?></span>
+							<?php if ( '' !== $kcp_note ) : ?>
+								<span class="kcp-radio-card__meta"><?php echo wp_kses_post( $kcp_note ); ?></span>
+							<?php endif; ?>
 							<?php if ( $kcp_meta ) : ?>
 								<span class="kcp-radio-card__meta">
 									<?php foreach ( $kcp_meta as $kcp_meta_key => $kcp_meta_value ) : ?>

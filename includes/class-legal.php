@@ -491,7 +491,8 @@ final class Legal {
 	 * @return void
 	 */
 	public function validate_consent(): void {
-		if ( ! $this->consent_required() ) {
+		// Another checkout form in the shop has no such box to tick.
+		if ( ! $this->consent_required() || ! Template_Loader::instance()->is_active( 'checkout' ) ) {
 			return;
 		}
 

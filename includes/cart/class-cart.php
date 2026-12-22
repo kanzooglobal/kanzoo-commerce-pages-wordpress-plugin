@@ -55,7 +55,7 @@ final class Cart {
 
 		ob_start();
 
-		printf( '<div class="%s">', esc_attr( kcp_wrapper_classes( 'cart' ) ) );
+		kcp_open_wrapper( 'cart' );
 
 		/**
 		 * Fires before the Kanzoo cart markup.
@@ -73,7 +73,7 @@ final class Cart {
 		 */
 		do_action( 'kcp_after_cart' );
 
-		echo '</div>';
+		kcp_close_wrapper();
 
 		$html = (string) ob_get_clean();
 

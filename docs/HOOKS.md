@@ -65,7 +65,10 @@ add_action( 'kcp_before_checkout', function () {
 | `kcp_order_tracking_details` | `array $rows`, `WC_Order $order` | Supply shipment tracking rows |
 | `kcp_account_endpoint_icon` | `string $icon`, `string $endpoint` | Set the icon for an account endpoint |
 | `kcp_design_presets` | `array $presets` | Register your own preset |
-| `kcp_preview_sample_data` | `array $data` | Change the admin preview sample data |
+| `kcp_preview_sample_data` | `array $data` | Change the data of the sample preview |
+| `kcp_preview_page_id` | `int $page_id, string $context` | Which page the preview shows for `checkout`, `cart`, `account` or `tracking` |
+| `kcp_preview_products` | `int[] $ids` | Products in the sample cart of the preview |
+| `kcp_preview_writable_tables` | `string[] $tables` | Database tables that may still change while a preview page is built |
 | `kcp_replaced_content` | `string $html`, `string $context`, `string $original` | Adjust Method B content replacement |
 | `kcp_checkout_layout_mode` | `string $mode` | Force `modern` or `classic` per request |
 | `kcp_checkout_billing_mode` | `string $mode` | Override the resolved billing address behaviour |

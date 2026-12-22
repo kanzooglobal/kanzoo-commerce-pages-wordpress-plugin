@@ -19,6 +19,7 @@
  */
 
 use Kanzoo\CommercePages\Checkout\Checkout;
+use Kanzoo\CommercePages\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -35,6 +36,18 @@ if ( ! $checkout->is_registration_enabled() && $checkout->is_registration_requir
 			'warning'
 		)
 	);
+
+	// WooCommerce's own login form was replaced by the panel in the layout, which is not shown here.
+	if ( 'yes' === get_option( 'woocommerce_enable_checkout_login_reminder' ) || Settings::flag( 'checkout', 'show_signin' ) ) {
+		kcp_get_template( 'checkout/section-login', array( 'required' => true ) );
+	} else {
+		printf(
+			'<p><a class="kcp-button kcp-button--primary" href="%s">%s</a></p>',
+			esc_url( wc_get_page_permalink( 'myaccount' ) ),
+			esc_html__( 'Log in', 'woocommerce' )
+		);
+	}
+
 	return;
 }
 

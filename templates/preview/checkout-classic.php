@@ -21,7 +21,7 @@ $kcp_country   = function_exists( 'WC' ) && WC()->countries
 	? ( WC()->countries->countries[ WC()->countries->get_base_country() ] ?? '' )
 	: '';
 ?>
-<div class="<?php echo esc_attr( kcp_wrapper_classes( 'checkout' ) ); ?>">
+<?php kcp_open_wrapper( 'checkout' ); ?>
 	<div class="kcp-checkout__inner">
 
 		<div class="kcp-checkout__header">
@@ -267,12 +267,7 @@ $kcp_country   = function_exists( 'WC' ) && WC()->countries
 							<div class="kcp-place-order">
 								<?php kcp_get_template( 'preview/part-legal' ); ?>
 
-								<button type="button" class="kcp-button kcp-button--primary kcp-place-order__button" aria-disabled="true" tabindex="-1">
-									<span class="kcp-button__label"><?php echo esc_html( Settings::text( 'checkout', 'button_text' ) ); ?></span>
-									<?php if ( ! empty( $kcp_settings['button_show_total'] ) ) : ?>
-										<span class="kcp-button__total"><?php echo esc_html( (string) $kcp_sample['total'] ); ?></span>
-									<?php endif; ?>
-								</button>
+								<button type="button" class="kcp-button kcp-button--primary kcp-place-order__button"<?php echo empty( $kcp_settings['button_show_total'] ) ? '' : ' data-kcp-total="' . esc_attr( (string) $kcp_sample['total'] ) . '"'; ?> aria-disabled="true" tabindex="-1"><?php echo esc_html( Settings::text( 'checkout', 'button_text' ) ); ?></button>
 							</div>
 						</div>
 					</section>
@@ -284,4 +279,4 @@ $kcp_country   = function_exists( 'WC' ) && WC()->countries
 
 		</div>
 	</div>
-</div>
+<?php kcp_close_wrapper(); ?>

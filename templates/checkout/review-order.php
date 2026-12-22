@@ -43,7 +43,7 @@ $kcp_show_coupon = Settings::flag( 'checkout', 'show_coupon' ) && wc_coupons_ena
 				continue;
 			}
 
-			$kcp_quantity  = (int) $kcp_item['quantity'];
+			$kcp_quantity  = wc_stock_amount( $kcp_item['quantity'] );
 			$kcp_name      = method_exists( $kcp_cart, 'get_item_product_name' ) ? $kcp_cart->get_item_product_name( $kcp_item, $kcp_product ) : $kcp_product->get_name();
 			$kcp_thumbnail = $kcp_show_thumbs
 				? $kcp_product->get_image( 'woocommerce_thumbnail', array( 'class' => 'kcp-line__image', 'alt' => '' ) )
@@ -135,14 +135,15 @@ $kcp_show_coupon = Settings::flag( 'checkout', 'show_coupon' ) && wc_coupons_ena
 					<?php
 					// The selectable rates live in the delivery column; this row shows the
 					// resulting cost so the totals stay complete.
-					$kcp_has_rate = $kcp_controller instanceof \Kanzoo\CommercePages\Checkout\Checkout
-						? '' !== $kcp_controller->chosen_shipping_summary()
-						: false;
-
-					if ( $kcp_has_rate ) {
+					if ( $kcp_controller instanceof \Kanzoo\CommercePages\Checkout\Checkout && $kcp_controller->has_chosen_rate() ) {
 						echo wp_kses_post( $kcp_cart->get_cart_shipping_total() );
 					} else {
-						echo '<span class="kcp-summary__shipping-note">' . esc_html__( 'Calculated at the next step', 'kanzoo-commerce-pages' ) . '</span>';
+						// Without a method the cost is zero, which WooCommerce would print as "Free!".
+						echo '<span class="kcp-summary__shipping-note">' . (
+							WC()->customer && WC()->customer->has_calculated_shipping() && WC()->customer->get_shipping_country()
+								? esc_html__( 'Not available for this address', 'kanzoo-commerce-pages' )
+								: esc_html__( 'Enter your address to see available options', 'kanzoo-commerce-pages' )
+						) . '</span>';
 					}
 					?>
 				</td>

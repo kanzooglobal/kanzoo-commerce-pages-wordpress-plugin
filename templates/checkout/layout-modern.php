@@ -112,14 +112,17 @@ $kcp_wc_address = $kcp_controller instanceof \Kanzoo\CommercePages\Checkout\Chec
 
 		</div>
 
-		<div class="kcp-checkout__aside">
+		<?php
+		// On a narrow page the summary shoppers can open sits above the form. The one that is
+		// always visible stays below it.
+		$kcp_mobile_mode = (string) ( $kcp_settings['mobile_summary'] ?? 'collapsed' );
+		?>
+		<div class="kcp-checkout__aside<?php echo 'static' === $kcp_mobile_mode ? '' : ' kcp-checkout__aside--top'; ?>">
 			<?php do_action( 'kcp_before_order_summary' ); ?>
 
 			<?php do_action( 'woocommerce_checkout_before_order_review_heading' ); ?>
 
 			<?php
-			$kcp_mobile_mode = (string) ( $kcp_settings['mobile_summary'] ?? 'collapsed' );
-
 			// The collapsed state is expressed as a class and only takes effect below the
 			// mobile breakpoint. The content is never marked hidden server-side, because on
 			// desktop the reveal button is display:none and the summary would be
@@ -130,10 +133,16 @@ $kcp_wc_address = $kcp_controller instanceof \Kanzoo\CommercePages\Checkout\Chec
 				$kcp_classes[] = 'kcp-summary--sticky';
 			}
 
-			if ( 'collapsed' === $kcp_mobile_mode ) {
+			// Both can be opened and closed. They differ in how they start.
+			if ( 'static' !== $kcp_mobile_mode ) {
 				$kcp_classes[] = 'kcp-summary--collapsed';
 			}
+
+			if ( 'expanded' === $kcp_mobile_mode ) {
+				$kcp_classes[] = 'is-open';
+			}
 			?>
+			<noscript><style>.kcp-page .kcp-summary__content{display:block!important}</style></noscript>
 			<div class="<?php echo esc_attr( implode( ' ', $kcp_classes ) ); ?>" data-kcp-summary data-kcp-summary-mode="<?php echo esc_attr( $kcp_mobile_mode ); ?>">
 				<button type="button"
 					class="kcp-summary__toggle"

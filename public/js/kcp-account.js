@@ -42,7 +42,28 @@
 				sync();
 			} );
 
-			window.addEventListener( 'resize', sync );
+			this.watchWidth( toggle, sync );
+		},
+
+		/**
+		 * Runs a callback when the space the page is given changes.
+		 *
+		 * The layout follows its own width, which can change while the window does not: a theme
+		 * sidebar opens, or a page builder tab becomes visible.
+		 *
+		 * @param {Element}  element  Element inside the page.
+		 * @param {Function} callback Callback.
+		 */
+		watchWidth: function ( element, callback ) {
+			var box = element.closest( '.kcp-fit' ) || element.parentNode;
+
+			if ( window.ResizeObserver ) {
+				new window.ResizeObserver( function () {
+					window.requestAnimationFrame( callback );
+				} ).observe( box );
+			}
+
+			window.addEventListener( 'resize', callback );
 		},
 
 		bindAuthTabs: function () {

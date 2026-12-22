@@ -32,7 +32,7 @@ do_action( 'woocommerce_before_account_navigation' );
 
 	<ul class="kcp-account-nav__list" id="kcp-account-nav-list">
 		<?php foreach ( $kcp_items as $kcp_endpoint => $kcp_label ) : ?>
-			<?php $kcp_is_active = wc_is_current_account_menu_item( $kcp_endpoint ); ?>
+			<?php $kcp_is_active = function_exists( 'wc_is_current_account_menu_item' ) ? wc_is_current_account_menu_item( $kcp_endpoint ) : str_contains( wc_get_account_menu_item_classes( $kcp_endpoint ), 'is-active' ); ?>
 			<li class="woocommerce-MyAccount-navigation-link woocommerce-MyAccount-navigation-link--<?php echo esc_attr( $kcp_endpoint ); ?> kcp-account-nav__item<?php echo $kcp_is_active ? ' is-active' : ''; ?>">
 				<a class="kcp-account-nav__link" href="<?php echo esc_url( wc_get_account_endpoint_url( $kcp_endpoint ) ); ?>"<?php echo $kcp_is_active ? ' aria-current="page"' : ''; ?>>
 					<?php if ( $kcp_show_icons && $kcp_account instanceof \Kanzoo\CommercePages\Account\Account ) : ?>

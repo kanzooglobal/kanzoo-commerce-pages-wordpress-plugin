@@ -52,7 +52,7 @@ do_action( 'kcp_before_delivery_section' );
 			<input id="ship-to-different-address-checkbox" type="checkbox" name="ship_to_different_address" value="1" tabindex="-1" checked />
 		</div>
 
-		<div class="kcp-fields">
+		<div class="kcp-fields woocommerce-shipping-fields__field-wrapper">
 			<?php $controller->render_fields( (array) $checkout->get_checkout_fields( 'shipping' ), $checkout ); ?>
 
 			<?php
@@ -79,7 +79,7 @@ do_action( 'kcp_before_delivery_section' );
 		do_action( 'woocommerce_before_checkout_billing_form', $checkout );
 		?>
 
-		<div class="kcp-fields">
+		<div class="kcp-fields woocommerce-billing-fields__field-wrapper">
 			<?php
 			$controller->render_fields(
 				(array) $checkout->get_checkout_fields( 'billing' ),

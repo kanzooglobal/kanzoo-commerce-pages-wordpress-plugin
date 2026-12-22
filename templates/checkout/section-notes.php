@@ -27,7 +27,7 @@ if ( $kcp_fields ) :
 			<h2 class="kcp-section__title" id="kcp-notes-heading"><?php echo esc_html( Settings::text( 'checkout', 'notes_title' ) ); ?></h2>
 		</div>
 
-		<div class="kcp-fields">
+		<div class="kcp-fields woocommerce-additional-fields__field-wrapper">
 			<?php foreach ( $kcp_fields as $kcp_key => $kcp_field ) : ?>
 				<?php woocommerce_form_field( $kcp_key, $kcp_field, $checkout->get_value( $kcp_key ) ); ?>
 			<?php endforeach; ?>

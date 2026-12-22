@@ -34,8 +34,12 @@ final class Activator {
 			update_option( 'kcp_installed_at', gmdate( 'c' ), false );
 		}
 
-		update_option( 'kcp_version', KCP_VERSION, false );
-		update_option( 'kcp_db_version', DB_VERSION, false );
+		if ( '' === (string) get_option( 'kcp_version', '' ) ) {
+			// With an older version in here, Plugin::maybe_upgrade() still has to bring the settings
+			// up to date. It writes the version when that is done.
+			update_option( 'kcp_version', KCP_VERSION, false );
+			update_option( 'kcp_db_version', DB_VERSION, false );
+		}
 
 		if ( ! get_option( 'kcp_wizard_complete' ) ) {
 			update_option( 'kcp_activation_redirect', 'yes', false );

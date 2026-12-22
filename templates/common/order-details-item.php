@@ -34,7 +34,7 @@ $kcp_thumbnail  = ( $kcp_show_image && $product instanceof WC_Product )
 			<?php if ( '' !== $kcp_thumbnail ) : ?>
 				<div class="kcp-line__media">
 					<?php echo wp_kses_post( $kcp_thumbnail ); ?>
-					<span class="kcp-line__badge" aria-hidden="true"><?php echo esc_html( (string) $item->get_quantity() ); ?></span>
+					<span class="kcp-line__badge" aria-hidden="true"><?php echo esc_html( (string) ( $item->get_quantity() + $order->get_qty_refunded_for_item( $item_id ) ) ); ?></span>
 				</div>
 			<?php endif; ?>
 
@@ -57,10 +57,18 @@ $kcp_thumbnail  = ( $kcp_show_image && $product instanceof WC_Product )
 
 				<span class="kcp-line__qty product-quantity">
 					<?php
+					$kcp_quantity = esc_html( (string) $item->get_quantity() );
+					$kcp_refunded = $order->get_qty_refunded_for_item( $item_id );
+
+					if ( $kcp_refunded ) {
+						// A refunded quantity is negative.
+						$kcp_quantity = '<del>' . $kcp_quantity . '</del> <ins>' . esc_html( (string) ( $item->get_quantity() + $kcp_refunded ) ) . '</ins>';
+					}
+
 					echo wp_kses_post(
 						apply_filters(
 							'woocommerce_order_item_quantity_html',
-							' <strong class="product-quantity">' . sprintf( '&times;&nbsp;%s', esc_html( (string) $item->get_quantity() ) ) . '</strong>',
+							' <strong class="product-quantity">' . sprintf( '&times;&nbsp;%s', $kcp_quantity ) . '</strong>',
 							$item
 						)
 					);

@@ -118,6 +118,7 @@ class WC_Shortcode_Cart { public static function output( $a ) {} }
 class WC_Shortcode_My_Account { public static function output( $a ) {} }
 class WC_Shortcode_Order_Tracking { public static function output( $a ) {} }
 class WC_Order {}
+class WC_Session_Handler {}
 class WC_Product {}
 class WC_Shipping_Rate {}
 class WC_DateTime {}

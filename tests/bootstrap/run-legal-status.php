@@ -44,6 +44,9 @@ if ( ! isset( $input['from'] ) && empty( $input['settings'] ) ) {
 
 Kanzoo\CommercePages\Plugin::instance()->boot();
 
+// WordPress runs this on `init`, which the stand-in for WordPress does not have.
+Kanzoo\CommercePages\Plugin::instance()->maybe_upgrade();
+
 $legal  = Kanzoo\CommercePages\Plugin::instance()->get( 'legal' );
 $status = $legal->status();
 

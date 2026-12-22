@@ -133,3 +133,15 @@ function is_cart() { return (bool) kcp_request( 'is_cart' ); }
 function is_checkout() { return (bool) kcp_request( 'is_checkout' ); }
 function is_account_page() { return (bool) kcp_request( 'is_account_page' ); }
 function is_order_received_page() { return (bool) kcp_request( 'is_order_received_page' ); }
+
+/**
+ * Enough of WooCommerce's session for the preview's in-memory one to extend.
+ */
+class WC_Session_Handler {
+	/**
+	 * Session values.
+	 *
+	 * @var array<string,mixed>
+	 */
+	protected $_data = array(); // phpcs:ignore PSR2.Classes.PropertyDeclaration.Underscore -- WooCommerce's name.
+}

@@ -18,6 +18,7 @@
 			this.bindStepper();
 			this.bindCalculator();
 			this.bindMiniCartRemoval();
+			this.measureTotals();
 
 			if ( cartSettings.ajaxUpdates ) {
 				this.bindAjaxQuantity();
@@ -271,6 +272,22 @@
 		 */
 		fallbackReload: function () {
 			window.location.reload();
+		},
+
+		/**
+		 * Tells the stylesheet how tall the totals are, so that on a low screen they stop
+		 * where the checkout button can still be seen.
+		 */
+		measureTotals: function () {
+			var panel = document.querySelector( '.kcp-cart__totals--sticky' );
+
+			if ( ! panel || ! window.ResizeObserver ) {
+				return;
+			}
+
+			new window.ResizeObserver( function () {
+				panel.style.setProperty( '--kcp-panel-height', panel.offsetHeight + 'px' );
+			} ).observe( panel );
 		},
 
 		bindCalculator: function () {

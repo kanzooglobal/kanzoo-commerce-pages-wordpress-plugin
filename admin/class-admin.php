@@ -12,7 +12,6 @@ namespace Kanzoo\CommercePages\Admin;
 use Kanzoo\CommercePages\CSS_Generator;
 use Kanzoo\CommercePages\Defaults;
 use Kanzoo\CommercePages\Page_Manager;
-use Kanzoo\CommercePages\Preview;
 use Kanzoo\CommercePages\Sanitizer;
 use Kanzoo\CommercePages\Settings;
 use Kanzoo\CommercePages\System_Status;
@@ -76,7 +75,6 @@ final class Admin {
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
 		add_action( 'admin_notices', array( $this, 'notices' ) );
 		add_action( 'admin_init', array( $this, 'maybe_redirect_to_wizard' ) );
-		add_action( 'update_option_' . Settings::OPTION, array( Settings::class, 'flush' ) );
 		add_filter( 'plugin_action_links_' . KCP_PLUGIN_BASENAME, array( $this, 'plugin_action_links' ) );
 
 		$this->tools->register();
@@ -205,17 +203,11 @@ final class Admin {
 			'kcp-admin',
 			'KanzooCommercePagesAdmin',
 			array(
-				'previewUrls' => array(
-					'checkout' => Preview::url( 'checkout' ),
-					'cart'     => Preview::url( 'cart' ),
-					'account'  => Preview::url( 'account' ),
-					'tracking' => Preview::url( 'tracking' ),
-				),
-				'i18n'        => array(
-					'chooseImage' => __( 'Choose an image', 'kanzoo-commerce-pages' ),
-					'useImage'    => __( 'Use this image', 'kanzoo-commerce-pages' ),
-					'copied'      => __( 'System report copied to the clipboard.', 'kanzoo-commerce-pages' ),
-					'copyFailed'  => __( 'Copying failed. Select the text and copy it manually.', 'kanzoo-commerce-pages' ),
+				'i18n' => array(
+					'chooseImage'  => __( 'Choose an image', 'kanzoo-commerce-pages' ),
+					'useImage'     => __( 'Use this image', 'kanzoo-commerce-pages' ),
+					'copied'       => __( 'System report copied to the clipboard.', 'kanzoo-commerce-pages' ),
+					'copyFailed'   => __( 'Copying failed. Select the text and copy it manually.', 'kanzoo-commerce-pages' ),
 					'confirmReset' => __( 'Reset these settings to their defaults? This cannot be undone.', 'kanzoo-commerce-pages' ),
 				),
 			)

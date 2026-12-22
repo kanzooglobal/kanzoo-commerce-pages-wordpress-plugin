@@ -24,7 +24,7 @@ $kcp_settings = Settings::group( 'checkout' );
 $kcp_layout   = 'single' === ( $kcp_settings['layout'] ?? 'split' ) ? 'single' : 'split';
 $kcp_full_name = 'full' === ( $kcp_settings['name_mode'] ?? 'first_last' );
 ?>
-<div class="<?php echo esc_attr( kcp_wrapper_classes( 'checkout' ) ); ?>">
+<?php kcp_open_wrapper( 'checkout' ); ?>
 	<div class="kcp-checkout__inner">
 
 		<div class="kcp-checkout__header">
@@ -186,20 +186,23 @@ $kcp_full_name = 'full' === ( $kcp_settings['name_mode'] ?? 'first_last' );
 						<div class="kcp-place-order">
 							<?php kcp_get_template( 'preview/part-legal' ); ?>
 
-							<button type="button" class="kcp-button kcp-button--primary kcp-place-order__button" aria-disabled="true" tabindex="-1">
-								<span class="kcp-button__label"><?php echo esc_html( Settings::text( 'checkout', 'button_text' ) ); ?></span>
-								<?php if ( ! empty( $kcp_settings['button_show_total'] ) ) : ?>
-									<span class="kcp-button__total"><?php echo esc_html( (string) $kcp_sample['total'] ); ?></span>
-								<?php endif; ?>
-							</button>
+							<button type="button" class="kcp-button kcp-button--primary kcp-place-order__button"<?php echo empty( $kcp_settings['button_show_total'] ) ? '' : ' data-kcp-total="' . esc_attr( (string) $kcp_sample['total'] ) . '"'; ?> aria-disabled="true" tabindex="-1"><?php echo esc_html( Settings::text( 'checkout', 'button_text' ) ); ?></button>
 						</div>
 					</div>
 				</section>
 
 			</div>
 
-			<div class="kcp-checkout__aside">
-				<div class="kcp-summary<?php echo ! empty( $kcp_settings['sticky_summary'] ) ? ' kcp-summary--sticky' : ''; ?>">
+			<?php $kcp_mobile_mode = (string) ( $kcp_settings['mobile_summary'] ?? 'collapsed' ); ?>
+			<div class="kcp-checkout__aside<?php echo 'static' === $kcp_mobile_mode ? '' : ' kcp-checkout__aside--top'; ?>">
+				<div class="kcp-summary<?php echo ! empty( $kcp_settings['sticky_summary'] ) ? ' kcp-summary--sticky' : ''; ?><?php echo 'static' === $kcp_mobile_mode ? '' : ' kcp-summary--collapsed'; ?><?php echo 'expanded' === $kcp_mobile_mode ? ' is-open' : ''; ?>">
+					<div class="kcp-summary__toggle" aria-hidden="true">
+						<span class="kcp-summary__toggle-label">
+							<?php echo kcp_icon( 'bag', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static inline SVG. ?>
+							<span class="kcp-summary__toggle-text"><?php 'collapsed' === $kcp_mobile_mode ? esc_html_e( 'Show order summary', 'kanzoo-commerce-pages' ) : esc_html_e( 'Hide order summary', 'kanzoo-commerce-pages' ); ?></span>
+							<?php echo kcp_icon( 'chevron', 18, 'kcp-summary__chevron' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static inline SVG. ?>
+						</span>
+					</div>
 					<h2 class="kcp-summary__title"><?php echo esc_html( Settings::text( 'checkout', 'summary_title' ) ); ?></h2>
 
 					<div class="kcp-summary__content">
@@ -269,4 +272,4 @@ $kcp_full_name = 'full' === ( $kcp_settings['name_mode'] ?? 'first_last' );
 
 		</div>
 	</div>
-</div>
+<?php kcp_close_wrapper(); ?>

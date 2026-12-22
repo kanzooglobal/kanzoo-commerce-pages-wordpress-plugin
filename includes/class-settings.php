@@ -216,6 +216,15 @@ final class Settings {
 	}
 
 	/**
+	 * Makes the next read start from the stored option again. Writes nothing.
+	 *
+	 * @return void
+	 */
+	public static function forget(): void {
+		self::$cache = null;
+	}
+
+	/**
 	 * Clears the runtime cache and bumps the generated CSS version.
 	 *
 	 * @return void

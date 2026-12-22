@@ -23,11 +23,20 @@
 		init: function () {
 			this.form = document.querySelector( 'form.checkout' );
 
+			// Billing values that the delivery address was copied over, by field id.
+			this.ownBilling = {};
+
+			// Delivery values that a billing field does not take, by field id.
+			this.refusedBilling = {};
+			this.statesReady = false;
+
 			this.bindSummary();
+			this.measureSummary();
 			this.bindLoginToggle();
 			this.bindBillingToggle();
 			this.bindShipToDifferent();
 			this.bindCoupon();
+			this.keepConsent();
 			this.bindSubmitState();
 			this.bindWooEvents();
 			this.syncBillingChoice( false );
@@ -92,6 +101,9 @@
 				return window.getComputedStyle( toggle ).display !== 'none';
 			};
 
+			// What the shopper chose. The wide layout is always open and must not change it.
+			var open = 'collapsed' !== summary.getAttribute( 'data-kcp-summary-mode' );
+
 			var sync = function ( expanded ) {
 				summary.classList.toggle( 'is-open', expanded );
 				toggle.setAttribute( 'aria-expanded', expanded ? 'true' : 'false' );
@@ -103,28 +115,64 @@
 				}
 			};
 
-			var applyViewport = function () {
+			var applyLayout = function () {
 				if ( ! isCollapsible() ) {
-					// Desktop: always expanded, and report it as such to assistive tech.
+					// Two columns: always expanded, and report it as such to assistive tech.
 					summary.classList.add( 'is-open' );
 					toggle.setAttribute( 'aria-expanded', 'true' );
 					return;
 				}
 
-				sync( summary.classList.contains( 'is-open' ) );
+				sync( open );
 			};
 
-			if ( 'collapsed' !== summary.getAttribute( 'data-kcp-summary-mode' ) ) {
-				summary.classList.add( 'is-open' );
-			}
-
-			applyViewport();
+			applyLayout();
 
 			toggle.addEventListener( 'click', function () {
-				sync( ! summary.classList.contains( 'is-open' ) );
+				open = ! summary.classList.contains( 'is-open' );
+				sync( open );
 			} );
 
-			window.addEventListener( 'resize', applyViewport );
+			this.watchWidth( summary, applyLayout );
+		},
+
+		/**
+		 * Tells the stylesheet how tall the order summary is.
+		 *
+		 * A summary that stays in view while the form scrolls has to stop higher up when it is
+		 * taller than the screen, or its total could not be reached until the end of the form.
+		 */
+		measureSummary: function () {
+			var panel = document.querySelector( '.kcp-summary--sticky' );
+
+			if ( ! panel || ! window.ResizeObserver ) {
+				return;
+			}
+
+			new window.ResizeObserver( function () {
+				panel.style.setProperty( '--kcp-panel-height', panel.offsetHeight + 'px' );
+			} ).observe( panel );
+		},
+
+		/**
+		 * Runs a callback when the space the page is given changes.
+		 *
+		 * The layout follows its own width, which can change while the window does not: a theme
+		 * sidebar opens, or a page builder tab becomes visible.
+		 *
+		 * @param {Element}  element  Element inside the page.
+		 * @param {Function} callback Callback.
+		 */
+		watchWidth: function ( element, callback ) {
+			var box = element.closest( '.kcp-fit' ) || element.parentNode;
+
+			if ( window.ResizeObserver ) {
+				new window.ResizeObserver( function () {
+					window.requestAnimationFrame( callback );
+				} ).observe( box );
+			}
+
+			window.addEventListener( 'resize', callback );
 		},
 
 		/**
@@ -147,23 +195,48 @@
 			var toggle = document.querySelector( '[data-kcp-login-toggle]' );
 			var panel = document.getElementById( 'kcp-login-panel' );
 
-			if ( ! toggle || ! panel ) {
-				return;
-			}
+			var show = function ( open ) {
+				panel.hidden = ! open;
 
-			toggle.addEventListener( 'click', function () {
-				var expanded = 'true' === toggle.getAttribute( 'aria-expanded' );
+				if ( toggle ) {
+					toggle.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
+				}
 
-				toggle.setAttribute( 'aria-expanded', expanded ? 'false' : 'true' );
-				panel.hidden = expanded;
-
-				if ( ! expanded ) {
+				if ( open ) {
 					var field = panel.querySelector( 'input:not([type="hidden"])' );
 					if ( field ) {
 						// The panel sits above the checkout form, so bring it into view.
 						field.focus();
 					}
 				}
+			};
+
+			// "An account is already registered with your email address. Please log in." WooCommerce's
+			// script would open its own form, which is not on this page or is inside our panel.
+			document.addEventListener( 'click', function ( event ) {
+				var link = event.target.closest ? event.target.closest( 'a.showlogin' ) : null;
+
+				if ( ! link || ! link.closest( '.kcp-page' ) ) {
+					return;
+				}
+
+				if ( panel ) {
+					event.preventDefault();
+					event.stopPropagation();
+					show( true );
+				} else if ( ! document.querySelector( 'form.login, form.woocommerce-form--login' ) && settings.accountUrl ) {
+					event.preventDefault();
+					event.stopPropagation();
+					window.location.href = settings.accountUrl;
+				}
+			}, true );
+
+			if ( ! toggle || ! panel ) {
+				return;
+			}
+
+			toggle.addEventListener( 'click', function () {
+				show( panel.hidden );
 			} );
 
 			// Starts open after a failed sign in.
@@ -254,6 +327,10 @@
 
 			fields.hidden = ! separate;
 
+			if ( opening ) {
+				this.restoreBilling();
+			}
+
 			// Only on opening: redrawing again would close a dropdown the customer has open.
 			if ( opening && $ ) {
 				// WooCommerce only upgrades dropdowns that are visible, and these were not when
@@ -300,44 +377,143 @@
 				return;
 			}
 
-			var shippingFields = this.form.querySelectorAll( '[id^="shipping_"]' );
+			var self = this;
+			var changes = [];
+			var copy = document.querySelector( '[data-kcp-billing-fields]' );
 
-			Array.prototype.forEach.call( shippingFields, function ( field ) {
-				if ( ! field.id ) {
+			Array.prototype.forEach.call( this.form.querySelectorAll( '[id^="shipping_"]' ), function ( field ) {
+				var id = field.id.replace( /^shipping_/, 'billing_' );
+				var billing = document.getElementById( id );
+
+				// Only the hidden copy. An email or phone on screen is the customer's own, even when the
+				// shop asks for the recipient's as well.
+				if ( ! billing || ! copy || ! copy.contains( billing ) || 'checkbox' === billing.type || 'radio' === billing.type || billing.value === field.value ) {
 					return;
 				}
 
-				var billing = document.getElementById( field.id.replace( /^shipping_/, 'billing_' ) );
-
-				if ( ! billing || billing === field ) {
+				// A list without this value, such as a country the shop does not sell to. Trying again
+				// after each refresh would cause the next refresh, for ever. The server copies it anyway.
+				if ( self.refusedBilling[ id ] === field.value ) {
 					return;
 				}
 
-				if ( 'checkbox' === billing.type || 'radio' === billing.type ) {
-					return;
+				if ( ! ( id in self.ownBilling ) ) {
+					self.ownBilling[ id ] = billing.value;
 				}
 
-				if ( billing.value === field.value ) {
-					return;
-				}
+				changes.push( [ id, field.value ] );
+			} );
 
-				billing.value = field.value;
+			// Only now, because another country empties the state before it could be read.
+			changes.forEach( function ( change ) {
+				self.setAddressField( change[ 0 ], change[ 1 ] );
+			} );
 
-				// Rebuilds the list of states for the new country, so the state copied next
-				// has a matching option. `refresh` is WooCommerce's own event for this.
-				if ( $ && 'billing_country' === billing.id ) {
-					$( billing ).trigger( 'refresh' );
+			changes.forEach( function ( change ) {
+				var billing = document.getElementById( change[ 0 ] );
+
+				if ( self.statesReady && billing && billing.value !== change[ 1 ] ) {
+					self.refusedBilling[ change[ 0 ] ] = change[ 1 ];
 				}
 			} );
 		},
 
 		/**
-		 * Asks WooCommerce to recalculate the order review.
+		 * Puts back the billing address that the delivery address was copied over: the one from
+		 * the customer's account, or the one typed before choosing "same as delivery".
 		 */
-		triggerUpdate: function () {
-			if ( $ ) {
-				$( document.body ).trigger( 'update_checkout' );
+		restoreBilling: function () {
+			var own = this.ownBilling;
+			var country = document.getElementById( 'billing_country' );
+
+			this.ownBilling = {};
+			this.refusedBilling = {};
+
+			// Without a street there was no address, only the shop's default country. That one is needed
+			// when the shop does not sell to the delivery country, or sells to one country only.
+			if ( 'billing_address_1' in own && '' === own.billing_address_1 ) {
+				if ( own.billing_country && country && ( '' === country.value || 'hidden' === country.type ) ) {
+					this.setAddressField( 'billing_country', own.billing_country );
+				}
+
+				return;
 			}
+
+			// The country first, because it decides which states there are.
+			Object.keys( own ).sort( function ( a, b ) {
+				return ( 'billing_country' === b ) - ( 'billing_country' === a );
+			} ).forEach( function ( id ) {
+				this.setAddressField( id, own[ id ] );
+			}, this );
+		},
+
+		/**
+		 * Fills in one part of an address.
+		 *
+		 * @param {string} id    Field id.
+		 * @param {string} value Value.
+		 */
+		setAddressField: function ( id, value ) {
+			var field = document.getElementById( id );
+
+			if ( ! field ) {
+				return;
+			}
+
+			field.value = value;
+
+			// Rebuilds the list of states for the country, so that the state has a matching option.
+			if ( $ && ( 'billing_country' === id || ( 'billing_state' === id && field.value !== value ) ) ) {
+				if ( 'billing_country' === id ) {
+					this.refusedBilling = {};
+				}
+
+				this.refreshStates();
+				document.getElementById( id ).value = value;
+			}
+		},
+
+		/**
+		 * Asks WooCommerce for the states of the billing country. Its event for this can put another
+		 * field in place of the state.
+		 */
+		refreshStates: function () {
+			var country = document.getElementById( 'billing_country_field' );
+			var state = document.getElementById( 'billing_state_field' );
+			var place = null;
+
+			// A shop without a state in the delivery address has its billing state apart from the
+			// hidden billing country, where WooCommerce does not look for it.
+			if ( country && state && state.closest( '.kcp-billing-own-fields' ) ) {
+				place = document.createComment( '' );
+				state.parentNode.replaceChild( place, state );
+				country.parentNode.insertBefore( state, country.nextSibling );
+			}
+
+			$( '#billing_country' ).trigger( 'refresh' );
+
+			if ( place ) {
+				place.parentNode.replaceChild( document.getElementById( 'billing_state_field' ), place );
+			}
+		},
+
+		/**
+		 * Asks WooCommerce to recalculate the order review.
+		 *
+		 * @param {Object} [options] Options of WooCommerce's `update_checkout` event.
+		 */
+		triggerUpdate: function ( options ) {
+			if ( $ ) {
+				$( document.body ).trigger( 'update_checkout', options );
+			}
+		},
+
+		/**
+		 * The same after a discount code, which can bring free delivery. WooCommerce then chooses the
+		 * delivery method again, unless the page insists on the one that is selected now.
+		 */
+		updateAfterCoupon: function () {
+			this.triggerUpdate( { update_shipping_method: false } );
 		},
 
 		/* ------------------------------------------------------------------
@@ -375,6 +551,67 @@
 					}
 				}
 			} );
+
+			document.addEventListener( 'focusin', function ( event ) {
+				self.couponActive = event.target.matches( '[data-kcp-coupon-input]' );
+
+				if ( self.couponActive ) {
+					self.couponField = event.target;
+				}
+			} );
+
+			document.addEventListener( 'focusout', function ( event ) {
+				var field = event.target;
+
+				// The field also loses focus when WooCommerce replaces it, a moment before it is
+				// gone. Only a shopper who left a field that is still there is done with it.
+				window.setTimeout( function () {
+					if ( field === self.couponField && field.isConnected && field !== document.activeElement ) {
+						self.couponActive = false;
+					}
+				}, 0 );
+			} );
+		},
+
+		/**
+		 * Puts back the discount code being typed.
+		 *
+		 * WooCommerce replaces the whole order review after every change of address, delivery or
+		 * payment, and the coupon field is part of it.
+		 */
+		keepCoupon: function () {
+			var before = this.couponField;
+			var field = document.querySelector( '[data-kcp-coupon-input]' );
+
+			if ( ! before || ! field || before === field ) {
+				return;
+			}
+
+			this.couponField = field;
+
+			if ( '' === field.value ) {
+				field.value = before.value;
+			}
+
+			if ( this.couponActive && ( ! document.activeElement || document.activeElement === document.body ) ) {
+				field.focus( { preventScroll: true } );
+				field.setSelectionRange( before.selectionStart, before.selectionEnd );
+			}
+		},
+
+		/**
+		 * Keeps the box for the store policies ticked when WooCommerce prints the payment box
+		 * again. It does so itself for its own terms box, but does not know about this one.
+		 */
+		keepConsent: function () {
+			var before = this.consentField;
+			var field = document.getElementById( 'kcp_legal_consent' );
+
+			if ( field && before && field !== before ) {
+				field.checked = before.checked;
+			}
+
+			this.consentField = field;
 		},
 
 		/**
@@ -423,6 +660,15 @@
 			body.append( 'security', button.getAttribute( 'data-nonce' ) || '' );
 			body.append( 'coupon_code', code );
 
+			// A code can be limited to certain customers, whom WooCommerce knows by this.
+			var email = document.getElementById( 'billing_email' );
+
+			if ( email && email.value ) {
+				body.append( 'billing_email', email.value );
+			}
+
+			var refused = true;
+
 			window.fetch( this.wcEndpoint( 'apply_coupon' ), {
 				method: 'POST',
 				credentials: 'same-origin',
@@ -432,15 +678,22 @@
 					return response.text();
 				} )
 				.then( function ( html ) {
-					var isError = html.indexOf( 'woocommerce-error' ) !== -1;
+					// Block themes get their notices with other class names.
+					var isError = /\b(woocommerce-error|is-error)\b/.test( html );
 
+					refused = isError;
 					self.feedback( self.textFromHtml( html ), isError ? 'error' : 'success' );
 
-					if ( ! isError && input ) {
-						input.value = '';
+					if ( ! isError ) {
+						// The review may have been replaced while the code was being checked.
+						[ input, self.couponField, document.querySelector( '[data-kcp-coupon-input]' ) ].forEach( function ( field ) {
+							if ( field ) {
+								field.value = '';
+							}
+						} );
 					}
 
-					self.triggerUpdate();
+					self.updateAfterCoupon();
 				} )
 				.catch( function () {
 					self.feedback( i18n.errorGeneric || '', 'error' );
@@ -448,6 +701,12 @@
 				.then( function () {
 					button.classList.remove( 'is-loading' );
 					button.disabled = false;
+
+					// Switching the button off took the keyboard focus away from it. After a code that was
+					// accepted there is nothing to correct, and a phone would open its keyboard.
+					if ( refused && ( ! document.activeElement || document.activeElement === document.body ) ) {
+						( document.querySelector( '[data-kcp-coupon-input]' ) || button ).focus( { preventScroll: true } );
+					}
 				} );
 		},
 
@@ -471,7 +730,7 @@
 				} )
 				.then( function ( html ) {
 					self.feedback( self.textFromHtml( html ), 'success' );
-					self.triggerUpdate();
+					self.updateAfterCoupon();
 				} )
 				.catch( function () {
 					self.feedback( i18n.errorGeneric || '', 'error' );
@@ -503,21 +762,29 @@
 				return;
 			}
 
-			this.form.addEventListener( 'submit', function () {
-				var button = document.getElementById( 'place_order' );
+			// WooCommerce marks the form as `processing` while an order is being placed. A payment
+			// script can stop the submit to check a card and hand the form back without any event,
+			// so the button follows that mark and not the submit itself. It is never disabled: the
+			// `is-loading` class removes pointer events instead.
+			var form = this.form;
 
-				if ( ! button ) {
+			new window.MutationObserver( function () {
+				var button = document.getElementById( 'place_order' );
+				var busy = form.classList.contains( 'processing' );
+
+				if ( ! button || busy === button.classList.contains( 'is-loading' ) ) {
 					return;
 				}
 
-				// WooCommerce blocks the form while it validates; this only reflects that
-				// state visually. The button is never disabled, because a native (non
-				// AJAX) submit needs its name and value to reach the server — the
-				// is-loading class removes pointer events instead.
+				if ( ! busy ) {
+					self.resetSubmitState();
+					return;
+				}
+
 				button.classList.add( 'is-loading' );
 				button.setAttribute( 'aria-busy', 'true' );
 				self.announce( i18n.processing || '' );
-			} );
+			} ).observe( form, { attributes: true, attributeFilter: [ 'class' ] } );
 		},
 
 		/**
@@ -545,8 +812,15 @@
 				return;
 			}
 
+			// From here on WooCommerce's script for countries and states answers to `refresh`.
+			$( document.body ).on( 'country_to_state_changing', function () {
+				self.statesReady = true;
+			} );
+
 			$( document.body ).on( 'updated_checkout', function () {
 				self.form = document.querySelector( 'form.checkout' );
+				self.keepCoupon();
+				self.keepConsent();
 				self.refreshSummaryTotal();
 				// The payment box is re-rendered by WooCommerce on every refresh, so the
 				// place order button and its total come back correct on their own; only

@@ -148,25 +148,74 @@
 	color: #fff;
 }
 
+.kcp-preview__view select {
+	max-width: 220px;
+}
+
+.kcp-preview__status {
+	min-height: 1.5em;
+}
+
+.kcp-settings__preview[data-state="sample"] .kcp-preview__status {
+	padding: 8px 12px;
+	border-left: 4px solid #dba617;
+	background: #fcf9e8;
+	color: #1d2327;
+}
+
+.kcp-preview__links {
+	display: flex;
+	gap: 16px;
+	margin: 6px 0 0;
+}
+
+.kcp-preview__skip:not(:focus) {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/*
+ * The frame inside is as wide as the device it stands for and is scaled down by the admin
+ * script. The stage only cuts off what a transform leaves behind: a scaled element still
+ * takes up its full size in the layout.
+ */
 .kcp-preview__frame {
-	margin-top: 12px;
+	position: relative;
+	height: clamp(420px, calc(100vh - 260px), 900px);
+	margin-top: 10px;
+	overflow: hidden;
 	border: 1px solid #dcdcde;
 	border-radius: 6px;
 	background: #f6f7f7;
-	padding: 10px;
-	display: flex;
-	justify-content: center;
-	overflow: auto;
+	direction: ltr;
 }
 
 .kcp-preview__frame iframe {
+	position: absolute;
+	top: 0;
+	left: 0;
 	width: 100%;
-	height: 720px;
+	height: 100%;
 	border: 0;
 	background: #fff;
-	border-radius: 4px;
-	transition: width .2s ease;
-	max-width: 100%;
+	transform-origin: 0 0;
+}
+
+.kcp-preview__frame iframe[inert] {
+	visibility: hidden;
+}
+
+.kcp-preview__frame:focus-within {
+	outline: 2px solid #2271b1;
+	outline-offset: 2px;
+}
+
+.kcp-settings__preview[data-state="loading"] .kcp-preview__frame iframe:not([inert]) {
+	opacity: .55;
 }
 
 /* Fields */

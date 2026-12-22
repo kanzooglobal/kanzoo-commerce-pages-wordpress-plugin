@@ -140,6 +140,30 @@ final class Assets {
 	 * @return string Concatenated builder content, or an empty string.
 	 */
 	private static function builder_content( \WP_Post $post ): string {
+		$found = '';
+
+		foreach ( self::builder_meta_keys( $post ) as $key ) {
+			$value = get_post_meta( $post->ID, $key, true );
+
+			if ( is_array( $value ) ) {
+				$value = wp_json_encode( $value );
+			}
+
+			if ( is_string( $value ) && '' !== $value ) {
+				$found .= ' ' . $value;
+			}
+		}
+
+		return $found;
+	}
+
+	/**
+	 * Returns the post meta keys that page builders keep their layout in.
+	 *
+	 * @param \WP_Post $post Post being inspected.
+	 * @return array<int,string>
+	 */
+	private static function builder_meta_keys( \WP_Post $post ): array {
 		/**
 		 * Filters the post meta keys searched for Kanzoo shortcodes.
 		 *
@@ -163,25 +187,71 @@ final class Assets {
 			$post
 		);
 
-		$found = '';
-
-		foreach ( $keys as $key ) {
-			$value = get_post_meta( $post->ID, (string) $key, true );
-
-			if ( is_array( $value ) ) {
-				$value = wp_json_encode( $value );
-			}
-
-			if ( is_string( $value ) && '' !== $value ) {
-				$found .= ' ' . $value;
-			}
-		}
-
-		return $found;
+		return array_values( array_map( 'strval', $keys ) );
 	}
 
 	/**
-	 * Whether the current request renders a Kanzoo interface.	/**
+	 * Whether a page holds a Kanzoo shortcode, in its content or in a page builder layout.
+	 *
+	 * @param int    $page_id   Page id.
+	 * @param string $shortcode Shortcode name.
+	 * @return bool
+	 */
+	public static function has_kanzoo_shortcode( int $page_id, string $shortcode ): bool {
+		$post = get_post( $page_id );
+
+		return $post instanceof \WP_Post
+			&& ( has_shortcode( (string) $post->post_content, $shortcode ) || str_contains( self::builder_content( $post ), '[' . $shortcode ) );
+	}
+
+	/**
+	 * Finds the oldest page that holds a Kanzoo shortcode. Published pages come first.
+	 *
+	 * @param string $shortcode Shortcode name.
+	 * @return int Page id, or 0.
+	 */
+	public static function find_page_with_shortcode( string $shortcode ): int {
+		$layouts = array( 'relation' => 'OR' );
+
+		foreach ( self::builder_meta_keys( new \WP_Post( (object) array() ) ) as $key ) {
+			$layouts[] = array(
+				'key'     => $key,
+				'value'   => '[' . $shortcode,
+				'compare' => 'LIKE',
+			);
+		}
+
+		foreach ( array( array( 'publish' ), array( 'private', 'draft', 'pending' ) ) as $status ) {
+			$shared = array(
+				'post_type'     => 'page',
+				'post_status'   => $status,
+				'numberposts'   => 10,
+				'orderby'       => 'ID',
+				'order'         => 'ASC',
+				'no_found_rows' => true,
+			);
+
+			$found = array_merge(
+				get_posts(
+					$shared + array(
+						's'        => '[' . $shortcode,
+						'sentence' => true,
+					)
+				),
+				get_posts( $shared + array( 'meta_query' => $layouts ) ) // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- pages only, on a settings screen, when no page is assigned.
+			);
+
+			foreach ( $found as $post ) {
+				if ( self::has_kanzoo_shortcode( $post->ID, $shortcode ) ) {
+					return $post->ID;
+				}
+			}
+		}
+
+		return 0;
+	}
+
+	/**
 	 * Whether the current request renders a Kanzoo interface.
 	 *
 	 * @param string|null $context Optional context filter.
@@ -281,6 +351,7 @@ final class Assets {
 		$data = array(
 			'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
 			'nonce'     => wp_create_nonce( 'kcp_frontend' ),
+			'accountUrl' => esc_url_raw( (string) wc_get_page_permalink( 'myaccount' ) ),
 			'breakpoint' => absint( Settings::get( 'design', 'mobile_breakpoint', 900 ) ),
 			'checkout'  => array(
 				'mobileSummary' => (string) ( $checkout['mobile_summary'] ?? 'collapsed' ),

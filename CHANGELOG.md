@@ -4,6 +4,126 @@ All notable changes to Kanzoo Commerce Pages are documented here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] — 2026-12-22
+
+The pages now follow the room the theme gives them, and the settings preview shows the real page.
+
+### Fixed: checkout
+
+- **WooCommerce's "I have read and agree to the terms" box could not be ticked** with a mouse or a
+  finger, so with a Terms page set in WooCommerce nobody could order, or pay for an earlier order.
+- **A required billing field without a counterpart in the delivery address**, such as a tax number or a
+  national ID, was hidden while "Same as delivery address" was chosen. The order was then refused for a
+  field that was not on the page. Such fields are now always shown.
+- **A shop where customers must have an account** and cannot make one at checkout showed only "You must be
+  logged in", without a form or a link to log in.
+- **On a page that is not selected as the WooCommerce checkout page, the checkout ran without
+  WooCommerce's scripts.** This is easy to have with Elementor: the shortcode is on one page and
+  WooCommerce → Settings → Advanced points at another. The delivery price did not follow the address,
+  dropdowns could not be searched, and payment gateways did not load their fields. The cart and
+  account shortcodes had the same fault. These pages are now also kept out of page caches.
+- **With "Replace page content" the same happened on block themes** when the page held WooCommerce's
+  Checkout block: one total was shown and another charged.
+- **On phones the order summary was below Pay now.** It is now above the form, behind a bar that shows
+  the total. To have it at the end, set Checkout → Mobile order summary behaviour to "Always visible at
+  the bottom". The setting "Collapsible, expanded by default" had a button that did nothing.
+- **A discount code being typed was wiped** whenever the totals refreshed. On block themes a wrong code
+  was shown as a success, and a code meant for one customer's email address was refused for guests.
+- **The tick for the shop policies was lost** when the totals refreshed after it, and the order was
+  refused. The same tick was demanded by other checkout pages in the shop, which do not show it.
+- **With prices that include VAT, the total and the prices ran out of the order summary**, and off the
+  screen on phones. A long discount code squeezed product names to a few letters per line.
+- The order summary said "Free!" for delivery to an address the shop does not deliver to.
+- **A signed in customer lost the billing address and phone number saved in the account.** An order placed
+  with the choice that was already made, "Same as delivery address", put the delivery address on the bill
+  and into the account, and an empty phone number with it. A customer whose account has another billing
+  address now starts with that one, as in WooCommerce's own Checkout block, and the saved phone number
+  is filled in.
+- **A signed in customer who typed a new delivery address and came back to the checkout**, for example
+  after a look at the cart, found the old address there again, and the order went to it.
+- **A discount code that brings free delivery** was accepted, but delivery was still charged until the
+  customer chose the free method.
+- **"Please log in" in the message "An account is already registered with your email address"** did
+  nothing. It now opens the log in form.
+- **An order that was not paid was called "confirmed"**, with a promise of an email, for example after a
+  customer left the payment page. The page now says that the payment has not arrived. Guests get a link
+  to pay there, as they do in WooCommerce.
+- Phones zoomed into the page on every field, because the text in them was smaller than 16px. Small
+  links and buttons were hard to hit.
+- The order summary could be taller than the screen, with the total out of reach until the end of the
+  form. It now stops where the total can be seen.
+- Every missing field was reported twice in the Modern layout, the second time for a hidden billing
+  field.
+- Classic layout: with "Force shipping to the customer billing address" there was no way to choose a
+  delivery method.
+- Payment options had no visible radio button, or two, in several themes.
+- Payment providers: logos drawn as SVG or data images were missing or broken, labels lay over the
+  provider's own fields, choices lay over each other and "Save this card" could not be ticked. After a
+  refused card the order button could stay switched off.
+- **"Show the order total in the place order button" did nothing**, and the button never showed that an
+  order was being sent. WooCommerce empties the button when the page loads.
+- After a visit to the Kanzoo checkout, a WooCommerce checkout on another page got Kanzoo's parts put
+  into it, and could save the delivery address as the billing address.
+- `button_text` and `show_coupon` in the shortcode were forgotten as soon as the totals refreshed.
+- Address fields were not in the order used in the chosen country, such as postcode before city in
+  Germany.
+- Text that plugins add to delivery methods ("arrives in 2 days") and quantities such as 1.5 were cut
+  off.
+- With delivery to a country the shop does not sell to, "Use a different billing address" opened with an
+  empty country. In a shop that took the state out of the delivery address, customers in another country
+  could not choose their state.
+- "Always use the delivery address" left an empty heading "Billing address".
+- In a shop that also asks for the recipient's email in the delivery address, that email replaced the
+  customer's own, and the order confirmation went to the recipient.
+- Without JavaScript, a part of an earlier address, such as an apartment number, could stay on the bill.
+- Keyboard: tick boxes did not show that they had the focus, a wrong discount code lost the focus, and on
+  phones the order summary came after Pay now although it is above the form.
+- The names of all products were repeated under each delivery option ("Items: …").
+- On the order received page guests did not see their address, and HTML that plugins add to the message
+  was shown as code. A refunded quantity was not marked, and a long email address was printed over the
+  total.
+- The pay for order page, where customers land after a failed payment, had almost no design. Nor had the
+  buttons WooCommerce shows when a customer must log in or confirm an email address to see an order.
+- Twenty Twenty-Two and Twenty Twenty-Three laid the checkout over itself.
+
+### Fixed: all pages
+
+- **My Account stopped half way on WooCommerce 8.0 to 9.2** with a fatal error, because the menu used a
+  function that WooCommerce added in 9.3.
+- **Layouts were chosen by the width of the screen.** Next to a sidebar, or in a page builder column,
+  a page was squeezed into two columns. It now looks at its own width.
+- **Themes could replace the colours, fields, headings, buttons and tables chosen under Design.**
+- **On a dark design error messages, discounts and payment instructions could not be read.** Their pale
+  backgrounds are now mixed with the page background chosen under Design. On Storefront the list of
+  errors was white on pale pink.
+- The cart's "Estimate shipping" button was hidden when the page loaded.
+- In the cart, prices could cover the quantity buttons, the coupon box could become very tall, and
+  product photos disappeared on phones.
+- On Storefront the "Edit" link of an address was off the screen. On Twenty Twenty-One the first cart
+  row was grey.
+- Saving settings by import or code did not always refresh the design stylesheet.
+- Right to left: the breadcrumb arrow pointed the wrong way, and some prices had the currency on the
+  other side.
+
+### Changed
+
+- **The settings preview shows the shop's real page**, in the shop's theme, with sample products, laid
+  out at a true 1280, 820 or 390 pixels. "Desktop" used to be about 674 pixels wide and showed the
+  phone layout. Changes show while you type, before saving. Nothing in the preview can place an order,
+  change a cart, send an e-mail or set a cookie.
+- **Mobile breakpoint** is compared with the width of the page instead of the screen, and goes up to
+  1000. A higher saved value becomes 1000, because themes give a page about 1140 pixels on a computer.
+- **Custom CSS under Design keeps working as it did, and theme styles no longer override it.** A rule
+  that was too weak to change anything before may now show. CSS for Kanzoo pages that was written
+  somewhere else, such as the theme's Additional CSS, may no longer be strong enough: move it to
+  Design → Custom CSS.
+
+### Added
+
+- Filters `kcp_preview_page_id`, `kcp_preview_products` and `kcp_preview_writable_tables`.
+- Browser tests that measure every page at many widths on the themes WooCommerce has its own styles
+  for, and that compare the shop's data before and after a preview.
+
 ## [1.3.5] — 2026-12-22
 
 The first release tested by placing orders on a real WordPress 7.2 + WooCommerce 11.4.1 store.

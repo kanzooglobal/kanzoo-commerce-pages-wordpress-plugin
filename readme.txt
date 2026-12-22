@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.1
 WC requires at least: 8.0
 WC tested up to: 11.4
-Stable tag: 1.3.5
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,10 +31,10 @@ High-Performance Order Storage all run through unmodified WooCommerce code.
 * A cart with stepper quantity controls, optional AJAX updates, a sticky totals card and a designed empty state.
 * A My Account area with sidebar or tab navigation, dashboard summary cards and responsive order cards.
 * A secure order tracking page with a status timeline.
-* A matching order received (thank you) page.
+* A matching order received (thank you) page. Block themes show WooCommerce's own.
 * A full design system in the admin: colours, typography, spacing, radii, shadows, layout widths and custom CSS.
 * Six original presets: Modern Split, Minimal Checkout, Soft Commerce, Compact Checkout, Premium Editorial and Dark Summary.
-* A live preview at desktop, tablet and mobile widths.
+* A live preview of your real page at desktop, tablet and phone widths.
 
 **Shortcodes**
 
@@ -118,6 +118,32 @@ and customer data are never deleted in any case.
 5. The admin design screen with the live preview.
 
 == Changelog ==
+
+= 1.4.0 =
+* Fixed: WooCommerce's "I have read and agree to the terms" box could not be ticked. Shops with a
+  Terms page set in WooCommerce could not take orders.
+* Fixed: required billing fields such as a tax number were hidden, and the order was then refused.
+* Fixed: shops where customers must have an account showed no way to log in at checkout.
+* Fixed: on a page that is not selected as WooCommerce's checkout page, the delivery price did not
+  follow the address and payment providers did not load their fields.
+* Fixed: signed in customers lost the billing address and phone number saved in their account, and a new
+  delivery address was replaced by the old one after a look at the cart.
+* Fixed: with a discount code for free delivery, delivery was still charged.
+* Fixed: orders that were not paid were called "confirmed" on the order received page.
+* Fixed: "Please log in" in the message about an email address that is already registered did nothing.
+* Fixed: a discount code being typed, and the tick for your policies, were lost when totals refreshed.
+* Fixed: prices that include VAT ran out of the order summary.
+* Fixed: payment providers' own fields, logos and "Save this card" boxes were covered or broken.
+* Fixed: "Show the order total in the place order button" did nothing.
+* Fixed: My Account stopped with a fatal error on WooCommerce 8.0 to 9.2.
+* Fixed: error messages could not be read on a dark design.
+* Changed: pages follow the room the theme gives them, not the width of the screen.
+* Changed: on phones the order summary is above the form. "Always visible at the bottom" puts it back.
+* Changed: themes can no longer replace the colours, fields and buttons chosen under Design. Custom CSS
+  under Design keeps working.
+* Changed: the settings preview shows your shop's real page, on desktop, tablet and phone, while you
+  type. Nothing in it can place an order or change a cart.
+* The full list is in CHANGELOG.md.
 
 = 1.3.5 =
 * Fixed: in the Modern layout the delivery price was one step behind the chosen district, so the
@@ -224,6 +250,10 @@ and customer data are never deleted in any case.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+Shops with a Terms page set in WooCommerce could not take orders: update soon. If you styled Kanzoo
+pages with CSS outside the plugin, check them afterwards and move that CSS to Design > Custom CSS.
 
 = 1.3.5 =
 Important checkout fixes: delivery price, separate billing address and the Login button. Update

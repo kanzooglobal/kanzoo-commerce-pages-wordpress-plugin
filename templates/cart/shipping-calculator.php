@@ -7,7 +7,7 @@
  * it normally would.
  *
  * @package Kanzoo\CommercePages
- * @version 1.0.0
+ * @version 1.4.0
  *
  * @var string $button_text Button label.
  */
@@ -22,7 +22,8 @@ if ( ! Settings::flag( 'cart', 'show_shipping_calculator' ) ) {
 
 $kcp_button = isset( $button_text ) && '' !== $button_text ? $button_text : __( 'Update', 'kanzoo-commerce-pages' );
 ?>
-<div class="shipping-calculator-form kcp-shipping-calc" id="kcp-shipping-calculator">
+<?php // Not `shipping-calculator-form`: WooCommerce hides that when the page loads, and the button is in here too. ?>
+<div class="kcp-shipping-calc" id="kcp-shipping-calculator">
 	<button type="button" class="kcp-link shipping-calculator-button" aria-expanded="false" aria-controls="kcp-shipping-calculator-fields" data-kcp-calc-toggle>
 		<?php esc_html_e( 'Estimate shipping', 'kanzoo-commerce-pages' ); ?>
 	</button>

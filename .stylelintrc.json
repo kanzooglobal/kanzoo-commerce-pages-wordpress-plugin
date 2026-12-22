@@ -9,6 +9,8 @@
 		"selector-class-pattern": "^kcp-[a-z0-9-_]+(__[a-z0-9-]+)?(--[a-z0-9-]+)?$|^[a-z0-9-_]+$",
 		"declaration-block-no-redundant-longhand-properties": null,
 		"no-descending-specificity": null,
+		"selector-not-notation": "simple",
+		"selector-id-pattern": null,
 		"custom-property-empty-line-before": null,
 		"comment-empty-line-before": null,
 		"alpha-value-notation": null,

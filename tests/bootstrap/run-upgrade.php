@@ -25,12 +25,16 @@ if ( '' !== $from ) {
 	$GLOBALS['kcp_options']['kcp_settings'] = (array) ( $input['settings'] ?? array() );
 }
 
-if ( '' === $from ) {
-	// A fresh install seeds its settings from the activation hook, not the upgrade routine.
+if ( '' === $from || ! empty( $input['activate'] ) ) {
+	// A fresh install seeds its settings from the activation hook, not the upgrade routine. The hook
+	// also runs on an update when the old version was deactivated first.
 	Kanzoo\CommercePages\Activator::activate();
 }
 
 Kanzoo\CommercePages\Plugin::instance()->boot();
+
+// WordPress runs this on `init`, which the stand-in for WordPress does not have.
+Kanzoo\CommercePages\Plugin::instance()->maybe_upgrade();
 
 $settings = get_option( Kanzoo\CommercePages\Settings::OPTION, array() );
 $settings = is_array( $settings ) ? $settings : array();

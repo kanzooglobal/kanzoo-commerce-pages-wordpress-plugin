@@ -114,7 +114,7 @@ $kcp_settings   = Settings::group( 'checkout' );
 
 				<?php do_action( 'woocommerce_checkout_after_order_review' ); ?>
 
-				<?php if ( $kcp_is_ctrl && $kcp_controller->delivery_uses_shipping() ) : ?>
+				<?php if ( $kcp_is_ctrl && WC()->cart->needs_shipping() ) : ?>
 					<div class="kcp-shipping-methods-wrap kcp-classic__shipping">
 						<?php $kcp_controller->render_shipping_methods_section(); ?>
 					</div>

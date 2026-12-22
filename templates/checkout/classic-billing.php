@@ -39,7 +39,7 @@ do_action( 'kcp_before_billing_section' );
 
 	<?php do_action( 'woocommerce_before_checkout_billing_form', $checkout ); ?>
 
-	<div class="kcp-fields kcp-billing-fields" id="kcp-billing-fields">
+	<div class="kcp-fields kcp-billing-fields woocommerce-billing-fields__field-wrapper" id="kcp-billing-fields">
 		<?php $controller->render_fields( (array) $checkout->get_checkout_fields( 'billing' ), $checkout ); ?>
 	</div>
 

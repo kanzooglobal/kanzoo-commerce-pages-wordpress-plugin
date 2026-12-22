@@ -41,14 +41,21 @@ foreach ( $controller->delivery_extra_billing_keys( $checkout ) as $kcp_moved ) 
 	$kcp_skip[] = $kcp_moved;
 }
 
+$kcp_own  = $controller->billing_only_keys( $checkout );
+$kcp_skip = array_merge( $kcp_skip, $kcp_own );
+
 $controller->claim_billing_hooks();
+
+$kcp_heading = $kcp_selector || $kcp_fields || $kcp_own || '' !== $kcp_help;
 
 do_action( 'kcp_before_billing_section' );
 ?>
-<section class="kcp-section kcp-section--billing" aria-labelledby="kcp-billing-heading" data-kcp-billing-section>
-	<div class="kcp-section__head">
-		<h2 class="kcp-section__title" id="kcp-billing-heading"><?php echo esc_html( Settings::text( 'checkout', 'billing_title' ) ); ?></h2>
-	</div>
+<section class="kcp-section kcp-section--billing"<?php echo $kcp_heading ? ' aria-labelledby="kcp-billing-heading"' : ''; ?> data-kcp-billing-section>
+	<?php if ( $kcp_heading ) : ?>
+		<div class="kcp-section__head">
+			<h2 class="kcp-section__title" id="kcp-billing-heading"><?php echo esc_html( Settings::text( 'checkout', 'billing_title' ) ); ?></h2>
+		</div>
+	<?php endif; ?>
 
 	<?php if ( '' !== $kcp_help ) : ?>
 		<p class="kcp-section__help"><?php echo esc_html( $kcp_help ); ?></p>
@@ -101,11 +108,17 @@ do_action( 'kcp_before_billing_section' );
 	<?php do_action( 'woocommerce_before_checkout_billing_form', $checkout ); ?>
 
 	<?php if ( $kcp_fields ) : ?>
-		<div class="kcp-billing-fields kcp-fields"
+		<div class="kcp-billing-fields kcp-fields woocommerce-billing-fields__field-wrapper"
 			id="kcp-billing-fields"
 			data-kcp-billing-fields
 			<?php echo $kcp_separate ? '' : 'hidden'; ?>>
 			<?php $controller->render_fields( (array) $checkout->get_checkout_fields( 'billing' ), $checkout, array(), $kcp_skip ); ?>
+		</div>
+	<?php endif; ?>
+
+	<?php if ( $kcp_own ) : ?>
+		<div class="kcp-fields kcp-billing-own-fields">
+			<?php $controller->render_fields( (array) $checkout->get_checkout_fields( 'billing' ), $checkout, $kcp_own ); ?>
 		</div>
 	<?php endif; ?>
 

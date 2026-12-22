@@ -4,7 +4,7 @@ Modern, premium **Cart**, **Checkout**, **My Account** and **Order Tracking** in
 WooCommerce — available as shortcodes, with optional page replacement.
 
 * **Requires** PHP 8.1 · WordPress 6.3 · WooCommerce 8.0
-* **Version** 1.3.5 · GPL-2.0-or-later
+* **Version** 1.4.0 · GPL-2.0-or-later
 * **Text domain** `kanzoo-commerce-pages`
 
 ## The idea
@@ -103,19 +103,21 @@ declares itself incompatible with `cart_checkout_blocks`, and warns before repla
 based page.
 
 **Tested on a real store since 1.3.5.** `tests/e2e/` places Cash on Delivery orders in a real
-browser on WordPress 7.2 and WooCommerce 11.4.1. Online payment gateways, page builders and premium
-themes are not covered, so place a test order on a staging site first.
+browser on WordPress 7.2 and WooCommerce 11.4.1, and since 1.4.0 measures the layout on Storefront,
+Hello Elementor and the WordPress default themes. Real payment gateways and commercial themes are not
+covered, so place a test order on a staging site first.
 
 ## Development
 
 ```bash
-php tests/smoke-test.php            #  97 checks, no dependencies required
+php tests/smoke-test.php            # 102 checks, no dependencies required
 php tests/activation-test.php       #  28 checks, the ways activation can fatal
 php tests/frontend-test.php         #  29 checks, inert on pages that aren't Kanzoo's
 php tests/settings-test.php         #  20 checks, settings render, save and take effect
 php tests/checkout-billing-test.php #  56 checks, renders the real checkout chain
 php tests/checkout-layout-test.php  #  42 checks, layouts, names, legal, consent
-php tests/upgrade-test.php          #  59 checks, upgrading changes nothing
+php tests/upgrade-test.php          #  63 checks, upgrading changes nothing
+php tests/stylesheet-test.php       #  50 checks, breakpoint, old browsers, custom CSS
 bash tests/e2e/setup.sh <empty-dir> && node tests/e2e/run.mjs <same-dir>   # real store, real browser
 composer install          # phpcs, phpstan, WooCommerce stubs
 composer check            # smoke test + WordPress Coding Standards + PHPStan level 5

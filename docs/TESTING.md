@@ -11,7 +11,7 @@ executed.
 ```bash
 bash tests/e2e/setup.sh /tmp/kcp-store      # WordPress + WooCommerce on SQLite, no database server
 npm install --no-save playwright && npx playwright install chromium
-node tests/e2e/run.mjs /tmp/kcp-store       # about 4 minutes; add a word to run matching tests
+node tests/e2e/run.mjs /tmp/kcp-store       # about 10 minutes; add a word to run matching tests
 ```
 
 It types and picks the way a customer does, places orders, and compares what the page showed with
@@ -19,21 +19,31 @@ what the saved order charged. It covers both layouts, separate billing and deliv
 both directions, tax, sign in, account creation, WooCommerce's own address forms, theme overrides,
 the mini cart, cart problems, order actions, the settings screens and the PHP error log.
 
-It does not cover online payment gateways, page builders or premium themes.
+The `layout:` tests open every page at many widths and look for content that sticks out, overlaps, is
+cut off, covered or squeezed (`tests/e2e/layout-probe.js`), also on the themes WooCommerce ships its
+own checkout styles for, in a page builder's shrinking box, and with a finger instead of a mouse. The
+`preview:` tests compare sessions, accounts, posts, post meta, orders and cookies before and after a
+preview, also with a plugin in the shop that reacts to every cart it sees.
+
+It does not cover real payment gateways or commercial themes.
 
 | Check | Status |
 | --- | --- |
-| PHP syntax (`php -l`) on all PHP files, PHP 8.4 | Passed |
+| PHP syntax (`php -l`) on all PHP files, PHP 8.3 | Passed |
 | JavaScript syntax (`node --check`) on all 6 source scripts | Passed |
-| Production asset build (esbuild) for 9 CSS/JS files | Passed |
-| **Smoke test — 97 checks (`php tests/smoke-test.php`)** | **Passed** |
+| Production asset build (esbuild) for 11 CSS/JS files | Passed |
+| **Smoke test — 102 checks (`php tests/smoke-test.php`)** | **Passed** |
 | **Checkout billing suite — 56 checks (`php tests/checkout-billing-test.php`)** | **Passed** |
 | **Checkout layout suite — 42 checks (`php tests/checkout-layout-test.php`)** | **Passed** |
 | **Browser suite, WordPress 7.2 + WooCommerce 11.4.1 (`tests/e2e/`)** | **Passed** |
-| **Upgrade safety suite — 59 checks (`php tests/upgrade-test.php`)** | **Passed** |
+| **Browser suite, WordPress 6.3 + WooCommerce 8.0, the oldest supported** | **Passed** — block themes are left out for three tests, because WooCommerce 8.0 shows its own checkout there |
+| Update of a shop from 1.3.5 with the finished ZIP, replaced and also deleted and uploaded again | Passed — settings kept, orders placed on both |
+| Cart, checkout, sign in and tracking in WebKit, the engine of Safari, at four widths | Passed — layout only, no orders |
+| **Upgrade safety suite — 65 checks (`php tests/upgrade-test.php`)** | **Passed** |
+| **Stylesheet suite — 61 checks (`php tests/stylesheet-test.php`)** | **Passed** |
 | ESLint + Stylelint (`npm run lint`) | Passed |
-| WordPress Coding Standards (`composer lint`) | Not run — `composer install` could not authenticate against github.com from this environment, so phpcs is not installed |
-| PHPStan level 5 (`composer analyse`) | Not run — same reason |
+| WordPress Coding Standards (`composer lint`) | Run, not clean — the remaining messages are about notation and known false alarms, no more of them than in 1.3.5 |
+| PHPStan level 5 (`composer analyse`) | Not run |
 | Everything below | **Not run — manual testing required before production use** |
 
 Run these before going live:
@@ -42,7 +52,8 @@ Run these before going live:
 php tests/smoke-test.php               # no dependencies needed
 php tests/checkout-billing-test.php    # renders the real checkout chain
 php tests/checkout-layout-test.php     # layouts, name mode, legal, consent
-php tests/upgrade-test.php             # upgrading from 1.0.0-1.2.0 changes nothing
+php tests/upgrade-test.php             # upgrading changes nothing
+php tests/stylesheet-test.php          # breakpoint, old browsers, custom CSS
 composer install && composer check     # smoke test + phpcs + phpstan
 npm install && npm run lint && npm run build
 ```

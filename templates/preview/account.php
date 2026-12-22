@@ -24,7 +24,7 @@ $kcp_items = array(
 	'customer-logout' => array( __( 'Log out', 'kanzoo-commerce-pages' ), 'logout' ),
 );
 ?>
-<div class="<?php echo esc_attr( kcp_wrapper_classes( 'account' ) ); ?>">
+<?php kcp_open_wrapper( 'account' ); ?>
 	<div class="kcp-checkout__inner">
 		<div class="kcp-account__grid kcp-account__grid--<?php echo esc_attr( $kcp_nav_style ); ?> kcp-account__grid--<?php echo esc_attr( $kcp_position ); ?>">
 
@@ -95,4 +95,4 @@ $kcp_items = array(
 
 		</div>
 	</div>
-</div>
+<?php kcp_close_wrapper(); ?>

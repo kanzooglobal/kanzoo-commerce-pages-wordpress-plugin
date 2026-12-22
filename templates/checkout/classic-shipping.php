@@ -60,7 +60,7 @@ do_action( 'kcp_before_delivery_section' );
 	<div class="shipping_address kcp-shipping-fields" id="kcp-shipping-fields">
 		<?php do_action( 'woocommerce_before_checkout_shipping_form', $checkout ); ?>
 
-		<div class="kcp-fields">
+		<div class="kcp-fields woocommerce-shipping-fields__field-wrapper">
 			<?php $controller->render_fields( (array) $checkout->get_checkout_fields( 'shipping' ), $checkout ); ?>
 		</div>
 

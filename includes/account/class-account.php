@@ -57,7 +57,7 @@ final class Account {
 
 		ob_start();
 
-		printf( '<div class="%s">', esc_attr( kcp_wrapper_classes( 'account' ) ) );
+		kcp_open_wrapper( 'account' );
 
 		/**
 		 * Fires before the Kanzoo account markup.
@@ -75,7 +75,7 @@ final class Account {
 		 */
 		do_action( 'kcp_after_account' );
 
-		echo '</div>';
+		kcp_close_wrapper();
 
 		$html = (string) ob_get_clean();
 

@@ -34,7 +34,7 @@ $kcp_id      = 'payment_method_' . $gateway->id;
 			<span class="kcp-radio-card__title"><?php echo wp_kses_post( $gateway->get_title() ); ?></span>
 		</span>
 		<?php if ( $kcp_icon ) : ?>
-			<span class="kcp-radio-card__icon"><?php echo wp_kses_post( $kcp_icon ); ?></span>
+			<span class="kcp-radio-card__icon"><?php echo $kcp_icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Made by the gateway, printed as WooCommerce prints it. Many logos are inline SVG or data images, which wp_kses_post() breaks. ?></span>
 		<?php endif; ?>
 	</label>
 

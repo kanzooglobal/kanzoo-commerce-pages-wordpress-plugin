@@ -27,14 +27,21 @@ both set the family to "Google Font" and tick **Allow loading a Google Font**.
 width, column gap, section spacing, field spacing, input height, button height, mobile
 breakpoint.
 
+The *mobile breakpoint* is compared with the room the theme gives the page, not with the size of
+the screen: a page next to a sidebar switches to one column sooner. It goes up to 1000 pixels, so
+that a computer always gets two columns.
+
 **Theme handling**
 
 * *Maximum style isolation* — neutralises inherited theme styling inside Kanzoo wrappers only.
 * *Page width mode* — contained by the theme, or full width.
 * *Disable theme checkout styles* — dequeues theme stylesheets whose handle or path contains
   "checkout", on Kanzoo pages only.
-* *Custom CSS* — loaded after the generated stylesheet. Users without `unfiltered_html` get a
-  restrictive filter applied on save.
+* *Custom CSS* — loaded after the generated stylesheet and stronger than the theme. Use the class of
+  the part to change, such as `.kcp-section__title { … }`; a rule for every `h2` stays weaker than the
+  Design settings. Rules for Kanzoo pages belong here: the same rule in the theme's Additional CSS may
+  lose. Users without `unfiltered_html` get a restrictive filter applied
+  on save.
 
 ## Checkout
 
@@ -59,7 +66,9 @@ customer account. The box is never pre-checked and never required. Consent is re
 order either way and shown on the admin order screen. No external service is contacted.
 
 Layout: one or two columns, left and right column widths, reverse columns, sticky summary,
-mobile order summary behaviour (collapsed, expanded, always visible).
+mobile order summary behaviour. On a narrow page *collapsed* and *expanded* put the summary above
+the form, behind a "Show order summary" bar that shows the total. *Always visible at the bottom*
+puts it after the form, always open.
 
 Header: show/hide logo, logo image, logo width, show/hide breadcrumb, checkout heading.
 
@@ -157,14 +166,17 @@ win, load frontend assets everywhere, use minified assets, delete plugin setting
 
 ## Live preview
 
-The design, checkout, cart, account and tracking screens each carry a preview iframe.
+The design, checkout, cart, account, tracking and legal screens show the shop's real page: your
+theme, your header and footer, your page builder, with sample products in the cart.
 
-* Colours, spacing, typography and radii update as you type (debounced, via `postMessage`
-  restricted to the same origin).
-* Layout and copy changes appear after saving or pressing Refresh.
-* Preview widths: desktop, tablet (820px), mobile (390px).
-* The preview always renders sample data, is gated on `manage_woocommerce` plus a nonce, and
-  cannot place an order.
+* Widths: desktop (1280 pixels or more), tablet (820) and phone (390). The page is laid out at that
+  width and then scaled down to fit the panel, so it looks the way a customer sees it.
+* Changes appear while you type, before you save. Unsaved changes are kept on the server for 15
+  minutes, for you alone, and nothing on the public site changes.
+* Links, forms and orders are switched off inside the preview. It does not touch your own cart, sends
+  no e-mail and creates no order. Only users who can manage WooCommerce can open it.
+* A sample page is shown instead, with the reason, when the real one cannot be: no page is assigned,
+  the shop forbids being shown in a frame, or the page takes too long.
 
 ## Reset controls
 

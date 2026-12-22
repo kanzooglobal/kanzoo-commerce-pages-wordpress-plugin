@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 $kcp_sample = Preview::sample_data();
 $kcp_layout = (string) Settings::get( 'cart', 'layout', 'split' );
 ?>
-<div class="<?php echo esc_attr( kcp_wrapper_classes( 'cart' ) ); ?>">
+<?php kcp_open_wrapper( 'cart' ); ?>
 	<div class="kcp-checkout__inner">
 
 		<?php if ( '' !== Settings::text( 'cart', 'heading_text' ) ) : ?>
@@ -106,4 +106,4 @@ $kcp_layout = (string) Settings::get( 'cart', 'layout', 'split' );
 
 		</div>
 	</div>
-</div>
+<?php kcp_close_wrapper(); ?>

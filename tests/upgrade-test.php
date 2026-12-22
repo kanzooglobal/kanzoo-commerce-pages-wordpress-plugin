@@ -157,6 +157,24 @@ kcp_assert(
 	'the legacy privacy wording is kept, not discarded'
 );
 
+printf( "\n  Upgrading a store with its own mobile breakpoint\n" );
+
+foreach ( array( 1200 => 1000, 1000 => 1000, 900 => 900, 600 => 600 ) as $kcp_saved => $kcp_kept ) {
+	$kept = kcp_upgrade_from(
+		array(
+			'from'     => '1.3.5',
+			'settings' => array( 'design' => array( 'mobile_breakpoint' => $kcp_saved ) ),
+		)
+	);
+
+	kcp_assert( $kcp_kept === ( $kept['settings']['design']['mobile_breakpoint'] ?? null ), "$kcp_saved becomes $kcp_kept" );
+}
+
+$replaced = kcp_upgrade_from( array( 'from' => '1.3.5', 'activate' => true, 'settings' => array( 'design' => array( 'mobile_breakpoint' => 1200 ) ) ) );
+
+kcp_assert( 1000 === ( $replaced['settings']['design']['mobile_breakpoint'] ?? null ), 'also when the plugin was deactivated, replaced and activated again' );
+kcp_assert( KCP_EXPECTED_VERSION === ( $replaced['version'] ?? '' ), 'and the new version is stored after that' );
+
 printf( "\n  A fresh install\n" );
 
 $fresh = kcp_upgrade_from( array( 'from' => '', 'settings' => array() ) );

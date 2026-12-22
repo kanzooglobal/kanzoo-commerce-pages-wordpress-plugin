@@ -163,7 +163,23 @@ Or, if detection is hopeless on your setup, load the assets everywhere:
 ## Themes
 
 Kanzoo renders inside whatever page template the theme provides, and styles WooCommerce's own
-markup. Most themes need nothing. Two behaviours are worth knowing about, and both are
+markup. Most themes need nothing.
+
+**The layout follows the page, not the screen.** Since 1.4.0 the pages respond to the room the theme
+or page builder gives them, through CSS container queries. A checkout beside a sidebar becomes one
+column even on a large monitor. Browsers without the needed support (Chrome before 132, Safari before
+18.4) measure the screen instead, as before 1.4.0. The test is stricter than container queries alone
+because older versions of them trap the full-screen windows that payment gateways open.
+
+**Design settings win over the theme.** Before 1.4.0 a theme could override button colours, fields,
+headings and table styles inside Kanzoo pages. Colours that a theme used to replace are now the ones
+chosen under Design.
+
+Checked in a real browser with 1.4.0, from phone to desktop width: Hello Elementor (with pages
+built in Elementor 4.5), Storefront and every WordPress default theme from Twenty Ten to Twenty
+Twenty-Five.
+
+Two behaviours are worth knowing about, and both are
 reported on **Kanzoo Commerce → System Status → Theme and page builders**:
 
 **The theme overrides the same WooCommerce templates.** Premium WooCommerce themes — XStore,
@@ -189,6 +205,6 @@ applied. Generic class names (`.container`, `.button`, `.card`, `.row`, `.column
 used. *Maximum style isolation* is available under Design for themes that still fight it, and
 the body classes `kcp-active` and `kcp-has-{context}` are there for your own targeting.
 
-Kanzoo has been developed against WooCommerce's default markup and has **not been tested
-against any specific commercial theme**, XStore included. The mechanisms above exist so a theme
-conflict is adjustable rather than fatal, not because a particular theme is certified.
+Kanzoo has **not been tested against any commercial theme**, XStore included. The mechanisms above
+exist so a theme conflict is adjustable rather than fatal, not because a particular theme is
+certified.

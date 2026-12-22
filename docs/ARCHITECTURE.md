@@ -46,6 +46,13 @@ is stored in the WooCommerce session (`kcp_active_contexts`) when a page renders
 AJAX request originating from a Kanzoo page is recognised without inspecting the referer
 alone.
 
+The checkout form also carries a hidden field, `kcp_checkout`. WooCommerce sends the whole form with
+`update_order_review` and `checkout`, so a request from WooCommerce's own checkout on another page is
+left alone, even when the customer has both open. The value of the field says which options of the
+`[kanzoo_checkout]` shortcode apply (kept in the session as `kcp_shortcode_options`), because those
+requests print parts of the checkout again without knowing the page. The field gives no rights: it
+only chooses which templates answer.
+
 A `respect_theme_templates` setting lets a theme's own override win instead of ours; the
 System Status screen lists any detected overrides either way.
 
@@ -76,7 +83,9 @@ kanzoo-commerce-pages/
 │   ├── class-ajax.php               kcp_* AJAX (cart qty/remove, mini cart, tracking)
 │   ├── class-compatibility.php      block detection, HPOS, theme wrappers, notices
 │   ├── class-system-status.php      report builder
-│   ├── class-preview.php            signed admin-only preview endpoint
+│   ├── class-preview.php            preview views, sample frame, drafts endpoint
+│   ├── preview/                     the real page as a preview: signed request, in-memory session,
+│   │                                read-only database, sample cart and order, unsaved settings
 │   ├── class-legal.php              policy resolution + the single checkout consent
 │   ├── checkout/class-checkout.php  checkout controller + field/layout filters
 │   ├── checkout/class-name-mode.php single full name field ⇄ WooCommerce name pair
@@ -95,6 +104,7 @@ kanzoo-commerce-pages/
 ├── public/
 │   ├── class-public.php             body classes, wrappers, theme-style neutraliser
 │   ├── css/kcp-frontend.css (+ .min, + -rtl)
+│   ├── css/kcp-responsive.css       narrow layouts; copied into the generated CSS
 │   └── js/kcp-checkout.js kcp-cart.js kcp-account.js kcp-tracking.js (+ .min)
 ├── templates/                       our overrides + wrappers
 └── assets/icons                     inline SVG helpers
@@ -165,6 +175,21 @@ If the directory is not writable it falls back to `wp_add_inline_style`. The ver
 every settings save, which invalidates browser and page caches. Custom CSS is only stored raw
 for users with `unfiltered_html`; otherwise it goes through a restrictive CSS sanitiser.
 
+### Layout: containers and specificity
+
+`kcp_open_wrapper()` prints `.kcp-page` with a `.kcp-fit` inside it. `.kcp-fit` is a size container, so
+the rules in `kcp-responsive.css` are written as `@container`. A container query cannot read a custom
+property, so the generator writes the breakpoint setting into them and adds a second copy as `@media`
+for browsers without support. `@supports (container-type: inline-size) and (writing-mode:
+sideways-lr)` is the test for support: the second half leaves out versions in which a container
+positions `position: fixed` content, which would trap the windows of payment gateways.
+
+Plugin rules carry `:not(#kcp):not(#k)`, which matches everything and adds the weight of two ids. They
+beat theme rules without `!important`. Resets and defaults are wrapped in `:where()` and weigh no more
+than those two ids. The generator raises Custom CSS from the settings by the same two ids, so a shop's
+rule for one class still wins where it won in 1.3.5. Put `:where()` around a selector before giving it
+a property the plugin did not set before, or that CSS stops working.
+
 ## 7. Security plan
 
 * All screens: `current_user_can( 'manage_woocommerce' )` + nonces on every mutation.
@@ -173,8 +198,9 @@ for users with `unfiltered_html`; otherwise it goes through a restrictive CSS sa
 * Output escaped at the point of echo (`esc_html`, `esc_attr`, `esc_url`, `wp_kses_post`).
 * Order tracking uses `WC_Shortcode_Order_Tracking` so the order id + billing email pairing is
   validated by WooCommerce; no order data is rendered before that check passes.
-* Preview endpoint requires `manage_woocommerce` + a signed nonce, renders sample data only,
-  and sets `KCP_PREVIEW` so no order can be placed.
+* Previews require `manage_woocommerce` + a signed nonce. The sample frame renders sample data only.
+  The real page is built with an in-memory session and a read-only database, and is inert in the
+  browser, so no order, cart or customer can change.
 * Media is chosen through the WordPress media library (attachment IDs only) — no uploads.
 * AJAX endpoints check nonce + context and return `wp_send_json_error` with generic messages.
 

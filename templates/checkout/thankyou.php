@@ -49,14 +49,25 @@ defined( 'ABSPATH' ) || exit;
 
 		<?php else : ?>
 
-			<div class="kcp-thankyou__head">
-				<div class="kcp-thankyou__icon" aria-hidden="true"><?php echo kcp_icon( 'check', 32 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static inline SVG. ?></div>
+			<?php
+			// Not paid yet, or not going ahead. Such an order must not be called confirmed.
+			$kcp_open_text = '';
+
+			if ( $order->has_status( 'cancelled' ) ) {
+				$kcp_open_text = __( 'This order has been cancelled.', 'kanzoo-commerce-pages' );
+			} elseif ( $order->needs_payment() ) {
+				$kcp_open_text = __( 'We have not received the payment for it yet.', 'kanzoo-commerce-pages' );
+			}
+			?>
+
+			<div class="kcp-thankyou__head<?php echo '' !== $kcp_open_text ? ' kcp-thankyou__head--open' : ''; ?>">
+				<div class="kcp-thankyou__icon" aria-hidden="true"><?php echo kcp_icon( '' !== $kcp_open_text ? 'clock' : 'check', 32 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static inline SVG. ?></div>
 				<h1 class="kcp-thankyou__title woocommerce-notice woocommerce-notice--success woocommerce-thankyou-order-received">
 					<?php
-					echo esc_html(
+					echo wp_kses_post(
 						apply_filters(
 							'woocommerce_thankyou_order_received_text',
-							__( 'Thank you. Your order is confirmed.', 'kanzoo-commerce-pages' ),
+							'' !== $kcp_open_text ? __( 'Thank you. Your order has been received.', 'kanzoo-commerce-pages' ) : __( 'Thank you. Your order is confirmed.', 'kanzoo-commerce-pages' ),
 							$order
 						)
 					);
@@ -64,11 +75,15 @@ defined( 'ABSPATH' ) || exit;
 				</h1>
 				<p class="kcp-thankyou__subtitle">
 					<?php
-					printf(
-						/* translators: %s: customer first name. */
-						esc_html__( 'A confirmation email is on its way, %s.', 'kanzoo-commerce-pages' ),
-						esc_html( $order->get_billing_first_name() ? $order->get_billing_first_name() : __( 'thank you', 'kanzoo-commerce-pages' ) )
-					);
+					if ( '' !== $kcp_open_text ) {
+						echo esc_html( $kcp_open_text );
+					} else {
+						printf(
+							/* translators: %s: customer first name. */
+							esc_html__( 'A confirmation email is on its way, %s.', 'kanzoo-commerce-pages' ),
+							esc_html( $order->get_billing_first_name() ? $order->get_billing_first_name() : __( 'thank you', 'kanzoo-commerce-pages' ) )
+						);
+					}
 					?>
 				</p>
 			</div>
@@ -114,7 +129,7 @@ defined( 'ABSPATH' ) || exit;
 		<div class="kcp-thankyou__head">
 			<div class="kcp-thankyou__icon" aria-hidden="true"><?php echo kcp_icon( 'check', 32 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static inline SVG. ?></div>
 			<h1 class="kcp-thankyou__title woocommerce-notice woocommerce-notice--success woocommerce-thankyou-order-received">
-				<?php echo esc_html( apply_filters( 'woocommerce_thankyou_order_received_text', __( 'Thank you. Your order has been received.', 'kanzoo-commerce-pages' ), null ) ); ?>
+				<?php echo wp_kses_post( apply_filters( 'woocommerce_thankyou_order_received_text', __( 'Thank you. Your order has been received.', 'kanzoo-commerce-pages' ), null ) ); ?>
 			</h1>
 		</div>
 

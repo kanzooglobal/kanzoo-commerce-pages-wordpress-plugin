@@ -111,6 +111,8 @@ final class Shortcodes {
 			static fn( $value ) => null !== $value
 		);
 
+		Template_Loader::instance()->keep_options( $overrides );
+
 		return $this->render( 'checkout', $overrides, fn(): string => $this->checkout->render() );
 	}
 
