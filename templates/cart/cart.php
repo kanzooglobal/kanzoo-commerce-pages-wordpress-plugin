@@ -40,12 +40,12 @@ do_action( 'woocommerce_before_cart' );
 				<caption class="screen-reader-text"><?php esc_html_e( 'Cart contents', 'kanzoo-commerce-pages' ); ?></caption>
 				<thead>
 					<tr>
-						<th class="product-remove"><span class="screen-reader-text"><?php esc_html_e( 'Remove item', 'kanzoo-commerce-pages' ); ?></span></th>
-						<th class="product-thumbnail"><span class="screen-reader-text"><?php esc_html_e( 'Thumbnail image', 'kanzoo-commerce-pages' ); ?></span></th>
-						<th class="product-name"><?php esc_html_e( 'Product', 'kanzoo-commerce-pages' ); ?></th>
-						<th class="product-price"><?php esc_html_e( 'Price', 'kanzoo-commerce-pages' ); ?></th>
-						<th class="product-quantity"><?php esc_html_e( 'Quantity', 'kanzoo-commerce-pages' ); ?></th>
-						<th class="product-subtotal"><?php esc_html_e( 'Subtotal', 'kanzoo-commerce-pages' ); ?></th>
+						<th scope="col" class="product-remove"><span class="screen-reader-text"><?php esc_html_e( 'Remove item', 'kanzoo-commerce-pages' ); ?></span></th>
+						<th scope="col" class="product-thumbnail"><span class="screen-reader-text"><?php esc_html_e( 'Thumbnail image', 'kanzoo-commerce-pages' ); ?></span></th>
+						<th scope="col" class="product-name"><?php esc_html_e( 'Product', 'kanzoo-commerce-pages' ); ?></th>
+						<th scope="col" class="product-price"><?php esc_html_e( 'Price', 'kanzoo-commerce-pages' ); ?></th>
+						<th scope="col" class="product-quantity"><?php esc_html_e( 'Quantity', 'kanzoo-commerce-pages' ); ?></th>
+						<th scope="col" class="product-subtotal"><?php esc_html_e( 'Subtotal', 'kanzoo-commerce-pages' ); ?></th>
 					</tr>
 				</thead>
 
@@ -57,10 +57,11 @@ do_action( 'woocommerce_before_cart' );
 						$kcp_product   = apply_filters( 'woocommerce_cart_item_product', $kcp_item['data'], $kcp_item, $kcp_item_key );
 						$kcp_product_id = apply_filters( 'woocommerce_cart_item_product_id', $kcp_item['product_id'], $kcp_item, $kcp_item_key );
 
-						if ( ! $kcp_product || ! $kcp_product->exists() || $kcp_item['quantity'] <= 0 || ! apply_filters( 'woocommerce_cart_item_visible', true, $kcp_item, $kcp_item_key ) ) {
+						if ( ! $kcp_product instanceof WC_Product || ! $kcp_product->exists() || $kcp_item['quantity'] <= 0 || ! apply_filters( 'woocommerce_cart_item_visible', true, $kcp_item, $kcp_item_key ) ) {
 							continue;
 						}
 
+						$kcp_name      = method_exists( WC()->cart, 'get_item_product_name' ) ? WC()->cart->get_item_product_name( $kcp_item, $kcp_product ) : $kcp_product->get_name();
 						$kcp_permalink = apply_filters( 'woocommerce_cart_item_permalink', $kcp_product->is_visible() ? $kcp_product->get_permalink( $kcp_item ) : '', $kcp_item, $kcp_item_key );
 						?>
 						<tr class="woocommerce-cart-form__cart-item <?php echo esc_attr( apply_filters( 'woocommerce_cart_item_class', 'cart_item kcp-cart-item', $kcp_item, $kcp_item_key ) ); ?>" data-kcp-cart-item="<?php echo esc_attr( $kcp_item_key ); ?>">
@@ -70,7 +71,7 @@ do_action( 'woocommerce_before_cart' );
 								echo apply_filters( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WooCommerce core filter output.
 									'woocommerce_cart_item_remove_link',
 									sprintf(
-										'<a href="%s" class="remove kcp-remove" aria-label="%s" data-product_id="%s" data-product_sku="%s">%s</a>',
+										'<a role="button" href="%s" class="remove kcp-remove" rel="nofollow" aria-label="%s" data-product_id="%s" data-product_sku="%s">%s</a>',
 										esc_url( wc_get_cart_remove_url( $kcp_item_key ) ),
 										/* translators: %s: product name. */
 										esc_attr( sprintf( __( 'Remove %s from your cart', 'kanzoo-commerce-pages' ), wp_strip_all_tags( $kcp_product->get_name() ) ) ),
@@ -99,9 +100,9 @@ do_action( 'woocommerce_before_cart' );
 								<span class="kcp-cart-item__name">
 									<?php
 									if ( ! $kcp_permalink ) {
-										echo wp_kses_post( apply_filters( 'woocommerce_cart_item_name', $kcp_product->get_name(), $kcp_item, $kcp_item_key ) );
+										echo wp_kses_post( apply_filters( 'woocommerce_cart_item_name', $kcp_name, $kcp_item, $kcp_item_key ) );
 									} else {
-										echo wp_kses_post( apply_filters( 'woocommerce_cart_item_name', sprintf( '<a href="%s">%s</a>', esc_url( $kcp_permalink ), $kcp_product->get_name() ), $kcp_item, $kcp_item_key ) );
+										echo wp_kses_post( apply_filters( 'woocommerce_cart_item_name', sprintf( '<a href="%s">%s</a>', esc_url( $kcp_permalink ), $kcp_name ), $kcp_item, $kcp_item_key ) );
 									}
 
 									do_action( 'woocommerce_after_cart_item_name', $kcp_item, $kcp_item_key );
@@ -109,7 +110,7 @@ do_action( 'woocommerce_before_cart' );
 								</span>
 
 								<?php
-								$kcp_meta = wc_get_formatted_cart_item_data( $kcp_item );
+								$kcp_meta = wc_get_formatted_cart_item_data( $kcp_item, false, $kcp_name );
 								if ( '' !== $kcp_meta ) :
 									?>
 									<span class="kcp-cart-item__variation"><?php echo wp_kses_post( $kcp_meta ); ?></span>
@@ -117,7 +118,7 @@ do_action( 'woocommerce_before_cart' );
 
 								<?php if ( $kcp_product->backorders_require_notification() && $kcp_product->is_on_backorder( $kcp_item['quantity'] ) ) : ?>
 									<span class="kcp-cart-item__stock kcp-cart-item__stock--backorder">
-										<?php echo wp_kses_post( apply_filters( 'woocommerce_cart_item_backorder_notification', '<span class="backorder_notification">' . esc_html__( 'Available on backorder', 'kanzoo-commerce-pages' ) . '</span>', $kcp_product_id ) ); ?>
+										<?php echo wp_kses_post( apply_filters( 'woocommerce_cart_item_backorder_notification', '<span class="backorder_notification">' . esc_html__( 'Available on backorder', 'kanzoo-commerce-pages' ) . '</span>', $kcp_product_id, $kcp_item, $kcp_item_key ) ); ?>
 									</span>
 								<?php elseif ( ! $kcp_product->is_in_stock() ) : ?>
 									<span class="kcp-cart-item__stock kcp-cart-item__stock--out"><?php esc_html_e( 'Out of stock', 'kanzoo-commerce-pages' ); ?></span>
@@ -158,7 +159,10 @@ do_action( 'woocommerce_before_cart' );
 									false
 								);
 
-								if ( 'stepper' === $kcp_qty_style && ! $kcp_product->is_sold_individually() ) {
+								// Extensions replace the input here, for example to lock the quantity of a gift.
+								$kcp_quantity_html = (string) apply_filters( 'woocommerce_cart_item_quantity', $kcp_quantity_html, $kcp_item_key, $kcp_item );
+
+								if ( 'stepper' === $kcp_qty_style && str_contains( $kcp_quantity_html, 'kcp-qty__input' ) && ! $kcp_product->is_sold_individually() ) {
 									printf(
 										'<div class="kcp-qty" data-kcp-qty><button type="button" class="kcp-qty__button" data-kcp-qty-step="-1" aria-label="%1$s">%2$s</button>%3$s<button type="button" class="kcp-qty__button" data-kcp-qty-step="1" aria-label="%4$s">%5$s</button></div>',
 										/* translators: %s: product name. */

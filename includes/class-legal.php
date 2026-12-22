@@ -44,6 +44,23 @@ final class Legal {
 		add_action( 'woocommerce_checkout_process', array( $this, 'validate_consent' ) );
 		add_action( 'woocommerce_checkout_create_order', array( $this, 'record_consent' ), 10, 2 );
 		add_filter( 'woocommerce_get_privacy_policy_text', array( $this, 'filter_privacy_policy_text' ), 20, 2 );
+		add_action( 'woocommerce_review_order_before_submit', array( $this, 'render_in_theme_checkout' ), 5 );
+	}
+
+	/**
+	 * Prints the legal area when the theme's checkout form is used.
+	 *
+	 * The Kanzoo payment template prints it otherwise. Without this a required consent would
+	 * be checked on the server while the checkbox was nowhere on the page.
+	 *
+	 * @return void
+	 */
+	public function render_in_theme_checkout(): void {
+		$loader = Template_Loader::instance();
+
+		if ( $loader->is_active( 'checkout' ) && $loader->theme_owns_checkout() ) {
+			kcp_get_template( 'checkout/section-legal', array( 'legal' => $this ) );
+		}
 	}
 
 	/**

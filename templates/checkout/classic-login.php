@@ -2,11 +2,11 @@
 /**
  * Classic checkout sign in affordance.
  *
- * WooCommerce's own login form, rendered inline so returning customers do not have to
- * leave the page. It keeps the WooCommerce nonce, validation and redirect handling.
+ * Opens the sign in panel from `checkout/section-login.php`, which sits above the checkout
+ * form so returning customers do not have to leave the page.
  *
  * @package Kanzoo\CommercePages
- * @version 1.3.0
+ * @version 1.3.5
  */
 
 use Kanzoo\CommercePages\Settings;
@@ -24,16 +24,4 @@ if ( is_user_logged_in() || ! Settings::flag( 'checkout', 'show_signin' ) ) {
 			<?php echo esc_html( Settings::text( 'checkout', 'signin_text' ) ); ?>
 		</button>
 	</p>
-
-	<div class="kcp-login-panel" id="kcp-login-panel" hidden>
-		<?php
-		woocommerce_login_form(
-			array(
-				'message'  => esc_html__( 'Sign in for a faster checkout.', 'kanzoo-commerce-pages' ),
-				'redirect' => wc_get_checkout_url(),
-				'hidden'   => false,
-			)
-		);
-		?>
-	</div>
 </div>

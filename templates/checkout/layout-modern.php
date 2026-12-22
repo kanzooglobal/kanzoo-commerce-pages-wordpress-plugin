@@ -10,7 +10,7 @@
  * `yourtheme/kanzoo-commerce-pages/checkout/layout-modern.php`.
  *
  * @package Kanzoo\CommercePages
- * @version 1.3.0
+ * @version 1.3.5
  *
  * @var WC_Checkout                                 $checkout   Checkout instance.
  * @var Kanzoo\CommercePages\Checkout\Checkout|null $controller Checkout controller.
@@ -32,6 +32,8 @@ $kcp_wc_address = $kcp_controller instanceof \Kanzoo\CommercePages\Checkout\Chec
 
 <?php kcp_get_template( 'checkout/section-header' ); ?>
 
+<?php kcp_get_template( 'checkout/section-login' ); ?>
+
 <form name="checkout" method="post" class="checkout woocommerce-checkout kcp-checkout__form" action="<?php echo esc_url( wc_get_checkout_url() ); ?>" enctype="multipart/form-data" aria-label="<?php esc_attr_e( 'Checkout', 'kanzoo-commerce-pages' ); ?>">
 
 	<div class="kcp-checkout__grid kcp-checkout__grid--<?php echo esc_attr( $kcp_layout ); ?>">
@@ -45,7 +47,10 @@ $kcp_wc_address = $kcp_controller instanceof \Kanzoo\CommercePages\Checkout\Chec
 				<div class="kcp-customer-details" id="customer_details">
 
 					<?php
-					if ( $kcp_controller instanceof \Kanzoo\CommercePages\Checkout\Checkout ) {
+					if ( $kcp_wc_address ) {
+						// WooCommerce's own forms below include the email and account fields.
+						kcp_get_template( 'checkout/classic-login' );
+					} elseif ( $kcp_controller instanceof \Kanzoo\CommercePages\Checkout\Checkout ) {
 						$kcp_controller->render_contact_section( $checkout );
 					}
 
@@ -76,11 +81,13 @@ $kcp_wc_address = $kcp_controller instanceof \Kanzoo\CommercePages\Checkout\Chec
 					</div>
 
 					<?php
-					if ( ! $kcp_wc_address ) {
+					if ( $kcp_wc_address ) {
+						// WooCommerce's shipping form already printed the order notes.
+						kcp_get_template( 'checkout/field-marketing' );
+					} else {
 						do_action( 'woocommerce_checkout_billing' );
+						kcp_get_template( 'checkout/section-notes', array( 'checkout' => $checkout ) );
 					}
-
-					kcp_get_template( 'checkout/section-notes', array( 'checkout' => $checkout ) );
 					?>
 
 				</div>

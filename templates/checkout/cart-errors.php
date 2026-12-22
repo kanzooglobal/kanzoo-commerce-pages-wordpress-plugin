@@ -5,12 +5,13 @@
  * Overrides WooCommerce `checkout/cart-errors.php`.
  *
  * @package Kanzoo\CommercePages
- * @version 1.0.0
+ * @version 1.3.5
  */
 
 defined( 'ABSPATH' ) || exit;
 
-do_action( 'woocommerce_check_cart_items' );
+// Prints the reasons. WooCommerce hooks its own notices here.
+do_action( 'woocommerce_cart_has_errors' );
 ?>
 <div class="kcp-empty kcp-empty--errors">
 	<div class="kcp-empty__icon" aria-hidden="true">

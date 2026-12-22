@@ -4,6 +4,56 @@ All notable changes to Kanzoo Commerce Pages are documented here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.5] — 2026-12-22
+
+The first release tested by placing orders on a real WordPress 7.2 + WooCommerce 11.4.1 store.
+
+### Fixed
+
+- **The delivery price was one step behind the chosen district (Modern layout).** WooCommerce's
+  checkout script works out the live price from the billing fields unless a ticked checkbox
+  inside `#ship-to-different-address` says otherwise. Kanzoo printed a hidden input instead, and
+  its copy of the delivery address into billing missed changes made through WooCommerce's
+  dropdowns, which are announced through jQuery only. The page could show one total and the order
+  charge another.
+- **"Use a different billing address" priced delivery to the billing address.** Same cause.
+- **The Login button on the checkout placed the order.** The login form was nested in the checkout
+  form. Browsers discard a nested form, so its button submitted the order. The panel is now
+  rendered above the checkout form, in both layouts, and stays open after a failed sign in.
+- **Customers could not create an account at checkout.** When accounts are optional WooCommerce
+  needs a "Create an account?" checkbox, and it was missing.
+- **"Hand the address forms back to WooCommerce" repeated the email and order notes fields** in the
+  Modern layout.
+- **"Let theme template overrides win" could remove the payment methods and Place Order button.**
+  The checkout form, order review, payment box, coupon and delivery templates are now one set: the
+  theme's checkout form is used whole, or Kanzoo's is. The Kanzoo legal area, including a required
+  consent checkbox, is printed in the theme's form too.
+- **The theme's own mini cart was replaced with Kanzoo's** on every page after any cart change. The
+  Kanzoo mini cart now has its own cart fragment, `div.kcp-mini-cart__content`.
+- **Saving settings gave no confirmation.**
+- **The "WooCommerce has newer templates" check never found anything**, because it looked for
+  `Version:` and WooCommerce writes `@version`. It now works, and reports once, not once per
+  template.
+- The separate billing address dropdowns were plain, unsearchable lists.
+- "Remember me" was drawn on top of the Login button.
+- The order summary ran off the page in themes that float WooCommerce's order review.
+- Checkout did not say which cart item was the problem when one blocked the order.
+- An admin label was translated before WordPress was ready, which logged a notice.
+
+### Changed
+
+- Every replaced template was compared with WooCommerce 11.4.1 and brought up to date. That adds
+  the missing extension hooks (including `woocommerce_cart_item_quantity`,
+  `woocommerce_review_order_before_payment` and `woocommerce_review_order_after_payment`),
+  order actions such as Pay and Cancel on the order page, and the "Copy address" link. Order
+  actions are shown only to the signed in owner, because their links carry the order key.
+
+### Added
+
+- `tests/e2e/`: builds a throwaway store and drives it in a real browser, comparing the total shown
+  with the total charged. See `docs/TESTING.md`.
+- `Template_Loader::theme_owns_checkout()`.
+
 ## [1.3.4] — 2026-08-23
 
 ### Fixed

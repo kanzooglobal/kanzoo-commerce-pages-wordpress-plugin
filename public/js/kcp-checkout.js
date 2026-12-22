@@ -160,10 +160,14 @@
 				if ( ! expanded ) {
 					var field = panel.querySelector( 'input:not([type="hidden"])' );
 					if ( field ) {
+						// The panel sits above the checkout form, so bring it into view.
 						field.focus();
 					}
 				}
 			} );
+
+			// Starts open after a failed sign in.
+			toggle.setAttribute( 'aria-expanded', panel.hidden ? 'false' : 'true' );
 		},
 
 		/* ------------------------------------------------------------------
@@ -211,13 +215,21 @@
 			} );
 
 			// Keep billing in step with delivery while "same as delivery" is active.
-			document.addEventListener( 'change', function ( event ) {
+			var onDeliveryChange = function ( event ) {
 				var field = event.target;
 
 				if ( field && field.id && 0 === field.id.indexOf( 'shipping_' ) ) {
 					self.mirrorBilling();
 				}
-			} );
+			};
+
+			// WooCommerce's country and state dropdowns announce a change through jQuery only,
+			// which a native listener never hears. jQuery hears both kinds.
+			if ( $ ) {
+				$( document ).on( 'change', onDeliveryChange );
+			} else {
+				document.addEventListener( 'change', onDeliveryChange );
+			}
 		},
 
 		/**
@@ -238,7 +250,16 @@
 				return;
 			}
 
+			var opening = separate && fields.hidden;
+
 			fields.hidden = ! separate;
+
+			// Only on opening: redrawing again would close a dropdown the customer has open.
+			if ( opening && $ ) {
+				// WooCommerce only upgrades dropdowns that are visible, and these were not when
+				// the page loaded. This is the event it redraws them on.
+				$( document.body ).trigger( 'country_to_state_changed' );
+			}
 
 			if ( separate && moveFocus ) {
 				var first = fields.querySelector( 'input:not([type="hidden"]), select, textarea' );
@@ -296,8 +317,16 @@
 					return;
 				}
 
-				if ( billing.value !== field.value ) {
-					billing.value = field.value;
+				if ( billing.value === field.value ) {
+					return;
+				}
+
+				billing.value = field.value;
+
+				// Rebuilds the list of states for the new country, so the state copied next
+				// has a matching option. `refresh` is WooCommerce's own event for this.
+				if ( $ && 'billing_country' === billing.id ) {
+					$( billing ).trigger( 'refresh' );
 				}
 			} );
 		},

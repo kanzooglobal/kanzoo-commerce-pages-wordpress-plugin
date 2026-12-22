@@ -7,7 +7,7 @@
  * so gateway supplied confirmation content still appears.
  *
  * @package Kanzoo\CommercePages
- * @version 1.0.0
+ * @version 1.3.5
  *
  * @var WC_Order|false $order Order.
  */
@@ -28,7 +28,11 @@ defined( 'ABSPATH' ) || exit;
 					<?php esc_html_e( 'Your payment could not be processed', 'kanzoo-commerce-pages' ); ?>
 				</h1>
 				<p class="kcp-thankyou__subtitle">
-					<?php esc_html_e( 'Please try again, or use a different payment method.', 'kanzoo-commerce-pages' ); ?>
+					<?php
+					$kcp_failed_default = __( 'Please try again, or use a different payment method.', 'kanzoo-commerce-pages' );
+					$kcp_failed_text    = apply_filters( 'woocommerce_thankyou_order_failed_text', $kcp_failed_default, $order );
+					echo wp_kses_post( is_string( $kcp_failed_text ) ? $kcp_failed_text : $kcp_failed_default );
+					?>
 				</p>
 			</div>
 

@@ -30,6 +30,7 @@ $kcp_button = isset( $button_text ) && '' !== $button_text ? $button_text : __( 
 	<form class="woocommerce-shipping-calculator kcp-shipping-calc__fields" id="kcp-shipping-calculator-fields" action="<?php echo esc_url( wc_get_cart_url() ); ?>" method="post" hidden>
 		<?php do_action( 'woocommerce_before_shipping_calculator' ); ?>
 
+		<?php if ( apply_filters( 'woocommerce_shipping_calculator_enable_country', true ) ) : ?>
 		<p class="form-row form-row-wide kcp-field" id="calc_shipping_country_field">
 			<label for="calc_shipping_country" class="screen-reader-text"><?php esc_html_e( 'Country / region', 'kanzoo-commerce-pages' ); ?></label>
 			<select name="calc_shipping_country" id="calc_shipping_country" class="country_to_state country_select" rel="calc_shipping_state">
@@ -39,7 +40,9 @@ $kcp_button = isset( $button_text ) && '' !== $button_text ? $button_text : __( 
 				<?php endforeach; ?>
 			</select>
 		</p>
+		<?php endif; ?>
 
+		<?php if ( apply_filters( 'woocommerce_shipping_calculator_enable_state', true ) ) : ?>
 		<p class="form-row form-row-wide kcp-field" id="calc_shipping_state_field">
 			<?php
 			$kcp_country = WC()->customer->get_shipping_country();
@@ -68,6 +71,7 @@ $kcp_button = isset( $button_text ) && '' !== $button_text ? $button_text : __( 
 			}
 			?>
 		</p>
+		<?php endif; ?>
 
 		<?php if ( apply_filters( 'woocommerce_shipping_calculator_enable_city', false ) ) : ?>
 			<p class="form-row form-row-wide kcp-field" id="calc_shipping_city_field">

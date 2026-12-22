@@ -2,11 +2,11 @@
 Contributors: kanzooglobal
 Tags: woocommerce, checkout, cart, my account, order tracking
 Requires at least: 6.3
-Tested up to: 6.7
+Tested up to: 7.2
 Requires PHP: 8.1
 WC requires at least: 8.0
-WC tested up to: 9.6
-Stable tag: 1.3.4
+WC tested up to: 11.4
+Stable tag: 1.3.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -119,6 +119,19 @@ and customer data are never deleted in any case.
 
 == Changelog ==
 
+= 1.3.5 =
+* Fixed: in the Modern layout the delivery price was one step behind the chosen district, so the
+  total shown could differ from the total charged.
+* Fixed: with a different billing address, delivery was priced for the billing address.
+* Fixed: the Login button on the checkout page placed the order.
+* Fixed: customers had no way to create an account at checkout when accounts are optional.
+* Fixed: email and order notes appeared twice when WooCommerce's own address forms were used.
+* Fixed: "Let theme template overrides win" could remove the payment methods and the order button.
+* Fixed: the theme's own mini cart was replaced on every page after a cart change.
+* Fixed: saving settings now confirms with a message.
+* Fixed: System Status now really checks for newer WooCommerce templates.
+* Updated every template for WooCommerce 11.4.
+
 = 1.3.4 =
 * Fixed: the checkout legal message (Privacy Policy, Terms, Return & Refund links) did not
   appear on stores updated from an earlier version, because the update deliberately leaves it
@@ -211,6 +224,10 @@ and customer data are never deleted in any case.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.3.5 =
+Important checkout fixes: delivery price, separate billing address and the Login button. Update
+before using the Modern layout.
 
 = 1.3.4 =
 Adds a panel to Legal & Policies explaining exactly what your checkout shows and why. If your

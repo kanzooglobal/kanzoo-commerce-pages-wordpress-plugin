@@ -71,15 +71,6 @@ final class Admin {
 	 * @return void
 	 */
 	public function register(): void {
-		$this->screens = array(
-			'design'   => __( 'Global Design', 'kanzoo-commerce-pages' ),
-			'checkout' => __( 'Checkout', 'kanzoo-commerce-pages' ),
-			'cart'     => __( 'Cart', 'kanzoo-commerce-pages' ),
-			'account'  => __( 'My Account', 'kanzoo-commerce-pages' ),
-			'tracking' => __( 'Order Tracking', 'kanzoo-commerce-pages' ),
-			'legal'    => __( 'Legal & Policies', 'kanzoo-commerce-pages' ),
-		);
-
 		add_action( 'admin_menu', array( $this, 'register_menu' ) );
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
@@ -98,6 +89,16 @@ final class Admin {
 	 * @return void
 	 */
 	public function register_menu(): void {
+		// Built here, not in register(): WordPress cannot translate anything before `init`.
+		$this->screens = array(
+			'design'   => __( 'Global Design', 'kanzoo-commerce-pages' ),
+			'checkout' => __( 'Checkout', 'kanzoo-commerce-pages' ),
+			'cart'     => __( 'Cart', 'kanzoo-commerce-pages' ),
+			'account'  => __( 'My Account', 'kanzoo-commerce-pages' ),
+			'tracking' => __( 'Order Tracking', 'kanzoo-commerce-pages' ),
+			'legal'    => __( 'Legal & Policies', 'kanzoo-commerce-pages' ),
+		);
+
 		add_menu_page(
 			__( 'Kanzoo Commerce', 'kanzoo-commerce-pages' ),
 			__( 'Kanzoo Commerce', 'kanzoo-commerce-pages' ),
@@ -354,6 +355,9 @@ final class Admin {
 			);
 		}
 		echo '</nav>';
+
+		// WordPress only prints "Settings saved." by itself on screens under Settings.
+		settings_errors();
 	}
 
 	/**

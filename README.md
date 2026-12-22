@@ -4,7 +4,7 @@ Modern, premium **Cart**, **Checkout**, **My Account** and **Order Tracking** in
 WooCommerce — available as shortcodes, with optional page replacement.
 
 * **Requires** PHP 8.1 · WordPress 6.3 · WooCommerce 8.0
-* **Version** 1.3.4 · GPL-2.0-or-later
+* **Version** 1.3.5 · GPL-2.0-or-later
 * **Text domain** `kanzoo-commerce-pages`
 
 ## The idea
@@ -102,10 +102,9 @@ No page is ever deleted.
 declares itself incompatible with `cart_checkout_blocks`, and warns before replacing a block
 based page.
 
-**Front-end flows have not been runtime tested.** The smoke test, PHP and JavaScript syntax
-checks and the asset build all pass, and every admin screen renders — but no order has been
-placed and no gateway exercised against a live WooCommerce install. Work through
-`docs/TESTING.md` on a staging site first.
+**Tested on a real store since 1.3.5.** `tests/e2e/` places Cash on Delivery orders in a real
+browser on WordPress 7.2 and WooCommerce 11.4.1. Online payment gateways, page builders and premium
+themes are not covered, so place a test order on a staging site first.
 
 ## Development
 
@@ -113,10 +112,11 @@ placed and no gateway exercised against a live WooCommerce install. Work through
 php tests/smoke-test.php            #  97 checks, no dependencies required
 php tests/activation-test.php       #  28 checks, the ways activation can fatal
 php tests/frontend-test.php         #  29 checks, inert on pages that aren't Kanzoo's
-php tests/settings-test.php         #  12 checks, settings render, save and take effect
+php tests/settings-test.php         #  20 checks, settings render, save and take effect
 php tests/checkout-billing-test.php #  56 checks, renders the real checkout chain
 php tests/checkout-layout-test.php  #  42 checks, layouts, names, legal, consent
 php tests/upgrade-test.php          #  59 checks, upgrading changes nothing
+bash tests/e2e/setup.sh <empty-dir> && node tests/e2e/run.mjs <same-dir>   # real store, real browser
 composer install          # phpcs, phpstan, WooCommerce stubs
 composer check            # smoke test + WordPress Coding Standards + PHPStan level 5
 npm install

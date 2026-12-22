@@ -9,10 +9,11 @@
  * stock template.
  *
  * @package Kanzoo\CommercePages
- * @version 1.3.0
+ * @version 1.3.5
  *
  * @var WC_Checkout             $checkout           Checkout instance.
  * @var WC_Payment_Gateway[]    $available_gateways Available gateways.
+ * @var bool                    $has_chosen_gateway Whether the server chose a gateway. WooCommerce 11.4+.
  * @var string                  $order_button_text  Submit button label.
  */
 
@@ -34,10 +35,15 @@ $kcp_button_total = '';
 if ( Settings::flag( 'checkout', 'button_show_total' ) && WC()->cart ) {
 	$kcp_button_total = (string) WC()->cart->get_total();
 }
+
+if ( ! wp_doing_ajax() ) {
+	do_action( 'woocommerce_review_order_before_payment' );
+}
 ?>
 <div id="payment" class="woocommerce-checkout-payment kcp-payment">
-	<?php if ( WC()->cart->needs_payment() ) : ?>
-		<ul class="wc_payment_methods payment_methods methods kcp-payment__methods">
+	<?php if ( WC()->cart && WC()->cart->needs_payment() ) : ?>
+		<?php // data-preselected tells WooCommerce's script whether the server already chose a method. ?>
+		<ul class="wc_payment_methods payment_methods methods kcp-payment__methods" aria-label="<?php esc_attr_e( 'Payment methods', 'kanzoo-commerce-pages' ); ?>" data-preselected="<?php echo esc_attr( ( $has_chosen_gateway ?? true ) ? 'yes' : 'no' ); ?>">
 			<?php
 			if ( ! empty( $available_gateways ) ) {
 				foreach ( $available_gateways as $kcp_gateway ) {
@@ -93,3 +99,7 @@ if ( Settings::flag( 'checkout', 'button_show_total' ) && WC()->cart ) {
 		<?php wp_nonce_field( 'woocommerce-process_checkout', 'woocommerce-process-checkout-nonce' ); ?>
 	</div>
 </div>
+<?php
+if ( ! wp_doing_ajax() ) {
+	do_action( 'woocommerce_review_order_after_payment' );
+}

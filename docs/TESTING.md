@@ -2,9 +2,24 @@
 
 ## What has actually been verified
 
-This plugin was developed in an environment with **no WordPress or WooCommerce installation**,
-so nothing below marked "manual" has been executed. Being explicit about that matters more
-than a green tick.
+Two kinds of test exist. The PHP suites run against stand-ins for WordPress. The browser suite in
+`tests/e2e/` runs a real WordPress and WooCommerce. Anything marked "manual" below has not been
+executed.
+
+### The browser suite
+
+```bash
+bash tests/e2e/setup.sh /tmp/kcp-store      # WordPress + WooCommerce on SQLite, no database server
+npm install --no-save playwright && npx playwright install chromium
+node tests/e2e/run.mjs /tmp/kcp-store       # about 4 minutes; add a word to run matching tests
+```
+
+It types and picks the way a customer does, places orders, and compares what the page showed with
+what the saved order charged. It covers both layouts, separate billing and delivery addresses in
+both directions, tax, sign in, account creation, WooCommerce's own address forms, theme overrides,
+the mini cart, cart problems, order actions, the settings screens and the PHP error log.
+
+It does not cover online payment gateways, page builders or premium themes.
 
 | Check | Status |
 | --- | --- |
@@ -14,6 +29,7 @@ than a green tick.
 | **Smoke test — 97 checks (`php tests/smoke-test.php`)** | **Passed** |
 | **Checkout billing suite — 56 checks (`php tests/checkout-billing-test.php`)** | **Passed** |
 | **Checkout layout suite — 42 checks (`php tests/checkout-layout-test.php`)** | **Passed** |
+| **Browser suite, WordPress 7.2 + WooCommerce 11.4.1 (`tests/e2e/`)** | **Passed** |
 | **Upgrade safety suite — 59 checks (`php tests/upgrade-test.php`)** | **Passed** |
 | ESLint + Stylelint (`npm run lint`) | Passed |
 | WordPress Coding Standards (`composer lint`) | Not run — `composer install` could not authenticate against github.com from this environment, so phpcs is not installed |
@@ -193,7 +209,7 @@ These are the recommended next step and are tracked in `KNOWN-LIMITATIONS.md`.
 
 ## Manual test plan for 1.3.0
 
-None of the following has been exercised against a real WooCommerce install. Work through it on
+Beyond what the browser suite covers, the following has not been exercised on a real store. Work through it on
 staging before going live.
 
 ### Classic checkout layout

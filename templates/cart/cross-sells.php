@@ -19,9 +19,13 @@ if ( empty( $cross_sells ) ) {
 
 wc_set_loop_prop( 'name', 'cross-sells' );
 wc_set_loop_prop( 'columns', apply_filters( 'woocommerce_cross_sells_columns', isset( $columns ) ? (int) $columns : 4 ) );
+
+$kcp_heading = apply_filters( 'woocommerce_product_cross_sells_products_heading', __( 'You may also like', 'kanzoo-commerce-pages' ) );
 ?>
 <section class="cross-sells kcp-cross-sells">
-	<h2 class="kcp-cross-sells__title"><?php esc_html_e( 'You may also like', 'kanzoo-commerce-pages' ); ?></h2>
+	<?php if ( $kcp_heading ) : ?>
+		<h2 class="kcp-cross-sells__title"><?php echo esc_html( $kcp_heading ); ?></h2>
+	<?php endif; ?>
 
 	<?php woocommerce_product_loop_start(); ?>
 
@@ -33,7 +37,7 @@ wc_set_loop_prop( 'columns', apply_filters( 'woocommerce_cross_sells_columns', i
 			continue;
 		}
 
-		setup_postdata( $GLOBALS['post'] =& $post_object ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, Squiz.PHP.DisallowMultipleAssignments.Found -- mirrors the WooCommerce core template.
+		setup_postdata( $GLOBALS['post'] = $post_object ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, Squiz.PHP.DisallowMultipleAssignments.Found -- mirrors the WooCommerce core template.
 
 		wc_get_template_part( 'content', 'product' );
 		?>

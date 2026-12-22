@@ -52,6 +52,7 @@ function kcp_uninstall_site(): void {
 		'kcp_pages_assigned',
 		'kcp_flush_rewrite_rules',
 		'kcp_active_preset',
+		'kcp_mini_cart_used',
 	);
 
 	foreach ( $options as $option ) {

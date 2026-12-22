@@ -39,13 +39,13 @@ do_action( 'woocommerce_before_customer_login_form' );
 
 		<h2 class="kcp-auth__title"><?php echo esc_html( Settings::text( 'account', 'login_heading' ) ); ?></h2>
 
-		<form class="woocommerce-form woocommerce-form-login login kcp-form" method="post">
+		<form class="woocommerce-form woocommerce-form-login login kcp-form" method="post" novalidate>
 
 			<?php do_action( 'woocommerce_login_form_start' ); ?>
 
 			<p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide kcp-field">
 				<label for="username"><?php esc_html_e( 'Username or email address', 'kanzoo-commerce-pages' ); ?>&nbsp;<span class="required" aria-hidden="true">*</span></label>
-				<input type="text" class="woocommerce-Input woocommerce-Input--text input-text" name="username" id="username" autocomplete="username" value="<?php echo ( ! empty( $_POST['username'] ) ) ? esc_attr( wp_unslash( $_POST['username'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- repopulating the login field after a failed attempt, escaped on output. ?>" required aria-required="true" />
+				<input type="text" class="woocommerce-Input woocommerce-Input--text input-text" name="username" id="username" autocomplete="username" value="<?php echo ( ! empty( $_POST['username'] ) && is_string( $_POST['username'] ) ) ? esc_attr( wp_unslash( $_POST['username'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- repopulating the login field after a failed attempt, escaped on output. ?>" required aria-required="true" />
 			</p>
 
 			<p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide kcp-field">
@@ -89,7 +89,7 @@ do_action( 'woocommerce_before_customer_login_form' );
 				<?php if ( 'no' === get_option( 'woocommerce_registration_generate_username' ) ) : ?>
 					<p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide kcp-field">
 						<label for="reg_username"><?php esc_html_e( 'Username', 'kanzoo-commerce-pages' ); ?>&nbsp;<span class="required" aria-hidden="true">*</span></label>
-						<input type="text" class="woocommerce-Input woocommerce-Input--text input-text" name="username" id="reg_username" autocomplete="username" value="<?php echo ( ! empty( $_POST['username'] ) ) ? esc_attr( wp_unslash( $_POST['username'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- repopulating the field after a failed attempt, escaped on output. ?>" required aria-required="true" />
+						<input type="text" class="woocommerce-Input woocommerce-Input--text input-text" name="username" id="reg_username" autocomplete="username" value="<?php echo ( ! empty( $_POST['username'] ) && is_string( $_POST['username'] ) ) ? esc_attr( wp_unslash( $_POST['username'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- repopulating the field after a failed attempt, escaped on output. ?>" required aria-required="true" />
 					</p>
 				<?php endif; ?>
 

@@ -7,7 +7,7 @@
  * action so the stock checkout and cart scripts, and shipping extensions, keep working.
  *
  * @package Kanzoo\CommercePages
- * @version 1.0.0
+ * @version 1.3.5
  *
  * @var array               $package                  Shipping package.
  * @var bool                $show_package_details     Whether to show the package contents.
@@ -104,20 +104,23 @@ $kcp_format_cost = static function ( WC_Shipping_Rate $rate ): string {
 		<?php elseif ( ! empty( $has_calculated_shipping ) && ! empty( $formatted_destination ) ) : ?>
 
 			<?php
-			echo wp_kses_post(
-				kcp_notice(
-					apply_filters(
-						'woocommerce_no_shipping_available_html',
-						sprintf(
-							/* translators: %s: shipping destination. */
-							esc_html__( 'No shipping options are available for %s. Please check the address, or contact us if you need help.', 'kanzoo-commerce-pages' ),
-							'<strong>' . esc_html( (string) $formatted_destination ) . '</strong>'
-						)
-					),
-					'warning'
-				)
+			$kcp_none = sprintf(
+				/* translators: %s: shipping destination. */
+				esc_html__( 'No shipping options are available for %s. Please check the address, or contact us if you need help.', 'kanzoo-commerce-pages' ),
+				'<strong>' . esc_html( (string) $formatted_destination ) . '</strong>'
 			);
+
+			// WooCommerce uses a different filter on the cart page than at checkout.
+			$kcp_none = is_cart()
+				? apply_filters( 'woocommerce_cart_no_shipping_available_html', $kcp_none, $formatted_destination )
+				: apply_filters( 'woocommerce_no_shipping_available_html', $kcp_none );
+
+			echo wp_kses_post( kcp_notice( $kcp_none, 'warning' ) );
 			?>
+
+		<?php elseif ( is_cart() && 'no' === get_option( 'woocommerce_enable_shipping_calc' ) ) : ?>
+
+			<p class="kcp-shipping__prompt"><?php echo wp_kses_post( apply_filters( 'woocommerce_shipping_not_enabled_on_cart_html', esc_html__( 'Shipping costs are calculated during checkout.', 'kanzoo-commerce-pages' ) ) ); ?></p>
 
 		<?php else : ?>
 

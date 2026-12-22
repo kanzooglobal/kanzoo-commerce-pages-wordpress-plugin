@@ -404,13 +404,19 @@ final class System_Status {
 			$warnings[] = __( 'The uploads directory is not writable, so the generated stylesheet is printed inline instead of being cached.', 'kanzoo-commerce-pages' );
 		}
 
-		foreach ( Compatibility::outdated_templates() as $row ) {
+		$outdated = Compatibility::outdated_templates();
+
+		if ( $outdated ) {
 			$warnings[] = sprintf(
-				/* translators: 1: template name, 2: shipped version, 3: WooCommerce version. */
-				__( 'Template %1$s was written against WooCommerce version %2$s but WooCommerce now ships %3$s. Check the Kanzoo changelog for an update.', 'kanzoo-commerce-pages' ),
-				$row['template'],
-				$row['ours'],
-				$row['theirs']
+				/* translators: 1: number of templates, 2: WooCommerce version. */
+				_n(
+					'WooCommerce %2$s has a newer version of %1$d template that Kanzoo restyles. The page keeps working, but a recent WooCommerce addition may be missing from it. The Templates section above lists it. Look out for a Kanzoo update.',
+					'WooCommerce %2$s has newer versions of %1$d templates that Kanzoo restyles. The pages keep working, but recent WooCommerce additions may be missing from them. The Templates section above lists them. Look out for a Kanzoo update.',
+					count( $outdated ),
+					'kanzoo-commerce-pages'
+				),
+				count( $outdated ),
+				defined( 'WC_VERSION' ) ? WC_VERSION : ''
 			);
 		}
 

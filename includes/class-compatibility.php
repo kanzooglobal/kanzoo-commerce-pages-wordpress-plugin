@@ -228,6 +228,22 @@ final class Compatibility {
 	}
 
 	/**
+	 * Reads the `@version` tag from a WooCommerce template.
+	 *
+	 * WordPress's get_file_data() cannot do this: it only matches headers written with a
+	 * colon, such as `Version: 1.0`.
+	 *
+	 * @param string $path Template path.
+	 * @return string Version, or an empty string when there is none.
+	 */
+	private static function template_version( string $path ): string {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file, first 2 KB only.
+		$head = (string) file_get_contents( $path, false, null, 0, 2048 );
+
+		return preg_match( '/@version\s+([0-9][0-9.]*)/', $head, $match ) ? $match[1] : '';
+	}
+
+	/**
 	 * Compares the shipped template versions with the installed WooCommerce ones.
 	 *
 	 * @return array<int,array<string,string>>
@@ -246,8 +262,7 @@ final class Compatibility {
 				continue;
 			}
 
-			$data    = get_file_data( $path, array( 'version' => 'Version' ) );
-			$current = isset( $data['version'] ) ? trim( (string) $data['version'] ) : '';
+			$current = self::template_version( $path );
 
 			if ( '' !== $current && version_compare( $current, $known_version, '>' ) ) {
 				$outdated[] = array(

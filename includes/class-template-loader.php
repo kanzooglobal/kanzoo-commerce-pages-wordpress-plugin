@@ -26,6 +26,22 @@ final class Template_Loader {
 	private const SESSION_KEY = 'kcp_active_contexts';
 
 	/**
+	 * WooCommerce templates that only work as a set on the checkout page.
+	 *
+	 * The Kanzoo checkout form moves the payment box and the delivery options out of the
+	 * order review, so mixing one of these with a theme's version of another loses or
+	 * repeats part of the checkout.
+	 */
+	private const CHECKOUT_FORM_TEMPLATES = array(
+		'checkout/form-checkout.php',
+		'checkout/review-order.php',
+		'checkout/payment.php',
+		'checkout/payment-method.php',
+		'checkout/form-coupon.php',
+		'cart/cart-shipping.php',
+	);
+
+	/**
 	 * Active context stack.
 	 *
 	 * @var array<string,int>
@@ -227,10 +243,6 @@ final class Template_Loader {
 		if ( in_array( $action, $cart_actions, true ) && in_array( 'cart', $remembered, true ) ) {
 			$this->activate( 'cart' );
 		}
-
-		if ( 'get_refreshed_fragments' === $action || 'add_to_cart' === $action || 'remove_from_cart' === $action ) {
-			$this->activate( 'minicart' );
-		}
 	}
 
 	/**
@@ -299,6 +311,22 @@ final class Template_Loader {
 	}
 
 	/**
+	 * Whether the theme's own checkout form is used instead of the Kanzoo one.
+	 *
+	 * True only when the shop chose to let theme templates win and the theme really ships a
+	 * checkout form.
+	 *
+	 * @return bool
+	 */
+	public function theme_owns_checkout(): bool {
+		if ( ! Settings::flag( 'advanced', 'respect_theme_templates' ) || ! function_exists( 'wc_locate_template' ) ) {
+			return false;
+		}
+
+		return $this->is_theme_override( (string) wc_locate_template( 'checkout/form-checkout.php' ), 'checkout/form-checkout.php' );
+	}
+
+	/**
 	 * Swaps a WooCommerce template for the Kanzoo equivalent.
 	 *
 	 * @param string               $template      Resolved template path.
@@ -325,7 +353,12 @@ final class Template_Loader {
 			return $template;
 		}
 
-		if ( Settings::flag( 'advanced', 'respect_theme_templates' ) && $this->is_theme_override( $template, $template_name ) ) {
+		if ( $this->is_active( 'checkout' ) && in_array( $template_name, self::CHECKOUT_FORM_TEMPLATES, true ) ) {
+			// All or nothing: the theme's checkout form, or Kanzoo's, but never a mixture.
+			if ( $this->theme_owns_checkout() ) {
+				return $template;
+			}
+		} elseif ( Settings::flag( 'advanced', 'respect_theme_templates' ) && $this->is_theme_override( $template, $template_name ) ) {
 			return $template;
 		}
 
@@ -478,32 +511,32 @@ final class Template_Loader {
 	 */
 	public static function template_versions(): array {
 		return array(
-			'checkout/form-checkout.php'   => '3.5.0',
-			'checkout/review-order.php'    => '5.2.0',
-			'checkout/payment.php'         => '8.9.0',
+			'checkout/form-checkout.php'   => '9.4.0',
+			'checkout/review-order.php'    => '11.4.0',
+			'checkout/payment.php'         => '11.4.0',
 			'checkout/payment-method.php'  => '3.5.3',
-			'checkout/form-coupon.php'     => '9.4.0',
-			'checkout/cart-errors.php'     => '2.3.8',
-			'checkout/thankyou.php'        => '8.1.0',
-			'cart/cart.php'                => '7.9.0',
+			'checkout/form-coupon.php'     => '9.8.0',
+			'checkout/cart-errors.php'     => '3.5.0',
+			'checkout/thankyou.php'        => '11.2.0',
+			'cart/cart.php'                => '11.4.0',
 			'cart/cart-empty.php'          => '7.0.1',
 			'cart/cart-totals.php'         => '2.3.6',
-			'cart/cart-shipping.php'       => '7.0.1',
-			'cart/shipping-calculator.php' => '8.9.0',
-			'cart/cross-sells.php'         => '3.0.0',
-			'cart/mini-cart.php'           => '9.4.0',
+			'cart/cart-shipping.php'       => '11.2.0',
+			'cart/shipping-calculator.php' => '9.7.0',
+			'cart/cross-sells.php'         => '9.6.0',
+			'cart/mini-cart.php'           => '11.4.0',
 			'cart/proceed-to-checkout-button.php' => '8.0.0',
 			'myaccount/my-account.php'     => '9.5.0',
 			'myaccount/navigation.php'     => '9.3.0',
 			'myaccount/dashboard.php'      => '4.4.0',
 			'myaccount/orders.php'         => '9.6.0',
-			'myaccount/form-login.php'     => '9.4.0',
-			'myaccount/my-address.php'     => '9.3.0',
+			'myaccount/form-login.php'     => '9.9.0',
+			'myaccount/my-address.php'     => '11.4.0',
 			'myaccount/downloads.php'      => '9.3.0',
-			'myaccount/view-order.php'     => '9.6.0',
+			'myaccount/view-order.php'     => '10.6.0',
 			'order/form-tracking.php'      => '9.5.0',
-			'order/tracking.php'           => '3.4.0',
-			'order/order-details.php'      => '9.5.0',
+			'order/tracking.php'           => '10.6.0',
+			'order/order-details.php'      => '11.3.1',
 			'order/order-details-item.php' => '9.4.0',
 		);
 	}

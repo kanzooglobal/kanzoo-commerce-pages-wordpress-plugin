@@ -43,6 +43,23 @@ $kcp_notes   = $order->get_customer_order_notes();
 		?>
 	</p>
 
+	<?php
+	// Kanzoo shows the status as a badge, so WooCommerce's sentence is only printed when an
+	// extension changed it through this filter.
+	$kcp_sentence = sprintf(
+		/* translators: 1: order number, 2: order date, 3: order status. */
+		esc_html__( 'Order #%1$s was placed on %2$s and is currently %3$s.', 'kanzoo-commerce-pages' ),
+		'<mark class="order-number">' . esc_html( $order->get_order_number() ) . '</mark>',
+		'<mark class="order-date">' . esc_html( wc_format_datetime( $order->get_date_created() ) ) . '</mark>',
+		'<mark class="order-status">' . esc_html( wc_get_order_status_name( $order->get_status() ) ) . '</mark>'
+	);
+	$kcp_filtered = (string) apply_filters( 'woocommerce_order_details_status', $kcp_sentence, $order );
+
+	if ( $kcp_filtered !== $kcp_sentence ) {
+		echo '<p class="kcp-view-order__status">' . wp_kses_post( $kcp_filtered ) . '</p>';
+	}
+	?>
+
 	<?php if ( $kcp_notes ) : ?>
 		<section class="kcp-view-order__notes">
 			<h3 class="kcp-view-order__subtitle"><?php esc_html_e( 'Order updates', 'kanzoo-commerce-pages' ); ?></h3>

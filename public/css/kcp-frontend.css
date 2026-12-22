@@ -1516,6 +1516,10 @@
 	flex: 1 1 auto;
 }
 
+.kcp-mini-cart--no-buttons .kcp-mini-cart__buttons {
+	display: none;
+}
+
 /* -------------------------------------------------------------------------
  * 13. My Account
  * ---------------------------------------------------------------------- */
@@ -2030,14 +2034,59 @@
  * ---------------------------------------------------------------------- */
 
 .kcp-login-panel {
-	margin-bottom: 16px;
-	padding: 16px;
+	margin-bottom: 24px;
+	padding: 20px;
 	border: 1px solid var(--kcp-color-border);
 	border-radius: var(--kcp-radius);
 	background: var(--kcp-color-summary-bg);
 }
 
 .kcp-login-panel[hidden] { display: none; }
+
+.kcp-page .kcp-login-panel form.login {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+	gap: 12px 16px;
+	max-width: 640px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.kcp-page .kcp-login-panel form.login > * {
+	grid-column: 1 / -1;
+	margin: 0;
+}
+
+.kcp-page .kcp-login-panel form.login > .form-row-first,
+.kcp-page .kcp-login-panel form.login > .form-row-last {
+	grid-column: auto;
+	float: none;
+	width: auto;
+}
+
+.kcp-page .kcp-login-panel form.login > .clear { display: none; }
+
+/* The floating label style is for text fields. This label holds a checkbox. */
+.kcp-page .form-row label.woocommerce-form-login__rememberme {
+	position: static;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	float: none;
+	margin: 0 0 12px;
+	font-size: 14px;
+	pointer-events: auto;
+}
+
+/* Several themes float WooCommerce's order review into a half-width column. */
+/* stylelint-disable selector-id-pattern -- WooCommerce's ids. */
+.kcp-page .kcp-checkout__form #order_review,
+.kcp-page .kcp-checkout__form #order_review_heading {
+	float: none;
+	width: auto;
+}
+/* stylelint-enable selector-id-pattern */
 
 .kcp-admin-warning { margin: 16px 0; }
 
@@ -2135,11 +2184,6 @@
 	flex-wrap: wrap;
 	gap: 6px;
 	align-items: baseline;
-}
-
-.kcp-classic__login .kcp-login-panel {
-	margin-block: 14px 0;
-	background: var(--kcp-color-content-bg);
 }
 
 /* The delivery heading is itself the ship-to-different-address control. */

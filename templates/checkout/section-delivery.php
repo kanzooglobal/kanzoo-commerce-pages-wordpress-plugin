@@ -7,7 +7,7 @@
  * fieldset is collected instead, which is the only address WooCommerce needs.
  *
  * @package Kanzoo\CommercePages
- * @version 1.0.0
+ * @version 1.3.5
  *
  * @var WC_Checkout                                 $checkout   Checkout instance.
  * @var Kanzoo\CommercePages\Checkout\Checkout|null $controller Checkout controller.
@@ -38,11 +38,19 @@ do_action( 'kcp_before_delivery_section' );
 		<?php
 		do_action( 'woocommerce_before_checkout_shipping_form', $checkout );
 
-		// The delivery section always collects the shipping fieldset, so WooCommerce is
-		// told to treat it as a separate address. Billing is mirrored from it unless the
-		// customer asks for a different billing address.
+		/*
+		 * The delivery section always collects the shipping fieldset, so WooCommerce is told
+		 * to treat it as a separate address. Billing is mirrored from it unless the customer
+		 * asks for a different billing address.
+		 *
+		 * This has to be a ticked checkbox inside `#ship-to-different-address`, not a hidden
+		 * input: that is what WooCommerce's checkout script reads to decide which address the
+		 * live delivery price is worked out for. Without it, it uses the billing address.
+		 */
 		?>
-		<input type="hidden" name="ship_to_different_address" value="1" />
+		<div id="ship-to-different-address" hidden>
+			<input id="ship-to-different-address-checkbox" type="checkbox" name="ship_to_different_address" value="1" tabindex="-1" checked />
+		</div>
 
 		<div class="kcp-fields">
 			<?php $controller->render_fields( (array) $checkout->get_checkout_fields( 'shipping' ), $checkout ); ?>

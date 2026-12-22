@@ -12,27 +12,21 @@ before replacing one. It does not ship block variants and does not claim to.
 If your store depends on Checkout Block extensions (Store API based payment integrations,
 block-only shipping extensions), this plugin is not the right fit.
 
-## 2. Front-end flows have not been runtime tested
+## 2. What has and has not been tested on a real store
 
-Development happened without a WordPress or WooCommerce install available. What *is* verified:
-PHP and JavaScript syntax, the asset build, and three dependency-free suites — a 97-check smoke
-test that boots the plugin against stubs and renders every admin screen, settings group, wizard
-step and preview; a 56-check billing suite; a 42-check layout suite; and a 59-check upgrade suite. The last two run the
-real render chain (`Checkout::render()` → `WC_Shortcode_Checkout::output()` → `wc_get_template()`
-→ the Kanzoo overrides) against stubs that reproduce WooCommerce's own logic, and assert on the
-rendered HTML.
+Since 1.3.5 `tests/e2e/` runs the checkout, cart, account and tracking pages in a real browser on
+WordPress 7.2 and WooCommerce 11.4.1, and places orders with Cash on Delivery. See
+`docs/TESTING.md`.
 
-What is **not** verified: no customer-facing page has been rendered against a real
-WooCommerce install, no order has been placed, and no gateway has been exercised. Work through
-`docs/TESTING.md` on a staging site before going live. Treat this as ready-to-test, not
-battle-tested.
+**Not** tested: online payment gateways (including SSLCommerz, Stripe and PayPal), page builders
+(including Elementor), premium themes (including XStore), and currency switchers. Place a test
+order on a staging site with your own combination before going live.
 
-## 3. No PHPUnit or end-to-end suite
+## 3. No PHPUnit suite
 
-`tests/smoke-test.php` covers wiring — autoloading, activation, sanitising, template
-resolution, admin rendering — and runs anywhere PHP 8.1 does. It deliberately does not assert
-WooCommerce behaviour, because that needs a real install. `docs/TESTING.md` lists the four
-highest value suites to add next.
+The PHP suites in `tests/` are plain scripts that run against stand-ins for WordPress and
+WooCommerce. They are quick and need nothing installed, but they cannot catch a fault in how the
+page behaves in a browser. Only `tests/e2e/` can.
 
 ## 4. Five WooCommerce presentation callbacks are swapped
 

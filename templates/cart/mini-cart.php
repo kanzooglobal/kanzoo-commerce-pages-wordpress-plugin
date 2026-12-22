@@ -6,10 +6,7 @@
  * preserved so the WooCommerce cart fragments script keeps refreshing this markup.
  *
  * @package Kanzoo\CommercePages
- * @version 1.0.0
- *
- * @var bool $kcp_show_buttons Whether the action buttons are rendered. Supplied through
- *                            woocommerce_mini_cart(), which extracts its arguments.
+ * @version 1.3.5
  */
 
 use Kanzoo\CommercePages\Settings;
@@ -17,8 +14,6 @@ use Kanzoo\CommercePages\Settings;
 defined( 'ABSPATH' ) || exit;
 
 do_action( 'woocommerce_before_mini_cart' );
-
-$kcp_show_buttons = ! isset( $kcp_show_buttons ) || (bool) $kcp_show_buttons;
 ?>
 
 <?php if ( ! WC()->cart->is_empty() ) : ?>
@@ -72,7 +67,7 @@ $kcp_show_buttons = ! isset( $kcp_show_buttons ) || (bool) $kcp_show_buttons;
 							echo wp_kses_post(
 								apply_filters(
 									'woocommerce_widget_cart_item_quantity',
-									'<span class="quantity">' . sprintf( '%s &times; %s', esc_html( (string) $kcp_item['quantity'] ), wp_kses_post( WC()->cart->get_product_price( $kcp_product ) ) ) . '</span>',
+									'<span class="quantity">' . sprintf( '%s &times; %s', esc_html( (string) $kcp_item['quantity'] ), wp_kses_post( apply_filters( 'woocommerce_cart_item_price', WC()->cart->get_product_price( $kcp_product ), $kcp_item, $kcp_item_key ) ) ) . '</span>',
 									$kcp_item,
 									$kcp_item_key
 								)
@@ -105,12 +100,10 @@ $kcp_show_buttons = ! isset( $kcp_show_buttons ) || (bool) $kcp_show_buttons;
 		<span class="kcp-mini-cart-total"><?php echo wp_kses_post( WC()->cart->get_cart_subtotal() ); ?></span>
 	</p>
 
-	<?php if ( $kcp_show_buttons ) : ?>
-		<p class="woocommerce-mini-cart__buttons buttons kcp-mini-cart__buttons">
-			<a href="<?php echo esc_url( wc_get_cart_url() ); ?>" class="button wc-forward kcp-button kcp-button--secondary"><?php esc_html_e( 'View cart', 'kanzoo-commerce-pages' ); ?></a>
-			<a href="<?php echo esc_url( wc_get_checkout_url() ); ?>" class="button checkout wc-forward kcp-button kcp-button--primary"><?php echo esc_html( Settings::text( 'cart', 'checkout_button_text' ) ); ?></a>
-		</p>
-	<?php endif; ?>
+	<p class="woocommerce-mini-cart__buttons buttons kcp-mini-cart__buttons">
+		<a href="<?php echo esc_url( wc_get_cart_url() ); ?>" class="button wc-forward kcp-button kcp-button--secondary"><?php esc_html_e( 'View cart', 'kanzoo-commerce-pages' ); ?></a>
+		<a href="<?php echo esc_url( wc_get_checkout_url() ); ?>" class="button checkout wc-forward kcp-button kcp-button--primary"><?php echo esc_html( Settings::text( 'cart', 'checkout_button_text' ) ); ?></a>
+	</p>
 
 	<?php do_action( 'woocommerce_widget_shopping_cart_after_buttons' ); ?>
 

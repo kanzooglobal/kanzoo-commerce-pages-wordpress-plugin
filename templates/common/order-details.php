@@ -21,6 +21,11 @@ if ( ! $kcp_order instanceof WC_Order ) {
 	return;
 }
 
+// The address and the action links are only for the signed in customer who owns the order:
+// this template also serves the public tracking page, and the links carry the order key.
+$kcp_is_owner = is_user_logged_in() && $kcp_order->get_user_id() === get_current_user_id();
+$kcp_actions  = $kcp_is_owner ? array_diff_key( wc_get_account_orders_actions( $kcp_order ), array( 'view' => true ) ) : array();
+
 $kcp_items = $kcp_order->get_items( apply_filters( 'woocommerce_purchase_order_item_types', 'line_item' ) );
 
 $kcp_show_purchase_note = $kcp_order->has_status( apply_filters( 'woocommerce_purchase_note_order_statuses', array( 'completed', 'processing' ) ) );
@@ -88,6 +93,17 @@ if ( $kcp_show_downloads ) {
 					<td><?php echo wp_kses_post( nl2br( wptexturize( $kcp_order->get_customer_note() ) ) ); ?></td>
 				</tr>
 			<?php endif; ?>
+
+			<?php if ( $kcp_actions ) : ?>
+				<tr class="kcp-order-details__actions">
+					<th scope="row" class="order-actions--heading"><?php esc_html_e( 'Actions', 'kanzoo-commerce-pages' ); ?></th>
+					<td>
+						<?php foreach ( $kcp_actions as $kcp_key => $kcp_action ) : ?>
+							<a href="<?php echo esc_url( $kcp_action['url'] ); ?>" class="woocommerce-button button kcp-button kcp-button--secondary <?php echo esc_attr( sanitize_html_class( (string) $kcp_key ) ); ?> order-actions-button"><?php echo esc_html( $kcp_action['name'] ); ?></a>
+						<?php endforeach; ?>
+					</td>
+				</tr>
+			<?php endif; ?>
 		</tfoot>
 	</table>
 
@@ -102,10 +118,9 @@ if ( $kcp_show_downloads ) {
  */
 do_action( 'woocommerce_after_order_details', $kcp_order );
 
-// Mirrors WooCommerce: addresses are only shown to the customer who owns the order.
-$kcp_show_customer_details = is_user_logged_in() && $kcp_order->get_user_id() === get_current_user_id();
-
 // On the tracking page the shop owner can hide the address block entirely.
+$kcp_show_customer_details = $kcp_is_owner;
+
 if ( \Kanzoo\CommercePages\Template_Loader::instance()->is_active( 'tracking' ) && ! \Kanzoo\CommercePages\Settings::flag( 'tracking', 'show_addresses' ) ) {
 	$kcp_show_customer_details = false;
 }

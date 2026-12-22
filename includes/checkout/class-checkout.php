@@ -44,6 +44,7 @@ final class Checkout {
 	public function register(): void {
 		add_filter( 'woocommerce_checkout_fields', array( $this, 'filter_checkout_fields' ), 20 );
 		add_filter( 'woocommerce_checkout_posted_data', array( $this, 'mirror_billing_from_delivery' ), 20 );
+		add_action( 'woocommerce_checkout_update_order_review', array( $this, 'mirror_billing_for_order_review' ), 5 );
 		add_filter( 'woocommerce_ship_to_different_address_checked', array( $this, 'force_ship_to_different_address' ) );
 		add_filter( 'woocommerce_update_order_review_fragments', array( $this, 'add_review_fragments' ) );
 		add_filter( 'woocommerce_checkout_show_terms', array( $this, 'show_terms' ) );
@@ -205,7 +206,9 @@ final class Checkout {
 	 * @return void
 	 */
 	private function prepare_hooks(): void {
-		if ( $this->hooks_prepared ) {
+		if ( $this->hooks_prepared || Template_Loader::instance()->theme_owns_checkout() ) {
+			// The theme's checkout form relies on WooCommerce's own callbacks, including the
+			// payment box and the place order button.
 			return;
 		}
 
@@ -456,13 +459,14 @@ final class Checkout {
 	/**
 	 * Whether billing is collected directly rather than mirrored from a delivery address.
 	 *
-	 * True for the classic layout and for WooCommerce-default billing mode: in both the
-	 * customer types the billing address themselves, so nothing is copied into it.
+	 * True for the classic layout, for WooCommerce-default billing mode and for a theme's own
+	 * checkout form: in each the customer types the billing address themselves, so nothing is
+	 * copied into it.
 	 *
 	 * @return bool
 	 */
 	public function billing_entered_directly(): bool {
-		return $this->is_classic_layout() || $this->uses_woocommerce_addresses();
+		return $this->is_classic_layout() || $this->uses_woocommerce_addresses() || Template_Loader::instance()->theme_owns_checkout();
 	}
 
 	/**
@@ -791,6 +795,31 @@ final class Checkout {
 	}
 
 	/**
+	 * Uses the delivery address as the billing address while totals are refreshed.
+	 *
+	 * WooCommerce reads the billing address for the refresh from the billing inputs. While
+	 * "same as delivery" is chosen those inputs are only a hidden copy, and a copied state
+	 * can be missing when the country has just changed, so the delivery values WooCommerce
+	 * was sent in the same request are used instead. Taxes based on the billing address
+	 * depend on this.
+	 *
+	 * @return void
+	 */
+	public function mirror_billing_for_order_review(): void {
+		if ( ! $this->is_active() || ! $this->delivery_uses_shipping() || $this->billing_entered_directly() || $this->billing_is_separate() ) {
+			return;
+		}
+
+		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput -- WC_AJAX verified the nonce before this action, and sanitises these values when it reads them.
+		foreach ( array( 'country', 'state', 'postcode', 'city', 'address', 'address_2' ) as $key ) {
+			if ( isset( $_POST[ 's_' . $key ] ) ) {
+				$_POST[ $key ] = $_POST[ 's_' . $key ];
+			}
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput
+	}
+
+	/**
 	 * Keeps the shipping fieldset active because the delivery section renders it.
 	 *
 	 * @param bool $checked Current value.
@@ -824,7 +853,7 @@ final class Checkout {
 	public function add_review_fragments( $fragments ): array {
 		$fragments = is_array( $fragments ) ? $fragments : array();
 
-		if ( ! $this->is_active() ) {
+		if ( ! $this->is_active() || Template_Loader::instance()->theme_owns_checkout() ) {
 			return $fragments;
 		}
 

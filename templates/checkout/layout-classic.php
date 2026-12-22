@@ -14,7 +14,7 @@
  * `yourtheme/kanzoo-commerce-pages/checkout/layout-classic.php`.
  *
  * @package Kanzoo\CommercePages
- * @version 1.3.0
+ * @version 1.3.5
  *
  * @var WC_Checkout                                 $checkout   Checkout instance.
  * @var Kanzoo\CommercePages\Checkout\Checkout|null $controller Checkout controller.
@@ -36,6 +36,8 @@ $kcp_settings   = Settings::group( 'checkout' );
 ?>
 
 <?php kcp_get_template( 'checkout/section-header' ); ?>
+
+<?php kcp_get_template( 'checkout/section-login' ); ?>
 
 <form name="checkout" method="post" class="checkout woocommerce-checkout kcp-checkout__form kcp-classic" action="<?php echo esc_url( wc_get_checkout_url() ); ?>" enctype="multipart/form-data" aria-label="<?php esc_attr_e( 'Checkout', 'kanzoo-commerce-pages' ); ?>">
 

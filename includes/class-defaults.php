@@ -1219,7 +1219,7 @@ final class Defaults {
 				'type'    => 'bool',
 				'default' => false,
 				'label'   => __( 'Let theme template overrides win', 'kanzoo-commerce-pages' ),
-				'help'    => __( 'When enabled, a matching template inside your theme is used instead of the Kanzoo design.', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'When enabled, a matching template inside your theme is used instead of the Kanzoo design. The checkout form is all or nothing: if your theme has its own, it replaces the whole Kanzoo checkout design.', 'kanzoo-commerce-pages' ),
 			),
 			'load_assets_everywhere'  => array(
 				'type'    => 'bool',

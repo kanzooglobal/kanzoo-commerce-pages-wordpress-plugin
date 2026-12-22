@@ -170,8 +170,14 @@ reported on **Kanzoo Commerce → System Status → Theme and page builders**:
 Flatsome, Woodmart, Astra Pro, Porto and others — commonly ship their own
 `woocommerce/checkout/*.php`. Kanzoo's overrides are applied at priority 20 on
 `wc_get_template`, so inside a Kanzoo page Kanzoo wins by default. If you would rather keep the
-theme's version, enable **Advanced → Let theme template overrides win**. System Status lists
+theme's version, enable **Tools → Let theme template overrides win**. System Status lists
 every theme override it finds.
+
+Leave that setting off if you want the Kanzoo checkout. With it on, a theme that ships its own
+`woocommerce/checkout/form-checkout.php` — XStore and most of the themes above — shows its own
+checkout and none of Kanzoo's checkout design. The checkout is all or nothing because its
+templates only work as a set. A theme that ships only some of them, without `form-checkout.php`,
+still gets the whole Kanzoo checkout.
 
 **The theme's own checkout CSS fights Kanzoo's.** Enable **Design → Remove theme checkout
 styles**, which dequeues stylesheets that belong to the theme *and* are checkout-specific. It

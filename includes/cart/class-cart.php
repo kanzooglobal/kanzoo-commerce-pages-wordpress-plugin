@@ -118,6 +118,11 @@ final class Cart {
 	}
 
 	/**
+	 * Option recording that the shop uses the Kanzoo mini cart.
+	 */
+	private const MINI_CART_USED = 'kcp_mini_cart_used';
+
+	/**
 	 * Renders the mini cart.
 	 *
 	 * @param bool   $show_buttons Whether to render the action buttons.
@@ -128,6 +133,13 @@ final class Cart {
 		if ( ! function_exists( 'WC' ) || ! \WC()->cart ) {
 			return '';
 		}
+
+		if ( ! get_option( self::MINI_CART_USED ) ) {
+			update_option( self::MINI_CART_USED, 'yes' );
+		}
+
+		// Refreshes the mini cart on cached pages and in other tabs, as WooCommerce's own does.
+		wp_enqueue_script( 'wc-cart-fragments' );
 
 		$loader = Template_Loader::instance();
 		$loader->activate( 'minicart' );
@@ -150,6 +162,9 @@ final class Cart {
 	/**
 	 * Keeps the Kanzoo mini cart in sync with WooCommerce cart fragments.
 	 *
+	 * Only fragments with Kanzoo's own names are added. WooCommerce's mini cart fragment
+	 * belongs to the theme and is left exactly as it is.
+	 *
 	 * @param array<string,string> $fragments Fragments.
 	 * @return array<string,string>
 	 */
@@ -165,6 +180,17 @@ final class Cart {
 			'<span class="kcp-mini-cart-total">%s</span>',
 			wp_kses_post( \WC()->cart->get_cart_subtotal() )
 		);
+
+		if ( get_option( self::MINI_CART_USED ) ) {
+			$loader = Template_Loader::instance();
+			$loader->activate( 'minicart' );
+
+			ob_start();
+			woocommerce_mini_cart();
+			$fragments['div.kcp-mini-cart__content'] = '<div class="kcp-mini-cart__content">' . ob_get_clean() . '</div>';
+
+			$loader->deactivate( 'minicart' );
+		}
 
 		return $fragments;
 	}

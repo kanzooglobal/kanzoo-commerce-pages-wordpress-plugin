@@ -8,7 +8,7 @@
  * `<tr>` rows through the review order hooks fired below.
  *
  * @package Kanzoo\CommercePages
- * @version 1.0.0
+ * @version 1.3.5
  *
  * @var WC_Checkout $checkout Checkout instance.
  */
@@ -44,6 +44,7 @@ $kcp_show_coupon = Settings::flag( 'checkout', 'show_coupon' ) && wc_coupons_ena
 			}
 
 			$kcp_quantity  = (int) $kcp_item['quantity'];
+			$kcp_name      = method_exists( $kcp_cart, 'get_item_product_name' ) ? $kcp_cart->get_item_product_name( $kcp_item, $kcp_product ) : $kcp_product->get_name();
 			$kcp_thumbnail = $kcp_show_thumbs
 				? $kcp_product->get_image( 'woocommerce_thumbnail', array( 'class' => 'kcp-line__image', 'alt' => '' ) )
 				: '';
@@ -62,15 +63,17 @@ $kcp_show_coupon = Settings::flag( 'checkout', 'show_coupon' ) && wc_coupons_ena
 
 						<div class="kcp-line__info">
 							<span class="kcp-line__name">
-								<?php echo wp_kses_post( apply_filters( 'woocommerce_cart_item_name', $kcp_product->get_name(), $kcp_item, $kcp_item_key ) ); ?>
+								<?php echo wp_kses_post( apply_filters( 'woocommerce_cart_item_name', $kcp_name, $kcp_item, $kcp_item_key ) ); ?>
 							</span>
 
 							<?php
-							$kcp_item_data = wc_get_formatted_cart_item_data( $kcp_item );
+							$kcp_item_data = wc_get_formatted_cart_item_data( $kcp_item, false, $kcp_name );
 							if ( '' !== $kcp_item_data ) :
 								?>
 								<span class="kcp-line__variation"><?php echo wp_kses_post( $kcp_item_data ); ?></span>
 							<?php endif; ?>
+
+							<?php do_action( 'woocommerce_checkout_after_cart_item_meta', $kcp_item, $kcp_item_key ); ?>
 
 							<span class="kcp-line__qty">
 								<?php
