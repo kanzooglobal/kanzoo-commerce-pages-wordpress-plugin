@@ -41,6 +41,7 @@
 			this.explainReload();
 
 			if ( cartSettings.ajaxUpdates ) {
+				this.bindUpdateButton();
 				this.bindAjaxQuantity();
 				this.bindAjaxRemoval();
 				this.bindWooCommerce();
@@ -123,6 +124,30 @@
 		/**
 		 * Sends a new quantity shortly after the customer has stopped changing it.
 		 */
+		/**
+		 * Quantities are saved by themselves, so "Update cart" stays out of sight until a field that
+		 * another plugin added to the cart is changed: that one is only saved by the button.
+		 */
+		bindUpdateButton: function () {
+			Array.prototype.forEach.call( document.querySelectorAll( '.kcp-cart' ), function ( cart ) {
+				cart.classList.add( 'kcp-cart--live' );
+			} );
+
+			var changed = function ( event ) {
+				var field = event.target;
+				var form = field && field.closest ? field.closest( '.kcp-cart__form' ) : null;
+				var button = form ? form.querySelector( '.kcp-cart__update' ) : null;
+
+				if ( button && ! field.matches( 'input.qty, .kcp-qty input, .kcp-coupon__input, [type="hidden"]' ) ) {
+					button.classList.add( 'is-needed' );
+					button.disabled = false;
+				}
+			};
+
+			document.addEventListener( 'input', changed );
+			document.addEventListener( 'change', changed );
+		},
+
 		bindAjaxQuantity: function () {
 			var self = this;
 			var changed = function ( event ) {

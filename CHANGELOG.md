@@ -4,6 +4,47 @@ All notable changes to Kanzoo Commerce Pages are documented here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] — 2026-12-23
+
+A new look for the shop pages and for the screens in WordPress. Updating changes no setting: your colors, sizes, words,
+pages and Custom CSS stay as they are. Version 1.5.3 was never published; its repairs are part of this version.
+
+### Changed: the shop pages
+
+- **Checkout.** The name of a field stands inside it and moves up when it is filled in. Every way of delivery, billing
+  address and payment is a card of its own, and the chosen one has a clear edge and a light tint. The order summary is a
+  box with even spacing. The line between the columns is gone.
+- **Cart.** Bigger product names, everything in line, one quiet order summary. *Update cart* is only there when another
+  plugin adds a field that needs it, because quantities are saved by themselves. The empty cart is one clear message.
+- **My account.** The menu is a box beside the page, the overview has four even cards, tables have an outline, and the
+  names of fields stand above them.
+- **Thank-you page and tracking.** Narrower and easier to read, with the steps of the order in one row, or below each
+  other on phones.
+- **Messages** all look the same: one sign, a quiet edge, and the button as a link in the text.
+- A page with a background color of its own has room around its contents, and the lines in a dark order summary are no
+  longer glaring.
+- **Links, tabs, plus and minus and small buttons always stay quiet**, also in themes that give every button their color
+  by force. Until now that needed *Extra protection against theme styles*. The big buttons still take the color of such
+  a theme, and whatever your Custom CSS styles is left to it.
+
+### Changed: the screens in WordPress
+
+- One header with clear tabs, in the color you have chosen for WordPress, and the same boxes, fields and buttons on
+  every screen, also on a phone.
+- **Dashboard**: first whether customers see the Kanzoo pages, then what needs a look, the common tasks, and your pages
+  with links to view and edit them.
+- **Settings**: every section is a box; those that are seldom needed open with a click anywhere on their title line.
+- **Presets and setup wizard** show a small drawing of each design in its own colors instead of four dots.
+
+### Fixed
+
+- **Delivery and payment choices in capitals** in themes that write every label that way. They now look like the rest
+  of the page, as titles and buttons already did.
+- **Long names of payment methods broke in the middle of a word on phones**, such as "MobileBankin" and "g". A new
+  line now starts after a slash or before a bracket.
+- The cart was a little wider than the screen on some phones.
+- In languages written from right to left, the lines between the steps of an order were in the wrong place.
+
 ## [1.5.2] — 2026-12-23
 
 A small version, after a look at a shop where Kanzoo was not on any page. Updating changes no setting.

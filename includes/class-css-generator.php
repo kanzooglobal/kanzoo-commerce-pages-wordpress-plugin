@@ -51,10 +51,9 @@ final class CSS_Generator {
 	/**
 	 * Boxes painted with the summary background. A text in them has to be readable on it.
 	 *
-	 * The box for an empty list of orders is an info and a message at once, with the background of
-	 * the message.
+	 * The box for an empty list of orders or downloads is an info too, with the background of the page.
 	 */
-	private const SUMMARY_BOXES = array( '.kcp-summary', '.kcp-cart__totals-card', '.kcp-classic__panel', '.kcp-classic__login', '.kcp-login-panel', '.kcp-tracking__summary', '.kcp-thankyou__head', '.kcp-notice--info', '.woocommerce-info:not(.woocommerce-message)' );
+	private const SUMMARY_BOXES = array( '.kcp-summary', '.kcp-cart__totals-card', '.kcp-classic__panel', '.kcp-classic__login', '.kcp-login-panel', '.kcp-tracking__summary', '.kcp-order-overview', '.kcp-notice--info', '.woocommerce-info:not(.woocommerce-message):not(.kcp-empty)' );
 
 	/**
 	 * Other parts with that background: table heads, and what gets it under the mouse or the Tab key.
@@ -64,7 +63,7 @@ final class CSS_Generator {
 	/**
 	 * Parts inside those boxes with a background of their own, which keep the normal colours.
 	 */
-	private const SUMMARY_INSETS = array( '.kcp-radio-group', '.kcp-payment__methods', '.payment_box', '.kcp-line__media', '.kcp-coupon__item', '.kcp-badge', '.kcp-thankyou__icon', '.kcp-notice--error', '.kcp-notice--success', '.kcp-notice--warning', '.woocommerce-error', '.woocommerce-message' );
+	private const SUMMARY_INSETS = array( '.kcp-radio-group', '.kcp-payment__methods', '.payment_box', '.kcp-line__media', '.kcp-coupon__item', '.kcp-badge', '.kcp-notice--error', '.kcp-notice--success', '.kcp-notice--warning', '.woocommerce-error', '.woocommerce-message' );
 
 	/**
 	 * The fields in them, and the small labels that lie on a field.
@@ -193,6 +192,7 @@ final class CSS_Generator {
 		$css .= "}\n";
 
 		$css .= self::summary_css( $vars, (string) ( $design['custom_css'] ?? '' ) );
+		$css .= self::page_css( (string) $design['color_page_bg'] );
 		$css .= self::layout_css( $settings );
 		$css .= self::background_css( $checkout );
 		$css .= self::responsive_css( (int) $design['mobile_breakpoint'], Sanitizer::bool( $checkout['reverse_columns'] ?? false ) );
@@ -394,6 +394,46 @@ final class CSS_Generator {
 			$css .= ".kcp-isolated table{border-collapse:collapse;width:100%}\n";
 		}
 
+		return $css . self::quiet_css( (string) ( $settings['design']['custom_css'] ?? '' ) );
+	}
+
+	/**
+	 * Keeps text links and small buttons from looking like the theme's big ones.
+	 *
+	 * Some themes give every button their colour with `!important`, which nothing else can take
+	 * away again. "Log in" is then a coloured block, and so are the plus and minus of a quantity.
+	 * The buttons that are meant to stand out keep the colour of the theme.
+	 *
+	 * @since 1.6.0
+	 *
+	 * @param string $custom The shop's Custom CSS. What it styles itself is left to it.
+	 * @return string
+	 */
+	private static function quiet_css( string $custom ): string {
+		$bare  = 'background:none;border:0;box-shadow:none;padding:0;color:var(--kcp-color-';
+		$parts = array(
+			'.kcp-link'                => $bare . 'accent)',
+			'.kcp-auth__tab'           => 'background:none;color:var(--kcp-tab-color,var(--kcp-color-muted))',
+			'.kcp-summary__toggle'     => $bare . 'accent)',
+			'.kcp-qty__button'         => $bare . 'text)',
+			'.kcp-password__toggle'    => $bare . 'muted)',
+			'.kcp-button--ghost'       => 'background:none;border-color:transparent;box-shadow:none;color:var(--kcp-color-secondary)',
+			'.kcp-account-nav__toggle' => 'background:var(--kcp-color-content-bg);border:1px solid var(--kcp-color-border);box-shadow:none;color:var(--kcp-color-text)',
+			'.kcp-qty input.qty'       => 'width:56px;border:0;background:none;color:var(--kcp-color-text)',
+		);
+		$css   = '';
+
+		// The links WooCommerce prints as buttons in its messages, such as "View cart".
+		foreach ( array( 'message', 'info', 'error' ) as $kind ) {
+			$parts[ '.woocommerce-' . $kind . ' .button:not(.kcp-button)' ] = 'background:none;border:0;box-shadow:none;padding:0;color:inherit';
+		}
+
+		foreach ( $parts as $selector => $look ) {
+			if ( 1 !== preg_match( '/' . preg_quote( explode( ' ', $selector )[0], '/' ) . '(?![\w-])/', $custom ) ) {
+				$css .= '.kcp-page:not(#kcp):not(#k) ' . $selector . '{' . str_replace( ';', '!important;', $look ) . "!important}\n";
+			}
+		}
+
 		return $css;
 	}
 
@@ -455,7 +495,10 @@ final class CSS_Generator {
 			$boxes[ '--kcp-color-' . $name ] = self::lift( $colour( $name ), $text, $behind );
 		}
 
-		if ( self::contrast( $colour( 'border' ), $behind ) < 1.2 ) {
+		// Lines that are quiet on the page can be gone, or glaring, on this background.
+		$line = self::contrast( $colour( 'border' ), $behind );
+
+		if ( $line < 1.2 || ( $line > 4 && self::contrast( $colour( 'border' ), $colour( 'page-bg' ) ) < 2 ) ) {
 			$boxes['--kcp-color-border']      = self::mix( $text, $behind, 0.8 );
 			$boxes['--kcp-color-border-soft'] = self::mix( $text, $behind, 0.9 );
 		}
@@ -502,6 +545,26 @@ final class CSS_Generator {
 		$paper = '--kcp-color-summary-bg:' . $colour( 'content-bg' ) . ';--kcp-color-summary-text:' . $colour( 'text' ) . ';--kcp-color-summary-muted:' . $colour( 'muted' );
 
 		return '@media screen{' . $css . "}\n@media print{" . self::SCOPE . '{' . $paper . "}}\n";
+	}
+
+	/**
+	 * Room around a page with a background of its own.
+	 *
+	 * Without it, boxes and words touch the edge of the colour in a theme that is not painted alike.
+	 *
+	 * @since 1.6.0
+	 *
+	 * @param string $colour Background of the page; empty when the theme shows through.
+	 * @return string
+	 */
+	private static function page_css( string $colour ): string {
+		if ( in_array( strtolower( $colour ), array( '', '#fff', '#ffffff' ), true ) ) {
+			return '';
+		}
+
+		$page = self::SCOPE . ':not(.kcp-mini-cart)';
+
+		return $page . '{border-radius:var(--kcp-radius)}' . $page . ">.kcp-fit{padding:clamp(16px,4%,32px)}\n";
 	}
 
 	/**

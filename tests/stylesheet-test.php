@@ -15,6 +15,8 @@
  *   6. Text on a dark summary can be read, and shops without one get no rule for it.
  *   7. No preset leaves a colour of the preset before it behind.
  *   8. The line beside the order summary follows the columns when these change places.
+ *   9. Extra protection keeps text links and small buttons quiet, except where Custom CSS styles them.
+ *  10. Long names without spaces can be broken after a slash and before a bracket.
  *
  * Usage:  php tests/stylesheet-test.php
  * Exit code 0 on success, 1 on any failure.
@@ -258,7 +260,7 @@ function kcp_sheet( array $design ): array {
 
 	// The parts around them. What is between the custom properties and the layout rules is ours.
 	$start = strpos( $css, "}\n" ) + 2;
-	$end   = strpos( $css, kcp_part( 'layout_css', $settings ), $start );
+	$end   = strpos( $css, kcp_part( 'page_css', (string) $settings['design']['color_page_bg'] ) . kcp_part( 'layout_css', $settings ), $start );
 
 	return array( $css, substr( $css, $start, (int) $end - $start ) );
 }
@@ -292,7 +294,7 @@ foreach ( $readable as $label => $design ) {
 $rules = kcp_sheet( $dark )[1];
 $first = explode( "\n", $rules )[0];
 
-foreach ( array( '.kcp-summary', '.kcp-cart__totals-card', '.kcp-classic__panel', '.kcp-classic__login', '.kcp-login-panel', '.kcp-tracking__summary', '.kcp-thankyou__head', '.kcp-notice--info', '.kcp-orders thead th' ) as $box ) {
+foreach ( array( '.kcp-summary', '.kcp-cart__totals-card', '.kcp-classic__panel', '.kcp-classic__login', '.kcp-login-panel', '.kcp-tracking__summary', '.kcp-order-overview', '.kcp-notice--info', '.kcp-orders thead th' ) as $box ) {
 	kcp_assert( str_contains( $first, $box ), 'on a dark summary the text colours reach ' . $box );
 }
 
@@ -374,6 +376,53 @@ kcp_assert( ! str_contains( $sides[0], $aside . '{padding-inline:0' ), 'stays wh
 kcp_assert( str_contains( $sides[1], $aside . '{padding-inline:0 var(--kcp-aside-gap)}' ) && str_contains( $sides[1], $aside . '::after{inset-inline:auto 0}' ), 'moves to the other side of the summary, with the space beside it' );
 kcp_assert( str_contains( $base, '--kcp-aside-gap:' ), 'the space is defined in the stylesheet' );
 kcp_assert( 2 === substr_count( $sides[1], $aside . '{padding-inline-end:0}' ) && ! str_contains( $sides[0], 'padding-inline-end:0}}' ), 'no space is left when the columns are stacked, in both groups of browsers', (string) substr_count( $sides[1], $aside . '{padding-inline-end:0}' ) );
+
+echo "\n9. Protection against theme styles\n";
+
+$quiet = static function ( bool $on, string $custom = '' ): string {
+	Settings::push_overrides( 'design', array( 'style_isolation' => $on, 'custom_css' => $custom ) );
+	$css = CSS_Generator::build();
+	Settings::clear_overrides();
+
+	return $css;
+};
+$box   = "\n.kcp-page:not(#kcp):not(#k) ";
+$kind  = '{background:none!important;';
+$on    = $quiet( false );
+
+kcp_assert( ! str_contains( $on, '.kcp-isolated' ) && str_contains( $quiet( true ), '.kcp-isolated table{' ), 'the strict rules for titles and tables are only there with extra protection' );
+kcp_assert( str_contains( $on, $box . '.kcp-link{background:none!important;border:0!important;' ) && str_contains( $on, 'color:var(--kcp-color-accent)!important}' ), 'text links stay text' );
+$parts = array( '.kcp-summary__toggle', '.kcp-qty__button', '.kcp-password__toggle', '.kcp-button--ghost', '.kcp-auth__tab', '.woocommerce-message .button:not(.kcp-button)' );
+kcp_assert( array() === array_filter( $parts, static fn( string $part ): bool => ! str_contains( $on, $box . $part . $kind ) ) && str_contains( $on, $box . '.kcp-qty input.qty{width:56px!important;' ), 'also the small buttons, the box of a quantity and the links in messages' );
+kcp_assert( ! str_contains( $on, $box . '.kcp-button{' ) && ! str_contains( $on, $box . '.kcp-button--primary' ), 'the big buttons keep the colour of the theme' );
+
+$own = $quiet( false, '.kcp-page .kcp-link{color:red}' );
+kcp_assert( ! str_contains( $own, $box . '.kcp-link' . $kind ) && str_contains( $own, $box . '.kcp-qty__button' . $kind ), 'what Custom CSS styles itself is left to it' );
+kcp_assert( str_contains( $quiet( false, '.kcp-link-x{color:red}' ), $box . '.kcp-link' . $kind ), 'a longer name is another one' );
+
+echo "\n10. A page with a background of its own\n";
+
+foreach ( array( '', '#fff', '#FFFFFF' ) as $colour ) {
+	kcp_assert( '' === kcp_part( 'page_css', $colour ), 'no extra room with the background "' . $colour . '"' );
+}
+
+$room = kcp_part( 'page_css', '#f4f1fb' );
+kcp_assert( str_contains( $room, '.kcp-page:not(.kcp-mini-cart)>.kcp-fit{padding:' ) && 0 === substr_count( str_replace( ':not(.kcp-mini-cart)', '', $room ), 'mini-cart' ), 'room around the contents of a coloured page, but not in the mini cart' );
+kcp_assert( str_contains( kcp_sheet( array( 'color_page_bg' => '#f4f1fb' ) )[0], $room ) && ! str_contains( kcp_sheet( array() )[0], $room ), 'the stylesheet has it only for such a page' );
+
+echo "\n11. Long names\n";
+
+$names = array(
+	'the name of a payment method' => array( 'Pay Online(Credit/Debit Card/MobileBanking/bKash)', 'Pay Online<wbr>(Credit/<wbr>Debit Card/<wbr>MobileBanking/<wbr>bKash)' ),
+	'other letters'                => array( 'বিকাশ/টাকা/ব্যাংক', 'বিকাশ/<wbr>টাকা/<wbr>ব্যাংক' ),
+	'a picture and a link'         => array( '<img src="https://a.test/b/c.png" alt="a/b(c)"/> <a href="/x/y">a/b</a>', '<img src="https://a.test/b/c.png" alt="a/b(c)"/> <a href="/x/y">a/<wbr>b</a>' ),
+	'a name with spaces'           => array( 'Cash on delivery (Dhaka) / pickup', 'Cash on delivery (Dhaka) / pickup' ),
+	'broken text survives'         => array( "a/b\xff", "a/b\xff" ),
+);
+
+foreach ( $names as $label => $case ) {
+	kcp_assert( $case[1] === kcp_breakable( $case[0] ), $label, kcp_breakable( $case[0] ) );
+}
 
 printf(
 	"\n============================\n%d checks, %d failure%s\n\n",

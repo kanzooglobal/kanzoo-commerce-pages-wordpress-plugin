@@ -98,6 +98,10 @@ shortcode, or assign a different page. System Status flags this.
 * Does the order summary slide behind a header that stays in view? Enter the height of that header under Design →
   *Height of a header that stays in view*.
 
+* Text links such as "Log in" or "Estimate shipping", and the plus and minus buttons, stay quiet in every theme since
+  1.6.0. The big buttons can still have the theme's colour. When the button colour under Design changes nothing, your
+  theme forces its own. This in Custom CSS is stronger: `.kcp-page .kcp-button--primary { background: #1a1a1a !important; color: #fff !important; }`
+
 ## Checkout totals do not update
 
 The totals refresh is WooCommerce's `update_order_review` AJAX, not the plugin's. Check the

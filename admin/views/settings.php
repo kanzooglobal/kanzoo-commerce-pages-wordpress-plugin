@@ -37,7 +37,7 @@ $kcp_config = $kcp_views ? Preview::config( $group ) : array();
 		<form method="post" action="<?php echo esc_url( admin_url( 'options.php' ) ); ?>" class="kcp-panel" id="kcp-form" novalidate data-kcp-settings="<?php echo esc_attr( (string) wp_json_encode( $renderer::script_data( $group ) ) ); ?>">
 			<?php settings_fields( 'kcp_group_' . $group ); ?>
 
-			<h2><?php echo esc_html( $title ); ?></h2>
+			<h2 class="kcp-screen__title"><?php echo esc_html( $title ); ?></h2>
 
 			<?php
 			if ( 'legal' === $group ) {

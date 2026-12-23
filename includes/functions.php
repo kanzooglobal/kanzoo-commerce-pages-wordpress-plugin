@@ -119,6 +119,29 @@ if ( ! function_exists( 'kcp_is_kanzoo_page' ) ) {
 	}
 }
 
+if ( ! function_exists( 'kcp_breakable' ) ) {
+	/**
+	 * Lets a browser start a new line after a slash and before a bracket.
+	 *
+	 * "Pay Online(Card/MobileBanking/NetBanking)" has one long word for a browser, which it
+	 * breaks anywhere on a phone: "MobileBankin" and "g". Tags are left alone.
+	 *
+	 * @since 1.6.0
+	 *
+	 * @param string $html Escaped text or HTML.
+	 * @return string
+	 */
+	function kcp_breakable( string $html ): string {
+		$with = preg_replace(
+			array( '#(?<=[\p{L}\p{M}\p{N})])/(?=[\p{L}\p{N}(])(?![^<]*>)#u', '#(?<=[\p{L}\p{M}\p{N}])\((?=[\p{L}\p{N}])(?![^<]*>)#u' ),
+			array( '/<wbr>', '<wbr>(' ),
+			$html
+		);
+
+		return is_string( $with ) ? $with : $html;
+	}
+}
+
 if ( ! function_exists( 'kcp_icon' ) ) {
 	/**
 	 * Returns an inline SVG icon.
@@ -156,6 +179,14 @@ if ( ! function_exists( 'kcp_icon' ) ) {
 			'arrow'     => '<path d="M4.5 12h15"/><path d="m14 6.5 5.5 5.5-5.5 5.5"/>',
 			'arrowback' => '<path d="M19.5 12h-15"/><path d="M10 17.5 4.5 12 10 6.5"/>',
 			'refund'    => '<path d="M4 12a8 8 0 1 1 2.5 5.8"/><path d="M4 18v-5h5"/>',
+			'layout'    => '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M14 4.5v15M6.5 9H11M6.5 12.5H11"/>',
+			'drop'      => '<path d="M12 3.5s6 6.2 6 10.5a6 6 0 0 1-12 0c0-4.3 6-10.5 6-10.5Z"/>',
+			'button'    => '<rect x="3" y="7" width="18" height="10" rx="3"/><path d="M8 12h8"/>',
+			'picture'   => '<rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4"/>',
+			'form'      => '<rect x="4" y="3.5" width="16" height="6" rx="1.5"/><rect x="4" y="13" width="16" height="6" rx="1.5"/>',
+			'letters'   => '<path d="M4.5 6.5V5h15v1.5M12 5v14M9.5 19h5"/>',
+			'link'      => '<path d="M13.5 4.5h6v6M19.5 4.5 11 13M17 13.5v5a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h5"/>',
+			'pencil'    => '<path d="m5 19 .8-3.8L16 5l3 3L8.8 18.200 5 19Z"/>',
 			'sparkle'   => '<path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L12 18.2 10.2 12.6 4.5 10.8 10.2 9 12 3.5Z"/>',
 		);
 

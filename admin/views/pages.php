@@ -60,7 +60,7 @@ $kcp_original   = Page_Manager::original_pages();
 					<td>
 						<select id="kcp-page-<?php echo esc_attr( $kcp_key ); ?>" name="kcp_page_<?php echo esc_attr( $kcp_key ); ?>">
 							<option value="0"><?php esc_html_e( '— Not set —', 'kanzoo-commerce-pages' ); ?></option>
-							<option value="create"><?php esc_html_e( '➕ Create a new page', 'kanzoo-commerce-pages' ); ?></option>
+							<option value="create"><?php esc_html_e( 'Create a new page', 'kanzoo-commerce-pages' ); ?></option>
 							<?php foreach ( $kcp_candidates as $kcp_candidate ) : ?>
 								<option value="<?php echo esc_attr( (string) $kcp_candidate->ID ); ?>" <?php selected( $kcp_current, $kcp_candidate->ID ); ?>>
 									<?php echo esc_html( Page_Manager::choice_label( $kcp_candidate ) ); ?>
@@ -68,7 +68,13 @@ $kcp_original   = Page_Manager::original_pages();
 							<?php endforeach; ?>
 						</select>
 
-						<p class="description"><code>[<?php echo esc_html( $kcp_config['shortcode'] ); ?>]</code></p>
+						<p class="description kcp-page-line">
+							<code>[<?php echo esc_html( $kcp_config['shortcode'] ); ?>]</code>
+							<?php if ( Page_Manager::page_exists( $kcp_current ) ) : ?>
+								<a href="<?php echo esc_url( (string) get_permalink( $kcp_current ) ); ?>"><?php esc_html_e( 'View', 'kanzoo-commerce-pages' ); ?><span class="screen-reader-text">: <?php echo esc_html( $kcp_config['label'] ); ?></span></a>
+								<a href="<?php echo esc_url( (string) get_edit_post_link( $kcp_current ) ); ?>"><?php esc_html_e( 'Edit', 'kanzoo-commerce-pages' ); ?><span class="screen-reader-text">: <?php echo esc_html( $kcp_config['label'] ); ?></span></a>
+							<?php endif; ?>
+						</p>
 
 						<?php if ( Page_Manager::needs_shortcode( $kcp_current, $kcp_key ) ) : ?>
 							<p class="description kcp-warning">

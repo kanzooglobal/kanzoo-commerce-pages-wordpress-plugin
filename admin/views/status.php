@@ -15,10 +15,10 @@ defined( 'ABSPATH' ) || exit;
 	<div class="kcp-status__actions">
 		<h2><?php esc_html_e( 'System status', 'kanzoo-commerce-pages' ); ?></h2>
 
-		<div>
+		<div class="kcp-actions">
 			<button type="button" class="button button-primary" data-kcp-copy-report><?php esc_html_e( 'Copy system report', 'kanzoo-commerce-pages' ); ?></button>
 
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block">
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="kcp_download_report" />
 				<?php wp_nonce_field( 'kcp_download_report' ); ?>
 				<button type="submit" class="button"><?php esc_html_e( 'Download report', 'kanzoo-commerce-pages' ); ?></button>

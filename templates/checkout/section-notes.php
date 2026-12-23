@@ -29,6 +29,12 @@ if ( $kcp_fields ) :
 
 		<div class="kcp-fields woocommerce-additional-fields__field-wrapper">
 			<?php foreach ( $kcp_fields as $kcp_key => $kcp_field ) : ?>
+				<?php
+				// The title above says the same. The name of the field stays for screen readers.
+				if ( ! empty( $kcp_field['placeholder'] ) && isset( $kcp_field['label'] ) && Settings::text( 'checkout', 'notes_title' ) === $kcp_field['label'] ) {
+					$kcp_field['label_class'] = array_merge( (array) ( $kcp_field['label_class'] ?? array() ), array( 'screen-reader-text' ) );
+				}
+				?>
 				<?php woocommerce_form_field( $kcp_key, $kcp_field, $checkout->get_value( $kcp_key ) ); ?>
 			<?php endforeach; ?>
 		</div>

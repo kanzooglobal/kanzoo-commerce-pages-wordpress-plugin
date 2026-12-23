@@ -450,8 +450,8 @@ final class Admin {
 	 * @return void
 	 */
 	private function render_header( string $slug ): void {
-		echo '<div class="wrap kcp-admin">';
-		echo '<h1 class="kcp-admin__title">' . esc_html__( 'Kanzoo Commerce Pages', 'kanzoo-commerce-pages' ) . '</h1>';
+		echo '<div class="wrap kcp-admin"><div class="kcp-top">';
+		self::render_brand( __( 'Kanzoo Commerce Pages', 'kanzoo-commerce-pages' ) );
 
 		$tabs = array(
 			''         => __( 'Dashboard', 'kanzoo-commerce-pages' ),
@@ -478,13 +478,33 @@ final class Admin {
 				$current ? ' aria-current="page"' : ''
 			);
 		}
-		echo '</nav>';
+		echo '</nav></div>';
 
 		// WordPress moves notices to this line. Without it they push the tabs down.
 		echo '<hr class="wp-header-end">';
 
 		// WordPress only prints "Settings saved." by itself on screens under Settings.
 		settings_errors();
+	}
+
+	/**
+	 * Prints the mark, the title and the version at the top of a screen.
+	 *
+	 * @since 1.6.0
+	 *
+	 * @param string $title Title of the screen.
+	 * @return void
+	 */
+	public static function render_brand( string $title ): void {
+		echo '<div class="kcp-top__bar"><span class="kcp-top__mark" aria-hidden="true">';
+		echo kcp_icon( 'bag', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static inline SVG.
+		echo '</span><h1 class="kcp-admin__title">' . esc_html( $title ) . '</h1>';
+
+		printf(
+			'<span class="kcp-top__version"><span class="screen-reader-text">%1$s </span>%2$s</span></div>',
+			esc_html__( 'Version', 'kanzoo-commerce-pages' ),
+			esc_html( KCP_VERSION )
+		);
 	}
 
 	/**

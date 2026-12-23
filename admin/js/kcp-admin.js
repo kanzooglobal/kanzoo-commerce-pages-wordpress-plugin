@@ -17,6 +17,7 @@
 	var KanzooAdmin = {
 
 		init: function () {
+			this.initTabs();
 			this.initColorPickers();
 			this.initMedia();
 			this.initSettings();
@@ -1193,6 +1194,18 @@
 				done( document.execCommand( 'copy' ) );
 				field.classList.add( 'screen-reader-text' );
 			} );
+		},
+
+		/**
+		 * On a narrow screen the row of tabs scrolls sideways: brings the current one into view.
+		 */
+		initTabs: function () {
+			var tabs = document.querySelector( '.kcp-admin__tabs' );
+			var current = tabs && tabs.querySelector( '.nav-tab-active' );
+
+			if ( current ) {
+				tabs.scrollLeft += current.getBoundingClientRect().left - tabs.getBoundingClientRect().left - ( tabs.clientWidth - current.offsetWidth ) / 2;
+			}
 		},
 
 		initConfirm: function () {

@@ -31,7 +31,7 @@ $kcp_id      = 'payment_method_' . $gateway->id;
 			<?php checked( $gateway->chosen, true ); ?>
 			data-order_button_text="<?php echo esc_attr( (string) $gateway->order_button_text ); ?>" />
 		<span class="kcp-radio-card__body">
-			<span class="kcp-radio-card__title"><?php echo wp_kses_post( $gateway->get_title() ); ?></span>
+			<span class="kcp-radio-card__title"><?php echo kcp_breakable( wp_kses_post( $gateway->get_title() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped first, only <wbr> is added. ?></span>
 		</span>
 		<?php if ( $kcp_icon ) : ?>
 			<span class="kcp-radio-card__icon"><?php echo $kcp_icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Made by the gateway, printed as WooCommerce prints it. Many logos are inline SVG or data images, which wp_kses_post() breaks. ?></span>

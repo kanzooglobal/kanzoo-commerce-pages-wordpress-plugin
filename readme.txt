@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.1
 WC requires at least: 8.0
 WC tested up to: 11.4
-Stable tag: 1.5.2
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -121,6 +121,14 @@ and customer data are never deleted in any case.
 5. The design screen with the live preview.
 
 == Changelog ==
+
+= 1.6.0 =
+* New: a cleaner look for the cart, checkout, account, thank-you and tracking pages. Your settings stay as they are.
+* New: the screens in WordPress are designed anew: a clear dashboard, tidy settings, presets with a small drawing.
+* Improved: links, tabs and small buttons stay quiet in themes that give every button their color by force.
+* Fixed: delivery and payment choices were in capitals in themes that write every label that way.
+* Fixed: long names of payment methods broke in the middle of a word on phones.
+* Fixed: the cart was a little wider than the screen on some phones.
 
 = 1.5.2 =
 * Fixed: the dashboard said that everything looks healthy when Kanzoo was on none of the shop's pages.
@@ -294,6 +302,10 @@ and customer data are never deleted in any case.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.6.0 =
+The shop pages and the screens in WordPress look new. No setting changes by updating. Look at your checkout
+afterwards if you use Custom CSS, and clear your page cache.
 
 = 1.5.2 =
 The dashboard says when customers do not see Kanzoo yet. No setting changes by updating. If you come from a version

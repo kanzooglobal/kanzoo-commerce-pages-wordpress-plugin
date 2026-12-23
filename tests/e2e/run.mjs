@@ -981,6 +981,30 @@ const tests = {
 		wp( 'theme', 'activate', 'twentytwentyone' );
 	},
 
+	async 'layout: a theme that paints every button and writes every label in capitals'() {
+		const theme = 'body button, body .button { background: rgb(9, 9, 200) !important; color: rgb(255, 255, 255) !important; transition: none !important } body label { text-transform: uppercase; letter-spacing: 3px } body input[type=number] { width: 100% !important }';
+		const style = ( page, selector, ...names ) => page.evaluate( ( [ from, list ] ) => list.map( ( name ) => getComputedStyle( document.querySelector( from ) ).getPropertyValue( name ) ), [ selector, names ] );
+		const [ painted, clear ] = [ 'rgb(9, 9, 200)', 'rgba(0, 0, 0, 0)' ];
+
+		for ( const on of [ false, true ] ) {
+			configure( { design: { style_isolation: on } } );
+			const at = on ? 'with extra protection' : 'without it';
+			const page = await toCheckout( { viewport: { width: 390, height: 900 } } );
+			await page.addStyleTag( { content: theme } );
+			check( `${ at }: names of the choices`, await style( page, '.kcp-radio-card__title', 'text-transform', 'letter-spacing' ), [ 'none', 'normal' ] );
+			check( `${ at }: the line above the summary`, await style( page, '.kcp-summary__toggle', 'background-color' ), [ clear ] );
+			check( `${ at }: "Log in"`, await style( page, '.kcp-signin-toggle', 'background-color' ), [ clear ] );
+			check( `${ at }: the order button is the theme's`, await style( page, '#place_order', 'background-color' ), [ painted ] );
+
+			await page.goto( `${ base }/k-cart/`, { waitUntil: 'networkidle' } );
+			await page.addStyleTag( { content: theme } );
+			check( `${ at }: plus and minus`, await style( page, '.kcp-qty__button', 'background-color' ), [ clear ] );
+			check( `${ at }: the quantity`, await style( page, '.kcp-qty input.qty', 'width' ), [ '56px' ] );
+			check( `${ at }: plus and minus can be read`, await style( page, '.kcp-qty__button', 'color' ).then( ( [ colour ] ) => 'rgb(255, 255, 255)' !== colour ), true );
+			await page.context().close();
+		}
+	},
+
 	async 'layout: custom CSS has the last word'() {
 		configure( { design: { custom_css: '.kcp-page .kcp-button { background: rgb(1, 2, 3); }\n@media (min-width: 1px) { .kcp-section__title, h2.kcp-none { color: rgb(4, 5, 6) } }' } } );
 		const page = await toCheckout();
@@ -3677,7 +3701,7 @@ const tests = {
 					await Promise.all( [ customer.waitForNavigation(), customer.press( '.kcp-page #order_email', 'Enter' ) ] );
 					check( `${ at }: tracked order`, [ await customer.locator( '.kcp-tracking__summary' ).count(), await faint( customer ) ], [ 1, [] ] );
 
-					// "No orders yet" stands on the pale green of a message, the empty list of downloads on the summary.
+					// Empty lists stand on the background of the page, though WooCommerce calls them messages.
 					const newcomer = await signIn( await visitor( options ), 'newcomer', 'newcomerpass' );
 
 					for ( const name of [ 'orders', 'downloads' ] ) {
@@ -3701,7 +3725,7 @@ const tests = {
 			const paper = await signIn( await visitor(), 'shopper', 'shopperpass' );
 			await paper.goto( received );
 			await paper.emulateMedia( { media: 'print' } );
-			check( 'the thank you box on paper', await paper.evaluate( () => [ getComputedStyle( document.querySelector( '.kcp-thankyou__head' ) ).backgroundColor, getComputedStyle( document.querySelector( '.kcp-thankyou__title' ) ).color ] ), [ 'rgb(255, 255, 255)', 'rgb(11, 13, 17)' ] );
+			check( 'the thank you page on paper', await paper.evaluate( () => [ getComputedStyle( document.querySelector( '.kcp-order-overview' ) ).backgroundColor, getComputedStyle( document.querySelector( '.kcp-thankyou__title' ) ).color ] ), [ 'rgb(255, 255, 255)', 'rgb(11, 13, 17)' ] );
 			await paper.context().close();
 		} finally {
 			php( `require_once ABSPATH . 'wp-admin/includes/user.php'; wp_delete_user( get_user_by( 'login', 'newcomer' )->ID ); wc_get_order( ${ order } )->delete( true );` );
@@ -3722,22 +3746,23 @@ const tests = {
 		} );
 	},
 
-	async 'layout: with reversed columns the line stays between them'() {
+	async 'layout: with reversed columns the summary changes sides'() {
 		const measure = ( page ) => page.evaluate( () => {
 			const box = ( selector ) => document.querySelector( selector ).getBoundingClientRect();
 			const aside = document.querySelector( '.kcp-checkout__aside' );
 			const line = getComputedStyle( aside, '::after' );
+			const stray = 'none' !== line.display && ! [ 'none', 'normal' ].includes( line.content );
 			const [ grid, main, summary ] = [ '.kcp-checkout__grid', '.kcp-checkout__main', '.kcp-summary' ].map( box );
 			const side = summary.left < main.left ? 'left' : 'right';
-			const at = aside.getBoundingClientRect().left + parseFloat( line.left );
 
-			if ( 'none' === line.display || summary.top >= main.bottom || summary.bottom <= main.top ) {
+			if ( summary.top >= main.bottom || summary.bottom <= main.top ) {
 				return { side: 'stacked', full: Math.abs( summary.width - grid.width ) < 1 };
 			}
 
 			return {
 				side,
-				between: 'left' === side ? at >= summary.right && at <= main.left : at >= main.right && at <= summary.left,
+				apart: 'left' === side ? summary.right < main.left : main.right < summary.left,
+				stray,
 				outer: Math.round( 'left' === side ? summary.left - grid.left : grid.right - summary.right ),
 			};
 		} );
@@ -3751,7 +3776,7 @@ const tests = {
 					for ( const width of [ 1440, 1024, 390 ] ) {
 						const page = await toCheckout( { viewport: { width, height: 1200 } } );
 						const side = reversed === ( 'left to right' === direction ) ? 'left' : 'right';
-						check( `${ reversed ? 'reversed' : 'normal' }, ${ direction }, ${ width } pixels`, await measure( page ), 390 === width ? { side: 'stacked', full: true } : { side, between: true, outer: 0 } );
+						check( `${ reversed ? 'reversed' : 'normal' }, ${ direction }, ${ width } pixels`, await measure( page ), 390 === width ? { side: 'stacked', full: true } : { side, apart: true, stray: false, outer: 0 } );
 						await page.context().close();
 					}
 				} );
@@ -4136,7 +4161,8 @@ const tests = {
 					const seen = [];
 					const wanted = [];
 
-					for ( const [ page, most ] of [ [ wide, 1240 ], [ phone, 390 ] ] ) {
+					// On a phone the page keeps 16 pixels on both sides.
+					for ( const [ page, most ] of [ [ wide, 1240 ], [ phone, 358 ] ] ) {
 						await page.goto( `${ base }/k-checkout/`, { waitUntil: 'load' } );
 						seen.push( await page.evaluate( () => {
 							const box = document.querySelector( '.kcp-checkout__logo img' ).getBoundingClientRect();

@@ -22,19 +22,6 @@
 	padding-left: 32px;
 }
 
-.kcp-rtl:not(#kcp):not(#k) .kcp-account-nav__item.is-active .kcp-account-nav__link {
-	box-shadow: inset -2px 0 0 var(--kcp-color-accent);
-}
-
-.kcp-rtl:not(#kcp):not(#k) .kcp-account__grid--tabs .kcp-account-nav__item.is-active .kcp-account-nav__link {
-	box-shadow: inset 0 -2px 0 var(--kcp-color-accent);
-}
-
-.kcp-rtl:not(#kcp):not(#k) .kcp-timeline__item::before {
-	left: auto;
-	right: 15px;
-}
-
 .kcp-rtl:not(#kcp):not(#k) .kcp-link--back .kcp-icon {
 	transform: scaleX(-1);
 }

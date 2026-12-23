@@ -34,6 +34,7 @@
 	--kcp-color-summary-muted: #6b7280;
 	--kcp-color-border: #e1e3e5;
 	--kcp-color-border-soft: #f0f1f2;
+	--kcp-color-field-border: var(--kcp-color-border);
 	--kcp-color-error: #c1272d;
 	--kcp-color-error-soft: #fbeced;
 	--kcp-color-success: #1a7f4b;
@@ -79,6 +80,15 @@
 	max-width: var(--kcp-container);
 	margin-inline: auto;
 	width: 100%;
+}
+
+/* The edge of something that can be filled in or chosen is a little stronger than a dividing line. */
+@supports (color: color-mix(in srgb, red, blue)) {
+	.kcp-page,
+	.kcp-page .kcp-summary,
+	.kcp-page .kcp-cart__totals-card {
+		--kcp-color-field-border: color-mix(in srgb, var(--kcp-color-border) 84%, var(--kcp-color-text));
+	}
 }
 
 /*
@@ -147,7 +157,7 @@
  * "Full width" narrower than "Contained". Themes do that on the box around the page or on the
  * page itself, so it is measured here, one box further in.
  */
-.kcp-width-full > .kcp-fit {
+.kcp-page:not(.kcp-mini-cart) > .kcp-fit {
 	--kcp-edge: clamp(16px, 4%, 48px);
 
 	padding-inline: clamp(0px, calc((100% - 100vw + 18px) * 99), var(--kcp-edge));
@@ -235,31 +245,11 @@
 .kcp-checkout__grid--split:not(#kcp):not(#k) > .kcp-checkout__aside {
 	position: relative;
 
-	/* Gives way before the product names do, when two columns only just fit. */
-	--kcp-aside-gap: min(var(--kcp-gap), max(20px, calc(var(--kcp-cq) * 20 - 160px)));
+	/* For shops that want more room or a line here: Custom CSS can set this and the rule below. */
+	--kcp-aside-gap: 0px;
 
 	padding-inline-start: var(--kcp-aside-gap);
 	min-height: 100%;
-}
-
-/*
- * The column divider is a hairline that fades out rather than a full-height rule, so it
- * reads as separation instead of a stray border running past the content.
- */
-.kcp-checkout__grid--split:not(#kcp):not(#k) > .kcp-checkout__aside::after {
-	content: "";
-	position: absolute;
-	inset-block: 0;
-	inset-inline-start: 0;
-	width: 1px;
-	background: linear-gradient(
-		to bottom,
-		transparent,
-		var(--kcp-color-border) 6%,
-		var(--kcp-color-border) 70%,
-		transparent
-	);
-	pointer-events: none;
 }
 
 .kcp-cart__grid--split:not(#kcp):not(#k) {
@@ -276,7 +266,7 @@
 }
 
 .kcp-checkout__inner:not(#kcp):not(#k) {
-	padding-block: clamp(20px, calc(var(--kcp-cq) * 3.6), 40px);
+	padding-block: clamp(8px, calc(var(--kcp-cq) * 2), 24px);
 }
 
 /* -------------------------------------------------------------------------
@@ -284,9 +274,7 @@
  * ---------------------------------------------------------------------- */
 
 .kcp-checkout__header:not(#kcp):not(#k) {
-	padding-block: 8px 24px;
-	border-bottom: 1px solid var(--kcp-color-border-soft);
-	margin-bottom: var(--kcp-section-gap);
+	margin-bottom: calc(var(--kcp-section-gap) * .875);
 }
 
 .kcp-checkout__logo:not(#kcp):not(#k) img {
@@ -297,7 +285,7 @@
 .kcp-checkout__title:not(#kcp):not(#k),
 .kcp-cart__title:not(#kcp):not(#k) {
 	font-size: clamp(22px, calc(var(--kcp-cq) * 3), 28px);
-	margin: 0 0 8px;
+	margin: 0 0 16px;
 }
 
 /* Some themes give every <section> or <table> its own padding and text size. */
@@ -497,9 +485,9 @@
 
 /* WooCommerce clears its floats with empty boxes. In a grid or a row these take a place of their own. */
 /* stylelint-disable-next-line selector-class-pattern -- names WooCommerce prints */
-.kcp-page:not(#kcp):not(#k) :where(.woocommerce-Addresses, .woocommerce-columns, .col2-set, .kcp-card__head, .kcp-cart__proceed, .kcp-cart__collaterals, .kcp-payment__methods, .kcp-gateway, .kcp-place-order, .kcp-auth__actions, .kcp-cart__actions)::before,
+.kcp-page:not(#kcp):not(#k) :where(.woocommerce-Addresses, .woocommerce-columns, .col2-set, .kcp-card__head, .kcp-cart__proceed, .kcp-cart__collaterals, .kcp-payment__methods, .kcp-gateway, .kcp-place-order, .kcp-auth__actions, .kcp-cart__actions, .kcp-cart__coupon)::before,
 /* stylelint-disable-next-line selector-class-pattern -- names WooCommerce prints */
-.kcp-page:not(#kcp):not(#k) :where(.woocommerce-Addresses, .woocommerce-columns, .col2-set, .kcp-card__head, .kcp-cart__proceed, .kcp-cart__collaterals, .kcp-payment__methods, .kcp-gateway, .kcp-place-order, .kcp-auth__actions, .kcp-cart__actions)::after {
+.kcp-page:not(#kcp):not(#k) :where(.woocommerce-Addresses, .woocommerce-columns, .col2-set, .kcp-card__head, .kcp-cart__proceed, .kcp-cart__collaterals, .kcp-payment__methods, .kcp-gateway, .kcp-place-order, .kcp-auth__actions, .kcp-cart__actions, .kcp-cart__coupon)::after {
 	content: none;
 }
 
@@ -534,7 +522,8 @@
 .kcp-breadcrumb__item:not(#kcp):not(#k) + .kcp-breadcrumb__item::before {
 	content: "›";
 	margin-inline-end: 8px;
-	color: var(--kcp-color-border);
+	color: var(--kcp-color-muted);
+	opacity: .6;
 }
 
 .kcp-breadcrumb__item--current:not(#kcp):not(#k) {
@@ -569,6 +558,15 @@
 /* Sections that follow a filled section get a little more air above them. */
 .kcp-section:not(#kcp):not(#k) + .kcp-section {
 	margin-top: calc(var(--kcp-section-gap) * .5);
+}
+
+.kcp-page:not(#kcp):not(#k) .kcp-section__head > .kcp-section__note {
+	flex: 1 0 100%;
+	margin: -4px 0 0;
+}
+
+.kcp-page:not(#kcp):not(#k) .kcp-section__head > .kcp-section__help {
+	margin: 0;
 }
 
 .kcp-section__help:not(#kcp):not(#k),
@@ -765,8 +763,8 @@
 	min-width: 0;
 	min-height: var(--kcp-input-height);
 	height: auto;
-	padding: 20px 13px 6px;
-	border: 1px solid var(--kcp-color-border);
+	padding: 21px 13px 7px;
+	border: 1px solid var(--kcp-color-field-border);
 	border-radius: var(--kcp-radius-input);
 	background-color: var(--kcp-color-input-bg);
 	color: var(--kcp-color-text);
@@ -793,6 +791,45 @@
 	border-color: var(--kcp-color-accent);
 	box-shadow: 0 0 0 3px var(--kcp-color-accent-soft);
 	outline: none;
+}
+
+/*
+ * An empty field shows its name where the text will be, in the size of the text. As soon as
+ * somebody types, the name moves up. Browsers without `:has()` always show it at the top.
+ */
+@media screen {
+	.kcp-page:not(#kcp):not(#k) .kcp-fields .form-row > label {
+		transition: top .12s ease, font-size .12s ease;
+	}
+
+	.kcp-page:not(#kcp):not(#k) .kcp-fields .form-row:has(> .woocommerce-input-wrapper > :is(input, textarea):placeholder-shown:not(:focus):not(:autofill)) > label:not(.screen-reader-text):not(.checkbox):not(.radio):not(.kcp-checkbox) {
+		top: calc((var(--kcp-input-height) - 1.3em) / 2);
+		font-size: var(--kcp-font-size);
+		line-height: 1.3;
+	}
+
+	.kcp-page:not(#kcp):not(#k) .kcp-fields .form-row:has(> .woocommerce-input-wrapper > textarea:placeholder-shown:not(:focus)) > label:not(.screen-reader-text) {
+		top: 14px;
+	}
+
+	/* Three fields beside each other are too narrow for this as well. It is there when the name moves up. */
+	.kcp-page:not(#kcp):not(#k) .kcp-fields > .kcp-col-4:has(> .woocommerce-input-wrapper > input:placeholder-shown:not(:focus):not(:autofill)) > label > .optional {
+		display: none;
+	}
+
+	/* The example text would lie under the name, so it waits until the field is used. */
+	.kcp-page:not(#kcp):not(#k) .kcp-fields .form-row:has(> label:not(.screen-reader-text)) :is(input, textarea):placeholder-shown:not(:focus)::placeholder {
+		color: transparent;
+	}
+}
+
+/* A field whose name is only read aloud needs no room for it. */
+.kcp-page:not(#kcp):not(#k) .kcp-fields .form-row:has(> label.screen-reader-text) input {
+	padding-block: 0;
+}
+
+.kcp-page:not(#kcp):not(#k) .kcp-fields .form-row:has(> label.screen-reader-text) textarea {
+	padding-block: 12px;
 }
 
 /* The browser draws these itself, so the border and glow above do not show on them. */
@@ -827,7 +864,7 @@
 .kcp-page:not(#kcp):not(#k) :where(.kcp-fields, .kcp-form, .kcp-login-panel, .woocommerce-address-fields, .edit-account) .form-row.woocommerce-validated input,
 .kcp-page .form-row.woocommerce-validated select,
 .kcp-page:not(#kcp):not(#k) :where(.kcp-fields, .kcp-form, .kcp-login-panel, .woocommerce-address-fields, .edit-account) .form-row.woocommerce-validated select {
-	border-color: var(--kcp-color-border);
+	border-color: var(--kcp-color-field-border);
 }
 
 /* Select2 (country / state) — scoped to Kanzoo wrappers only. */
@@ -835,7 +872,7 @@
 .kcp-page:not(#kcp):not(#k) :where(.kcp-fields, .kcp-form, .kcp-login-panel, .woocommerce-address-fields, .edit-account) .select2-container--default .select2-selection--single {
 	display: flex;
 	align-items: flex-end;
-	border: 1px solid var(--kcp-color-border);
+	border: 1px solid var(--kcp-color-field-border);
 }
 
 .kcp-page .select2-container--default .select2-selection--single .select2-selection__rendered,
@@ -865,15 +902,17 @@
  * ---------------------------------------------------------------------- */
 
 :where(.kcp-page .kcp-radio-group):not(#kcp):not(#k) {
-	border: 1px solid var(--kcp-color-border);
-	border-radius: var(--kcp-radius);
+	border: 0;
+	border-radius: 0;
 	padding: 0;
 	margin: 0;
-	background: var(--kcp-color-content-bg);
+	background: none;
 }
 
 .kcp-page:not(#kcp):not(#k) .kcp-radio-group {
-	overflow: hidden;
+	display: grid;
+	gap: 10px;
+	min-width: 0;
 }
 
 :where(.kcp-radio-card):not(#kcp):not(#k) {
@@ -881,6 +920,8 @@
 	font-size: var(--kcp-font-size);
 	font-weight: inherit;
 	line-height: 1.4;
+	letter-spacing: normal;
+	text-transform: none;
 }
 
 .kcp-radio-card:not(#kcp):not(#k) {
@@ -888,13 +929,14 @@
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	padding: 14px 16px;
+	padding: 13px 16px;
 	cursor: pointer;
 	background: var(--kcp-color-content-bg);
-	border-top: 1px solid var(--kcp-color-border);
-	min-height: 58px;
+	border: 1px solid var(--kcp-color-field-border);
+	border-radius: var(--kcp-radius);
+	min-height: 54px;
 	position: relative;
-	transition: background-color .12s ease, box-shadow .12s ease;
+	transition: background-color .12s ease, border-color .12s ease, box-shadow .12s ease;
 }
 
 /* Some themes draw their own radio dot or icon on these labels, links and buttons. */
@@ -907,11 +949,6 @@
 .kcp-page:not(#kcp):not(#k) .kcp-remove::before,
 .kcp-page:not(#kcp):not(#k) .kcp-remove::after {
 	content: none;
-}
-
-.kcp-radio-group:not(#kcp):not(#k) > .kcp-radio-card:first-of-type,
-.kcp-radio-group:not(#kcp):not(#k) > .kcp-radio-card:first-child {
-	border-top: 0;
 }
 
 :where(.kcp-page .kcp-checkbox__input):not(#kcp):not(#k),
@@ -1026,7 +1063,7 @@
 /* The name gives way to such a logo first, but keeps room of its own beside a wide one. */
 .kcp-page:not(#kcp):not(#k) .kcp-radio-card:has(> .kcp-radio-card__icon > img[style*="%"]) > .kcp-radio-card__body {
 	flex-shrink: 1000;
-	min-width: 45%;
+	min-width: 48%;
 }
 
 /* A badge that a theme puts below the order button. Without any weight, so that every rule for it wins. */
@@ -1035,32 +1072,33 @@
 }
 
 /*
- * Selected state: an accent ring and a tinted rail, not a saturated fill. Selection is
- * still signalled three ways — the native checked radio, the ring, and the rail — so it
- * never depends on colour alone.
+ * The chosen one has a ring and a pale tint of the accent colour all around. The checked radio
+ * button says the same without any colour.
  */
 .kcp-radio-card:not(#kcp):not(#k):has(.kcp-radio-card__input:checked) {
-	background: var(--kcp-color-content-bg);
-	box-shadow: inset 0 0 0 1.5px var(--kcp-color-accent);
+	background: var(--kcp-color-accent-soft);
+	border-color: var(--kcp-color-accent);
+	box-shadow: 0 0 0 1px var(--kcp-color-accent);
 	z-index: 1;
 }
 
-.kcp-radio-card:not(#kcp):not(#k):has(.kcp-radio-card__input:checked)::before {
-	content: "";
-	position: absolute;
-	inset-block: 0;
-	inset-inline-start: 0;
-	width: 3px;
-	background: var(--kcp-color-accent);
-}
-
 .kcp-radio-card:not(#kcp):not(#k):hover:not(:has(.kcp-radio-card__input:checked)) {
-	background: var(--kcp-color-border-soft);
+	border-color: var(--kcp-color-muted);
 }
 
 .kcp-radio-card:not(#kcp):not(#k):has(.kcp-radio-card__input:focus-visible) {
 	outline: 2px solid var(--kcp-color-accent);
-	outline-offset: -2px;
+	outline-offset: 3px;
+}
+
+/* In the narrow box beside the cart. */
+.kcp-cart__totals-card:not(#kcp):not(#k) .kcp-radio-group {
+	gap: 8px;
+}
+
+.kcp-cart__totals-card:not(#kcp):not(#k) .kcp-radio-card {
+	min-height: 48px;
+	padding: 10px 14px;
 }
 
 .kcp-shipping-table:not(#kcp):not(#k) {
@@ -1094,35 +1132,53 @@
  * ---------------------------------------------------------------------- */
 
 :where(.kcp-page .kcp-payment__methods):not(#kcp):not(#k) {
-	border: 1px solid var(--kcp-color-border);
-	border-radius: var(--kcp-radius);
-	background: var(--kcp-color-content-bg);
+	border: 0;
+	border-radius: 0;
+	background: none;
 }
 
 .kcp-page:not(#kcp):not(#k) .kcp-payment__methods {
+	display: grid;
+	gap: 10px;
 	list-style: none;
 	margin: 0;
 	padding: 0;
-	overflow: hidden;
 }
 
 :where(.kcp-page .kcp-gateway):not(#kcp):not(#k) {
 	padding: 0;
-	border: 0;
-	background: none;
+	border: 1px solid var(--kcp-color-field-border);
+	border-radius: var(--kcp-radius);
+	background: var(--kcp-color-content-bg);
+	transition: border-color .12s ease, box-shadow .12s ease;
 }
 
 .kcp-page:not(#kcp):not(#k) .kcp-gateway {
 	margin: 0;
+	min-width: 0;
 	list-style: none;
+	overflow: hidden;
 }
 
-.kcp-gateway:not(#kcp):not(#k) + .kcp-gateway .kcp-radio-card {
-	border-top: 1px solid var(--kcp-color-border);
+.kcp-gateway:not(#kcp):not(#k) .kcp-radio-card,
+.kcp-gateway:not(#kcp):not(#k) .kcp-radio-card:has(.kcp-radio-card__input:checked) {
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
 }
 
-.kcp-gateway:not(#kcp):not(#k) .kcp-radio-card {
-	border-top: 0;
+/* The ring goes around the name of the method and what belongs to it. */
+.kcp-gateway:not(#kcp):not(#k):has(> .kcp-radio-card > .kcp-radio-card__input:checked) {
+	border-color: var(--kcp-color-accent);
+	box-shadow: 0 0 0 1px var(--kcp-color-accent);
+}
+
+.kcp-gateway:not(#kcp):not(#k):hover:not(:has(> .kcp-radio-card > .kcp-radio-card__input:checked)) {
+	border-color: var(--kcp-color-muted);
+}
+
+.kcp-gateway:not(#kcp):not(#k) .kcp-radio-card:has(.kcp-radio-card__input:focus-visible) {
+	outline-offset: -4px;
 }
 
 :where(.kcp-page .kcp-payment):not(#kcp):not(#k) {
@@ -1136,9 +1192,9 @@
 }
 
 .kcp-gateway__fields:not(#kcp):not(#k) {
-	padding: 14px 16px 16px 46px;
-	background: var(--kcp-color-border-soft);
-	border-top: 1px solid var(--kcp-color-border);
+	padding: 14px 16px 16px;
+	background: none;
+	border-top: 0;
 	font-size: 14px;
 	line-height: 1.55;
 	color: var(--kcp-color-text);
@@ -1192,10 +1248,19 @@
 	margin-top: var(--kcp-field-gap);
 }
 
+.kcp-page:not(#kcp):not(#k) .woocommerce-terms-and-conditions-wrapper .form-row label.checkbox {
+	display: block;
+	position: relative;
+	inset: auto;
+	min-height: 20px;
+	padding-inline-start: 28px;
+}
+
 .kcp-page:not(#kcp):not(#k) .woocommerce-terms-and-conditions-wrapper .input-checkbox {
+	position: absolute;
+	top: 0;
+	inset-inline-start: 0;
 	margin: 0;
-	margin-inline-end: 8px;
-	vertical-align: -.25em;
 }
 
 .kcp-place-order:not(#kcp):not(#k) {
@@ -1496,9 +1561,9 @@
 
 .kcp-summary:not(#kcp):not(#k) {
 	background: var(--kcp-color-summary-bg);
-	border: 1px solid var(--kcp-color-border-soft);
+	border: 1px solid var(--kcp-color-border);
 	border-radius: var(--kcp-radius);
-	padding: clamp(16px, calc(var(--kcp-cq) * 2), 22px);
+	padding: clamp(16px, calc(var(--kcp-cq) * 2.2), 24px);
 	box-shadow: var(--kcp-shadow);
 }
 
@@ -1517,6 +1582,7 @@
 }
 
 .kcp-page:not(#kcp):not(#k) .kcp-summary .kcp-line__name,
+.kcp-page:not(#kcp):not(#k) .kcp-summary .kcp-summary__title,
 .kcp-page:not(#kcp):not(#k) .kcp-summary .kcp-summary__total th,
 .kcp-page:not(#kcp):not(#k) .kcp-summary .kcp-summary__total td,
 .kcp-page:not(#kcp):not(#k) .kcp-cart__totals-card .kcp-cart__totals-title,
@@ -1527,7 +1593,6 @@
 
 .kcp-page:not(#kcp):not(#k) .kcp-summary .kcp-line__variation,
 .kcp-page:not(#kcp):not(#k) .kcp-summary .kcp-line__qty,
-.kcp-page:not(#kcp):not(#k) .kcp-summary .kcp-summary__title,
 .kcp-page:not(#kcp):not(#k) .kcp-summary .kcp-summary__trust,
 .kcp-page:not(#kcp):not(#k) .kcp-summary tfoot th,
 .kcp-page:not(#kcp):not(#k) .kcp-summary .kcp-summary__shipping-note,
@@ -1542,11 +1607,9 @@
 }
 
 .kcp-summary__title:not(#kcp):not(#k) {
-	font-size: 13px;
-	font-weight: 600;
-	letter-spacing: .06em;
-	text-transform: uppercase;
-	color: var(--kcp-color-muted);
+	font-size: var(--kcp-font-size-heading);
+	font-weight: var(--kcp-font-weight-heading);
+	letter-spacing: -.011em;
 	margin: 0 0 14px;
 }
 
@@ -1847,7 +1910,7 @@
 	height: auto;
 	min-height: var(--kcp-input-height);
 	padding: 0 13px;
-	border: 1px solid var(--kcp-color-border);
+	border: 1px solid var(--kcp-color-field-border);
 	border-radius: var(--kcp-radius-input);
 	background: var(--kcp-color-input-bg);
 	color: var(--kcp-color-text);
@@ -2001,8 +2064,9 @@
 .kcp-page:not(#kcp):not(#k) .woocommerce-error,
 .kcp-page:not(#kcp):not(#k) .woocommerce-message,
 .kcp-page:not(#kcp):not(#k) .woocommerce-info {
+	position: relative;
 	list-style: none;
-	padding: 12px 14px;
+	padding: 13px 16px 13px 46px;
 	border-radius: var(--kcp-radius);
 	border: 1px solid var(--kcp-color-border);
 	background: var(--kcp-color-summary-bg);
@@ -2010,9 +2074,65 @@
 	font-size: 14px;
 }
 
+.kcp-page:not(#kcp):not(#k) .woocommerce-notices-wrapper:not(:empty) {
+	margin-bottom: 24px;
+}
+
+/* The same small sign for the kind of message in every theme. */
 .kcp-page:not(#kcp):not(#k) .woocommerce-error::before,
 .kcp-page:not(#kcp):not(#k) .woocommerce-message::before,
-.kcp-page:not(#kcp):not(#k) .woocommerce-info::before,
+.kcp-page:not(#kcp):not(#k) .woocommerce-info::before {
+	content: "";
+	display: block;
+	position: absolute;
+	top: 14px;
+	inset-inline-start: 15px;
+	width: 19px;
+	height: 19px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: var(--kcp-color-accent);
+	-webkit-mask: var(--kcp-sign) center / contain no-repeat;
+	mask: var(--kcp-sign) center / contain no-repeat;
+	transform: none;
+	opacity: 1;
+}
+
+.kcp-page:not(#kcp):not(#k) .woocommerce-info { --kcp-sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 11v5.5M12 7.5v.01'/%3E%3C/svg%3E"); }
+
+.kcp-page:not(#kcp):not(#k) .woocommerce-message::before { background: var(--kcp-color-success); }
+.kcp-page:not(#kcp):not(#k) .woocommerce-error::before { background: var(--kcp-color-error); }
+
+.kcp-rtl:not(#kcp):not(#k) :is(.woocommerce-error, .woocommerce-message, .woocommerce-info) {
+	padding-inline: 46px 16px;
+}
+
+/* WooCommerce moves the focus to a message so that it is read aloud. It is nothing to press. */
+.kcp-page:not(#kcp):not(#k) :is(.woocommerce-error, .woocommerce-message, .woocommerce-info):focus {
+	outline: none;
+}
+
+/* In a message, a button is the second thing to read. It stands in the line of the text. */
+.kcp-page:not(#kcp):not(#k) :is(.woocommerce-error, .woocommerce-message, .woocommerce-info) .button:not(.kcp-button) {
+	display: inline-block;
+	width: auto;
+	min-height: 0;
+	margin: 0;
+	margin-inline-start: 16px;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	font-size: inherit;
+	line-height: inherit;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
 .kcp-page:not(#kcp):not(#k) .woocommerce-error .button::after,
 .kcp-page:not(#kcp):not(#k) .woocommerce-message .button::after,
 .kcp-page:not(#kcp):not(#k) .woocommerce-info .button::after {
@@ -2020,9 +2140,28 @@
 }
 
 .kcp-page:not(#kcp):not(#k) .woocommerce-error {
+	--kcp-sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 7.5V13M12 16.5v.01'/%3E%3C/svg%3E");
+
 	border-color: var(--kcp-color-error);
 	background: var(--kcp-color-error-soft);
-	color: var(--kcp-color-error);
+	color: var(--kcp-color-text);
+}
+
+.kcp-page:not(#kcp):not(#k) .woocommerce-message {
+	--kcp-sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='m8 12.5 2.7 2.7L16 9.5'/%3E%3C/svg%3E");
+
+	border-color: var(--kcp-color-success);
+	background: var(--kcp-color-success-soft);
+	color: var(--kcp-color-text);
+}
+
+@supports (color: color-mix(in srgb, red, blue)) {
+	.kcp-page:not(#kcp):not(#k) .woocommerce-error,
+	.kcp-notice--error:not(#kcp):not(#k) { border-color: color-mix(in srgb, var(--kcp-color-error) 35%, transparent); }
+
+	.kcp-page:not(#kcp):not(#k) .woocommerce-message,
+	.kcp-notice--success:not(#kcp):not(#k) { border-color: color-mix(in srgb, var(--kcp-color-success) 35%, transparent); }
+	.kcp-notice--warning:not(#kcp):not(#k) { border-color: color-mix(in srgb, var(--kcp-color-warning) 35%, transparent); }
 }
 
 /* Storefront makes these white, for its own dark boxes. */
@@ -2038,11 +2177,7 @@
 	color: var(--kcp-color-error);
 }
 
-.kcp-page:not(#kcp):not(#k) .woocommerce-message {
-	border-color: var(--kcp-color-success);
-	background: var(--kcp-color-success-soft);
-	color: var(--kcp-color-success);
-}
+
 
 /* -------------------------------------------------------------------------
  * 10. Empty states
@@ -2050,20 +2185,50 @@
 
 .kcp-empty:not(#kcp):not(#k) {
 	text-align: center;
-	padding: clamp(32px, calc(var(--kcp-cq) * 6.3), 72px) 20px;
+	padding: clamp(36px, calc(var(--kcp-cq) * 6), 72px) 20px;
 	border: 1px solid var(--kcp-color-border);
 	border-radius: var(--kcp-radius);
 	background: var(--kcp-color-content-bg);
 }
 
 .kcp-empty__icon:not(#kcp):not(#k) {
-	color: var(--kcp-color-muted);
-	margin-bottom: 12px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 72px;
+	height: 72px;
+	border-radius: 50%;
+	background: var(--kcp-color-accent-soft);
+	color: var(--kcp-color-accent);
+	margin-bottom: 16px;
 }
 
 .kcp-empty__title:not(#kcp):not(#k) {
-	font-size: var(--kcp-font-size-heading);
+	font-size: calc(var(--kcp-font-size-heading) * 1.18);
 	margin: 0 0 8px;
+}
+
+.kcp-page:not(#kcp):not(#k) .kcp-empty.woocommerce-info,
+.kcp-page:not(#kcp):not(#k) .kcp-empty.woocommerce-message {
+	padding: clamp(36px, calc(var(--kcp-cq) * 6), 72px) 20px;
+	border-color: var(--kcp-color-border);
+	background: var(--kcp-color-content-bg);
+}
+
+.kcp-page:not(#kcp):not(#k) .kcp-empty :is(.cart-empty, .wc-empty-cart-message > *) {
+	margin: 0 0 8px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--kcp-color-heading);
+	font-size: calc(var(--kcp-font-size-heading) * 1.18);
+	font-weight: var(--kcp-font-weight-heading);
+}
+
+.kcp-page:not(#kcp):not(#k) .kcp-empty.woocommerce-info::before,
+.kcp-page:not(#kcp):not(#k) .kcp-empty.woocommerce-message::before,
+.kcp-page:not(#kcp):not(#k) .kcp-empty .cart-empty::before {
+	content: none;
 }
 
 .kcp-empty__text:not(#kcp):not(#k) {
@@ -2103,9 +2268,9 @@
 		"media info remove"
 		"media price price"
 		"media qty subtotal";
-	gap: 4px 16px;
-	align-items: center;
-	padding: 18px 0;
+	gap: 4px 20px;
+	align-items: start;
+	padding: 22px 0;
 	border-bottom: 1px solid var(--kcp-color-border);
 }
 
@@ -2132,10 +2297,10 @@
 
 .kcp-page:not(#kcp):not(#k) .kcp-cart-item__media { grid-area: media; }
 .kcp-page:not(#kcp):not(#k) .kcp-cart-item__info { grid-area: info; }
-.kcp-page:not(#kcp):not(#k) .kcp-cart-item__remove { grid-area: remove; justify-self: end; }
+.kcp-page:not(#kcp):not(#k) .kcp-cart-item__remove { grid-area: remove; justify-self: end; margin-top: -6px; }
 .kcp-page:not(#kcp):not(#k) .kcp-cart-item__price { grid-area: price; color: var(--kcp-color-muted); font-size: 13px; }
-.kcp-page:not(#kcp):not(#k) .kcp-cart-item__qty { grid-area: qty; }
-.kcp-page:not(#kcp):not(#k) .kcp-cart-item__subtotal { grid-area: subtotal; justify-self: end; font-weight: 600; white-space: nowrap; }
+.kcp-page:not(#kcp):not(#k) .kcp-cart-item__qty { grid-area: qty; margin-top: 8px; }
+.kcp-page:not(#kcp):not(#k) .kcp-cart-item__subtotal { grid-area: subtotal; justify-self: end; align-self: center; margin-top: 8px; font-weight: 600; white-space: nowrap; }
 
 .kcp-cart-item__media:not(#kcp):not(#k) img {
 	width: var(--kcp-cart-thumb);
@@ -2149,7 +2314,9 @@
 
 .kcp-cart-item__name:not(#kcp):not(#k) {
 	display: block;
-	font-weight: 500;
+	font-size: 1.0667em;
+	font-weight: 600;
+	line-height: 1.4;
 	overflow-wrap: anywhere;
 }
 
@@ -2204,6 +2371,13 @@
 	color: var(--kcp-color-error);
 }
 
+/* In the cart the cross stands in line with the amounts, so it has no round background. */
+.kcp-page:not(#kcp):not(#k) .kcp-cart-item__remove .kcp-remove {
+	justify-content: flex-end;
+	border-radius: 6px;
+	background: transparent;
+}
+
 /* WooCommerce's styles for these themes make the cross white, with !important. */
 :is(.kcp-theme-twentyseventeen, .kcp-theme-twentynineteen, .kcp-theme-twentytwenty, .kcp-theme-twentytwentyone) .kcp-remove:not(#kcp):not(#k):hover {
 	color: var(--kcp-color-error) !important;
@@ -2212,7 +2386,7 @@
 .kcp-qty:not(#kcp):not(#k) {
 	display: inline-flex;
 	align-items: center;
-	border: 1px solid var(--kcp-color-border);
+	border: 1px solid var(--kcp-color-field-border);
 	border-radius: var(--kcp-radius-input);
 	overflow: hidden;
 	background: var(--kcp-color-input-bg);
@@ -2347,6 +2521,11 @@
 	margin-inline-start: auto;
 }
 
+/* Quantities are saved by themselves. The button is there when a field of another plugin needs it. */
+.kcp-page:not(#kcp):not(#k).kcp-cart--live .kcp-cart__update:not(.is-needed) {
+	display: none;
+}
+
 .kcp-cart__continue:not(#kcp):not(#k) {
 	margin-top: 20px;
 }
@@ -2360,6 +2539,7 @@
 	width: auto;
 	margin: 0;
 	background: var(--kcp-color-summary-bg);
+	border: 1px solid var(--kcp-color-border);
 	border-radius: var(--kcp-radius);
 	padding: clamp(16px, calc(var(--kcp-cq) * 2.2), 24px);
 	box-shadow: var(--kcp-shadow);
@@ -2467,7 +2647,17 @@
 }
 
 .kcp-shipping-calc:not(#kcp):not(#k) {
-	margin-top: 8px;
+	margin-top: 12px;
+}
+
+/* WooCommerce draws a lorry from its own font here. */
+.kcp-page:not(#kcp):not(#k) .shipping-calculator-button {
+	margin: 0;
+	font-size: 14px;
+}
+
+:where(.kcp-page .shipping-calculator-button):not(#kcp):not(#k)::after {
+	content: none;
 }
 
 .kcp-shipping-calc__fields:not(#kcp):not(#k) {
@@ -2614,12 +2804,12 @@
  * ---------------------------------------------------------------------- */
 
 .kcp-account__grid--sidebar:not(#kcp):not(#k) {
-	grid-template-columns: 250px minmax(0, 1fr);
-	gap: 40px;
+	grid-template-columns: 260px minmax(0, 1fr);
+	gap: 36px;
 }
 
 .kcp-account__grid--sidebar:not(#kcp):not(#k).kcp-account__grid--right {
-	grid-template-columns: minmax(0, 1fr) 250px;
+	grid-template-columns: minmax(0, 1fr) 260px;
 }
 
 .kcp-account__grid--sidebar:not(#kcp):not(#k).kcp-account__grid--right .kcp-account__nav {
@@ -2649,8 +2839,17 @@
 .kcp-account__identity:not(#kcp):not(#k) {
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	margin-bottom: 16px;
+	gap: 12px;
+	margin-bottom: 14px;
+	font-weight: 600;
+}
+
+.kcp-account__grid--sidebar:not(#kcp):not(#k) > .kcp-account__nav {
+	padding: 18px;
+	border: 1px solid var(--kcp-color-border);
+	border-radius: var(--kcp-radius);
+	background: var(--kcp-color-content-bg);
+	box-shadow: var(--kcp-shadow);
 }
 
 :where(.kcp-account__avatar img):not(#kcp):not(#k) {
@@ -2738,7 +2937,7 @@
 
 .kcp-page:not(#kcp):not(#k) .kcp-account-nav__item.is-active .kcp-account-nav__link {
 	background: var(--kcp-color-accent-soft);
-	box-shadow: inset 2px 0 0 var(--kcp-color-accent);
+	box-shadow: none;
 }
 
 .kcp-page:not(#kcp):not(#k) .kcp-account__grid--tabs .kcp-account-nav__item.is-active .kcp-account-nav__link {
@@ -2809,27 +3008,38 @@
 
 .kcp-dashboard__cards:not(#kcp):not(#k) {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 16px;
-	margin: 20px 0 32px;
+	margin: 16px 0 32px;
 }
 
 .kcp-card:not(#kcp):not(#k) {
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
-	padding: 18px;
+	padding: 20px;
 	border: 1px solid var(--kcp-color-border);
 	border-radius: var(--kcp-radius);
 	background: var(--kcp-color-content-bg);
 	box-shadow: var(--kcp-shadow);
 }
 
-.kcp-card__icon:not(#kcp):not(#k) { color: var(--kcp-color-accent); }
+.kcp-card__icon:not(#kcp):not(#k) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	margin-bottom: 6px;
+	border-radius: var(--kcp-radius-input);
+	background: var(--kcp-color-accent-soft);
+	color: var(--kcp-color-accent);
+}
+
 .kcp-card__value:not(#kcp):not(#k) { font-size: 26px; font-weight: 700; line-height: 1.1; }
 .kcp-card__label:not(#kcp):not(#k) { font-size: 13px; color: var(--kcp-color-muted); }
 .kcp-card__text:not(#kcp):not(#k) { font-size: 14px; word-break: break-word; }
-.kcp-card__link:not(#kcp):not(#k) { font-size: 13px; margin-top: auto; }
+.kcp-card__link:not(#kcp):not(#k) { font-size: 14px; font-weight: 500; margin-top: auto; padding-top: 8px; }
 .kcp-card__address:not(#kcp):not(#k) { font-style: normal; font-size: 14px; line-height: 1.5; }
 
 .kcp-card__head:not(#kcp):not(#k) {
@@ -2839,6 +3049,7 @@
 	gap: 8px;
 }
 
+.kcp-page:not(#kcp):not(#k) .kcp-card__head .kcp-card__link { margin: 0; padding: 0; }
 .kcp-card__title:not(#kcp):not(#k) { font-size: 15px; margin: 0; }
 
 :where(.kcp-page .kcp-order-list):not(#kcp):not(#k) {
@@ -2872,7 +3083,8 @@
 
 .kcp-page:not(#kcp):not(#k) .kcp-orders {
 	width: 100%;
-	border-collapse: collapse;
+	border-collapse: separate;
+	border-spacing: 0;
 	border: 1px solid var(--kcp-color-border);
 	border-radius: var(--kcp-radius);
 	overflow: hidden;
@@ -2911,9 +3123,19 @@
 	filter: none;
 }
 
+.kcp-page:not(#kcp):not(#k) .kcp-orders > :last-child > tr:last-child > :is(th, td),
+.kcp-page:not(#kcp):not(#k) .kcp-order-details__table > :last-child > tr:last-child > :is(th, td) {
+	border-bottom: 0;
+}
+
 :where(.kcp-page .kcp-orders .kcp-button):not(#kcp):not(#k) {
 	margin: 2px;
-	padding: 6px 14px;
+	padding: 6px 16px;
+	min-height: 38px;
+	border-color: var(--kcp-color-field-border);
+	background: var(--kcp-color-content-bg);
+	color: var(--kcp-color-text);
+	font-size: 14px;
 }
 
 .kcp-page:not(#kcp):not(#k) .kcp-orders .kcp-button {
@@ -2960,13 +3182,13 @@
 
 .kcp-auth:not(#kcp):not(#k) {
 	display: grid;
-	gap: 32px;
+	gap: 24px;
 }
 
 .kcp-auth--split:not(#kcp):not(#k) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
 
 .kcp-auth--single:not(#kcp):not(#k),
-.kcp-auth--tabs:not(#kcp):not(#k) { grid-template-columns: minmax(0, 1fr); max-width: 520px; margin-inline: auto; }
+.kcp-auth--tabs:not(#kcp):not(#k) { grid-template-columns: minmax(0, 1fr); max-width: 480px; margin-inline: auto; }
 
 .kcp-auth__panel:not(#kcp):not(#k) {
 	border: 1px solid var(--kcp-color-border);
@@ -2976,7 +3198,18 @@
 	box-shadow: var(--kcp-shadow);
 }
 
-:where(.kcp-auth__title):not(#kcp):not(#k) { font-size: var(--kcp-font-size-heading); margin: 0 0 20px; }
+:where(.kcp-auth__title):not(#kcp):not(#k) { font-size: calc(var(--kcp-font-size-heading) * 1.18); margin: 0 0 20px; }
+
+.kcp-page:not(#kcp):not(#k) .kcp-auth__actions .kcp-button,
+.kcp-page:not(#kcp):not(#k) .kcp-auth .kcp-form > p > .kcp-button {
+	width: 100%;
+}
+
+.kcp-page .kcp-auth:not(#kcp):not(#k) .kcp-auth__lost {
+	margin-top: 14px;
+	text-align: center;
+	font-size: 14px;
+}
 
 .kcp-auth__tabs:not(#kcp):not(#k) {
 	display: flex;
@@ -2990,7 +3223,7 @@
 	font: inherit;
 	padding: 12px 16px;
 	cursor: pointer;
-	color: var(--kcp-color-muted);
+	color: var(--kcp-tab-color, var(--kcp-color-muted));
 	min-height: 44px;
 	margin: 0;
 	border-radius: 0;
@@ -3000,7 +3233,8 @@
 }
 
 .kcp-page:not(#kcp):not(#k) .kcp-auth__tab.is-active {
-	color: var(--kcp-color-accent);
+	--kcp-tab-color: var(--kcp-color-accent);
+
 	font-weight: 600;
 	box-shadow: inset 0 -2px 0 var(--kcp-color-accent);
 }
@@ -3017,11 +3251,38 @@
 
 .kcp-page:not(#kcp):not(#k) .kcp-form .form-row label {
 	position: static;
-	font-size: 13px;
+	max-width: none;
+	font-size: 14px;
+	font-weight: 500;
 	color: var(--kcp-color-text);
 	display: block;
-	margin-bottom: 4px;
+	margin-bottom: 6px;
+	white-space: normal;
 	pointer-events: auto;
+}
+
+/* The forms of the account have the names of the fields above them, like the form to sign in. */
+.kcp-page:not(#kcp):not(#k) :where(.woocommerce-address-fields, .edit-account) .form-row > label:not(.screen-reader-text):not(.checkbox):not(.radio):not(.kcp-checkbox) {
+	position: static;
+	display: block;
+	max-width: none;
+	margin-bottom: 6px;
+	overflow: visible;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 1.4;
+	color: var(--kcp-color-text);
+	white-space: normal;
+	pointer-events: auto;
+}
+
+.kcp-page:not(#kcp):not(#k) :where(.woocommerce-address-fields, .edit-account) .form-row :is(input:not([type="checkbox"]):not([type="radio"]), select) {
+	padding-block: 0;
+}
+
+.kcp-page:not(#kcp):not(#k) :where(.woocommerce-address-fields, .edit-account) .form-row .select2-container--default .select2-selection--single {
+	align-items: center;
+	padding-block: 0;
 }
 
 .kcp-page:not(#kcp):not(#k) .kcp-form .form-row input[type="text"],
@@ -3058,25 +3319,32 @@
  * 14. Order details, thank you, tracking
  * ---------------------------------------------------------------------- */
 
+/* A receipt is read from top to bottom, so it is no wider than a page of text. */
+.kcp-thankyou:not(#kcp):not(#k),
+.kcp-tracking__result:not(#kcp):not(#k) {
+	max-width: 880px;
+	margin-inline: auto;
+}
+
 .kcp-thankyou__head:not(#kcp):not(#k) {
-	text-align: center;
-	padding: clamp(24px, calc(var(--kcp-cq) * 4.2), 48px) 20px;
-	border: 1px solid var(--kcp-color-border);
-	border-radius: var(--kcp-radius);
-	background: var(--kcp-color-summary-bg);
-	margin-bottom: 24px;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 2px 18px;
+	align-items: center;
+	margin: 8px 0 24px;
+	text-align: start;
 }
 
 .kcp-thankyou__icon:not(#kcp):not(#k) {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+	grid-row: 1 / span 2;
 	width: 60px;
 	height: 60px;
 	border-radius: 50%;
 	background: var(--kcp-color-success-soft);
 	color: var(--kcp-color-success);
-	margin-bottom: 12px;
 }
 
 .kcp-thankyou__head--failed:not(#kcp):not(#k) .kcp-thankyou__icon {
@@ -3089,14 +3357,14 @@
 	color: var(--kcp-color-warning);
 }
 
-.kcp-thankyou__title:not(#kcp):not(#k) { font-size: clamp(20px, calc(var(--kcp-cq) * 3), 26px); margin: 0 0 6px; }
+.kcp-thankyou__title:not(#kcp):not(#k) { grid-column: 2; font-size: clamp(20px, calc(var(--kcp-cq) * 3), 26px); line-height: 1.25; margin: 0; }
 :where(.kcp-thankyou__subtitle):not(#kcp):not(#k) { margin: 0; }
 
-.kcp-thankyou__subtitle:not(#kcp):not(#k) { color: var(--kcp-color-muted); }
+.kcp-thankyou__subtitle:not(#kcp):not(#k) { grid-column: 2; color: var(--kcp-color-muted); }
 
 :where(.kcp-page .kcp-order-overview):not(#kcp):not(#k) {
-	margin: 0 0 32px;
-	background: var(--kcp-color-content-bg);
+	margin: 0 0 24px;
+	background: var(--kcp-color-summary-bg);
 }
 
 .kcp-page:not(#kcp):not(#k) .kcp-order-overview {
@@ -3173,13 +3441,14 @@
 .kcp-order-overview__value:not(#kcp):not(#k) { min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
 
 :where(.kcp-page .kcp-order-details__table):not(#kcp):not(#k) {
-	background: none;
+	background: var(--kcp-color-content-bg);
 	margin: 0;
 }
 
 .kcp-page:not(#kcp):not(#k) .kcp-order-details__table {
 	width: 100%;
-	border-collapse: collapse;
+	border-collapse: separate;
+	border-spacing: 0;
 	border: 1px solid var(--kcp-color-border);
 	border-radius: var(--kcp-radius);
 	overflow: hidden;
@@ -3193,7 +3462,7 @@
 
 .kcp-page:not(#kcp):not(#k) .kcp-order-details__table th,
 .kcp-page:not(#kcp):not(#k) .kcp-order-details__table td {
-	padding: 12px 14px;
+	padding: 14px 18px;
 	text-align: start;
 	border-bottom: 1px solid var(--kcp-color-border);
 	vertical-align: top;
@@ -3208,6 +3477,26 @@
 }
 
 .kcp-page:not(#kcp):not(#k) .kcp-order-details__table tfoot th { color: var(--kcp-color-muted); font-weight: 400; }
+
+/* The amounts below the products belong together: lines only around them. */
+.kcp-page:not(#kcp):not(#k) .kcp-order-details__table tfoot :is(th, td) {
+	padding-block: 7px;
+	border-bottom: 0;
+}
+
+.kcp-page:not(#kcp):not(#k) .kcp-order-details__total--order_total :is(th, td) { color: var(--kcp-color-heading); font-size: 1.0667em; font-weight: 700; }
+.kcp-page:not(#kcp):not(#k) .kcp-order-details__table tfoot tr:first-child :is(th, td) { padding-top: 14px; }
+.kcp-page:not(#kcp):not(#k) .kcp-order-details__table tfoot tr:last-child :is(th, td) { padding-bottom: 14px; }
+
+/* The number of pieces is written below the name here. */
+.kcp-page:not(#kcp):not(#k) .kcp-order-details__table .kcp-line__badge {
+	display: none;
+}
+
+.kcp-page:not(#kcp):not(#k) .kcp-order-details__table .kcp-line__name a:not(:hover) {
+	color: inherit;
+	text-decoration: none;
+}
 
 .kcp-page:not(#kcp):not(#k) .kcp-order-details__table tfoot td,
 .kcp-page:not(#kcp):not(#k) .kcp-order-details__table thead .product-total,
@@ -3283,42 +3572,56 @@
 .kcp-tracking__meta:not(#kcp):not(#k) dt { font-size: 12px; color: var(--kcp-color-muted); text-transform: uppercase; letter-spacing: .04em; }
 .kcp-tracking__meta:not(#kcp):not(#k) dd { margin: 2px 0 0; font-size: 15px; }
 
-.kcp-timeline:not(#kcp):not(#k) { margin-bottom: 28px; }
+.kcp-timeline:not(#kcp):not(#k) {
+	margin-bottom: 28px;
+	padding: 24px 12px;
+	border: 1px solid var(--kcp-color-border);
+	border-radius: var(--kcp-radius);
+	background: var(--kcp-color-content-bg);
+}
 
+/* From left to right where there is room, and from top to bottom in a narrow space. */
 .kcp-page:not(#kcp):not(#k) .kcp-timeline__list {
 	list-style: none;
 	margin: 0;
 	padding: 0;
 	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
 	gap: 0;
 }
 
 .kcp-timeline__item:not(#kcp):not(#k) {
 	display: flex;
-	gap: 14px;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
 	position: relative;
-	padding-bottom: 22px;
+	padding: 0 6px;
+	text-align: center;
 }
 
 .kcp-timeline__item:not(#kcp):not(#k)::before {
 	content: "";
 	position: absolute;
-	inset-inline-start: 15px;
-	top: 32px;
-	bottom: 0;
-	width: 2px;
+	top: 17px;
+	inset-inline-start: calc(50% + 26px);
+	width: calc(100% - 52px);
+	height: 2px;
+	border-radius: 2px;
 	background: var(--kcp-color-border);
 }
 
-.kcp-timeline__item:not(#kcp):not(#k):last-child { padding-bottom: 0; }
+.kcp-timeline__item--done:not(#kcp):not(#k)::before { background: var(--kcp-color-success); }
 .kcp-timeline__item:not(#kcp):not(#k):last-child::before { display: none; }
 
 .kcp-timeline__marker:not(#kcp):not(#k) {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 32px;
-	height: 32px;
+	width: 36px;
+	height: 36px;
 	border-radius: 50%;
 	border: 2px solid var(--kcp-color-border);
 	background: var(--kcp-color-content-bg);
@@ -3342,7 +3645,7 @@
 	box-shadow: 0 0 0 4px var(--kcp-color-accent-soft);
 }
 
-.kcp-timeline__body:not(#kcp):not(#k) { display: flex; flex-direction: column; gap: 2px; padding-top: 5px; }
+.kcp-timeline__body:not(#kcp):not(#k) { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; line-height: 1.35; }
 .kcp-timeline__label:not(#kcp):not(#k) { font-weight: 500; }
 .kcp-timeline__item--pending:not(#kcp):not(#k) .kcp-timeline__label { color: var(--kcp-color-muted); }
 .kcp-timeline__date:not(#kcp):not(#k) { font-size: 12px; color: var(--kcp-color-muted); }
@@ -3538,13 +3841,17 @@
 	font-size: var(--kcp-font-size-heading);
 	font-weight: var(--kcp-font-weight-heading);
 	color: var(--kcp-color-heading);
-	letter-spacing: .04em;
-	text-transform: uppercase;
 }
 
 .kcp-classic__edit-cart:not(#kcp):not(#k) {
 	font-size: 13px;
 	white-space: nowrap;
+}
+
+/* The panel spaces its parts itself. */
+.kcp-classic__panel:not(#kcp):not(#k) .kcp-section:last-child,
+.kcp-classic__panel:not(#kcp):not(#k) > .kcp-section {
+	margin-bottom: 0;
 }
 
 /* The panel already provides the frame, so the table inside it goes flat. */
@@ -3907,6 +4214,15 @@
 	.kcp-page:not(#kcp):not(#k) .woocommerce-terms-and-conditions-wrapper .form-row label {
 		margin-block: -8px;
 		padding-block: 8px;
+	}
+
+	/* The link to the terms is often in the second line: far enough from a finger on the first. */
+	.kcp-page:not(#kcp):not(#k) .woocommerce-terms-and-conditions-wrapper .form-row label.checkbox {
+		line-height: 24px;
+	}
+
+	.kcp-page:not(#kcp):not(#k) .woocommerce-terms-and-conditions-wrapper .form-row label.checkbox .input-checkbox {
+		top: 11px;
 	}
 
 	/* Whatever comes next stays on top of the space added above. */

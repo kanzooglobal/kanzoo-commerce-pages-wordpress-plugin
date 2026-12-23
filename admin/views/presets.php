@@ -13,27 +13,20 @@ $kcp_presets = Presets::all();
 $kcp_active  = Presets::active();
 ?>
 <div class="kcp-panel">
-	<h2><?php esc_html_e( 'Design presets', 'kanzoo-commerce-pages' ); ?></h2>
+	<h2 class="kcp-panel__title"><?php esc_html_e( 'Design presets', 'kanzoo-commerce-pages' ); ?></h2>
 	<p class="description"><?php esc_html_e( 'A preset changes colors, fonts, sizes, spacing and the layout. Your own words, your pages and everything else stay as they are, and you can undo it afterwards.', 'kanzoo-commerce-pages' ); ?></p>
 
 	<div class="kcp-presets">
 		<?php foreach ( $kcp_presets as $kcp_key => $kcp_preset ) : ?>
-			<?php
-			$kcp_colors = array(
-				(string) ( $kcp_preset['values']['design']['color_page_bg'] ?? '#ffffff' ),
-				(string) ( $kcp_preset['values']['design']['color_summary_bg'] ?? '#fafafa' ),
-				(string) ( $kcp_preset['values']['design']['color_button_bg'] ?? '#1773b0' ),
-				(string) ( $kcp_preset['values']['design']['color_heading'] ?? '#111111' ),
-			);
-			?>
 			<div class="kcp-preset<?php echo $kcp_key === $kcp_active ? ' is-active' : ''; ?>">
-				<div class="kcp-preset__swatches" aria-hidden="true">
-					<?php foreach ( $kcp_colors as $kcp_color ) : ?>
-						<span class="kcp-preset__swatch" style="background:<?php echo esc_attr( $kcp_color ); ?>"></span>
-					<?php endforeach; ?>
-				</div>
+				<?php echo Presets::drawing( $kcp_preset ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is made. ?>
 
-				<h3 class="kcp-preset__title"><?php echo esc_html( (string) $kcp_preset['label'] ); ?></h3>
+				<h3 class="kcp-preset__title">
+					<?php echo esc_html( (string) $kcp_preset['label'] ); ?>
+					<?php if ( $kcp_key === $kcp_active ) : ?>
+						<span class="kcp-tag"><?php esc_html_e( 'In use', 'kanzoo-commerce-pages' ); ?></span>
+					<?php endif; ?>
+				</h3>
 				<p class="kcp-preset__description"><?php echo esc_html( (string) $kcp_preset['description'] ); ?></p>
 
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
@@ -41,7 +34,7 @@ $kcp_active  = Presets::active();
 					<input type="hidden" name="kcp_preset" value="<?php echo esc_attr( (string) $kcp_key ); ?>" />
 					<?php wp_nonce_field( 'kcp_apply_preset' ); ?>
 
-					<button type="submit" class="button<?php echo $kcp_key === $kcp_active ? '' : ' button-primary'; ?>">
+					<button type="submit" class="button">
 						<?php
 						echo $kcp_key === $kcp_active
 							? esc_html__( 'Re-apply preset', 'kanzoo-commerce-pages' )

@@ -25,6 +25,55 @@ defined( 'ABSPATH' ) || exit;
 final class Presets {
 
 	/**
+	 * Returns a small drawing of a checkout in the colours and corners of a preset.
+	 *
+	 * @since 1.6.0
+	 *
+	 * @param array<string,mixed> $preset Preset, as all() returns it.
+	 * @return string SVG, escaped.
+	 */
+	public static function drawing( array $preset ): string {
+		$design = (array) ( $preset['values']['design'] ?? array() );
+		$colour = static fn( string $name, string $otherwise ): string => esc_attr( (string) ( $design[ 'color_' . $name ] ?? $otherwise ) );
+		$corner = static fn( string $name ): float => min( 6, (int) ( $design[ $name ] ?? 8 ) * 0.4 );
+		$line   = $colour( 'border', '#e1e3e5' );
+		$panel  = $colour( 'summary_bg', '#fafafa' );
+		$title  = $colour( 'heading', '#111418' );
+		$box    = $colour( 'input_bg', '#ffffff' );
+		$field  = $corner( 'radius_input' );
+		$svg    = '';
+
+		// x, y, width, height, rounding, colour, and the colour of the line around it.
+		$parts = array(
+			array( 0, 0, 240, 132, 0, $colour( 'page_bg', '#ffffff' ), '' ),
+			array( 16, 16, 38, 5, 2, $title, '' ),
+			array( 16, 28, 116, 15, $field, $box, $line ),
+			array( 16, 47, 56, 15, $field, $box, $line ),
+			array( 76, 47, 56, 15, $field, $box, $line ),
+			array( 16, 72, 30, 5, 2, $title, '' ),
+			array( 16, 83, 116, 15, $field, $box, $colour( 'accent', '#1a56db' ) ),
+			array( 16, 105, 116, 15, $corner( 'radius_button' ), $colour( 'button_bg', '#111827' ), '' ),
+			array( 58, 111, 32, 3, 1.5, $colour( 'button_text', '#ffffff' ), '' ),
+			array( 148, 16, 76, 82, $corner( 'radius' ), $panel, $line ),
+			array( 157, 26, 14, 14, 2, $colour( 'accent', '#1a56db' ), '' ),
+			array( 176, 28, 38, 4, 2, $colour( 'summary_text', '#1f2328' ), '' ),
+			array( 176, 35, 24, 3, 1.5, $colour( 'summary_muted', '#6b7280' ), '' ),
+			array( 157, 54, 24, 3, 1.5, $colour( 'summary_muted', '#6b7280' ), '' ),
+			array( 200, 54, 14, 3, 1.5, $colour( 'summary_text', '#1f2328' ), '' ),
+			array( 157, 64, 20, 3, 1.5, $colour( 'summary_muted', '#6b7280' ), '' ),
+			array( 200, 64, 14, 3, 1.5, $colour( 'summary_text', '#1f2328' ), '' ),
+			array( 157, 81, 20, 5, 2, $colour( 'summary_text', '#1f2328' ), '' ),
+			array( 192, 81, 22, 5, 2, $colour( 'summary_text', '#1f2328' ), '' ),
+		);
+
+		foreach ( $parts as $part ) {
+			$svg .= vsprintf( '<rect x="%d" y="%d" width="%d" height="%d" rx="%s" fill="%s"', $part ) . ( '' === $part[6] ? '/>' : ' stroke="' . $part[6] . '"/>' );
+		}
+
+		return '<svg class="kcp-drawing" viewBox="0 0 240 132" aria-hidden="true" focusable="false">' . $svg . '</svg>';
+	}
+
+	/**
 	 * Returns the available presets.
 	 *
 	 * @return array<string,array<string,mixed>>
