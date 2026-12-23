@@ -36,6 +36,7 @@ $GLOBALS['kcp_scenario'] = array_merge(
 		'options'               => array(),
 		'posted'                => array(),
 		'post'                  => array(),
+		'theme_copies'          => array(),
 	),
 	$input
 );
@@ -58,6 +59,10 @@ foreach ( (array) $GLOBALS['kcp_scenario']['pages'] as $kcp_page_id => $kcp_page
 
 foreach ( (array) $GLOBALS['kcp_scenario']['options'] as $kcp_option => $kcp_value ) {
 	$GLOBALS['kcp_options'][ $kcp_option ] = $kcp_value;
+}
+
+if ( ! function_exists( 'update_user_meta' ) ) {
+	function update_user_meta( $id, $key, $value ) { $GLOBALS['kcp_user_meta'][ $id ][ $key ] = $value; return true; }
 }
 
 Kanzoo\CommercePages\Plugin::instance()->boot();
@@ -103,6 +108,37 @@ $_POST                  = (array) ( $GLOBALS['kcp_scenario']['post'] ?? array() 
 do_action( 'woocommerce_checkout_process' );
 
 $kcp_notices = $GLOBALS['kcp_notices'];
+
+// Templates the theme has a copy of: name => code. Only the code matters here, so not while drawing
+// the page.
+$kcp_copies = array();
+
+foreach ( (array) $GLOBALS['kcp_scenario']['theme_copies'] as $kcp_name => $kcp_code ) {
+	$kcp_copies[ $kcp_name ] = (string) tempnam( sys_get_temp_dir(), 'kcp' );
+	file_put_contents( $kcp_copies[ $kcp_name ], $kcp_code );
+}
+
+register_shutdown_function( static fn() => array_map( 'unlink', $kcp_copies ) );
+add_filter( 'kcp_template_path', static fn( $path, $name = '' ) => $kcp_copies[ $name ] ?? $path );
+
+// The order of a customer with an account, created from what was posted.
+$kcp_order = new class() extends WC_Order {
+	public $meta = array();
+	public function update_meta_data( $key, $value ) { $this->meta[ $key ] = $value; }
+	public function delete_meta_data( $key ) { unset( $this->meta[ $key ] ); }
+	public function get_customer_id() { return 7; }
+};
+
+do_action( 'woocommerce_checkout_create_order', $kcp_order, $kcp_posted );
+
+// WooCommerce's privacy text on the checkout, on the page where an order is paid, and elsewhere.
+$kcp_privacy = array( 'checkout' => apply_filters( 'woocommerce_get_privacy_policy_text', 'WC TEXT', 'checkout' ) );
+
+$GLOBALS['kcp_request']['endpoint'] = 'order-pay';
+$kcp_privacy['order-pay']           = apply_filters( 'woocommerce_get_privacy_policy_text', 'WC TEXT', 'checkout' );
+unset( $GLOBALS['kcp_request']['endpoint'] );
+
+$kcp_privacy['registration'] = apply_filters( 'woocommerce_get_privacy_policy_text', 'WC TEXT', 'registration' );
 
 Kanzoo\CommercePages\Template_Loader::instance()->deactivate( 'checkout' );
 
@@ -160,5 +196,15 @@ echo wp_json_encode(
 		'summary_hidden_attr'     => (bool) preg_match( '/kcp-summary__content"[^>]*\shidden/', $html ),
 		'duplicate_field_ids'     => $duplicates,
 		'length'                  => strlen( $html ),
+		'logo_size'               => $GLOBALS['kcp_stub_image'][1] ?? null,
+		'marketing_marker'        => substr_count( $html, 'name="kcp_marketing_shown"' ),
+		'marketing_order'         => $kcp_order->meta['_kcp_marketing_optin'] ?? null,
+		'marketing_account'       => $GLOBALS['kcp_user_meta'][7]['kcp_marketing_optin'] ?? null,
+		'privacy'                 => $kcp_privacy,
+		'has_billing_heading'     => str_contains( $html, 'id="kcp-billing-heading"' ),
+		'has_checkout_form'       => str_contains( $html, 'name="checkout"' ),
+		'account_link'            => preg_match( '#<a class="kcp-button kcp-button--secondary" href="[^"]*">([^<]*)</a>#', $html, $m ) ? $m[1] : '',
+		'has_open_login'          => str_contains( $html, 'id="kcp-login-panel">' ),
+		'sentences'               => array_map( 'trim', preg_match_all( '#<p class="kcp-section__help">(.*?)</p>#s', $html, $m ) ? $m[1] : array() ),
 	)
 );

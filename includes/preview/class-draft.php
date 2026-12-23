@@ -50,17 +50,16 @@ final class Draft {
 	}
 
 	/**
-	 * Stores the values of one settings screen.
+	 * Stores the values of one settings screen, which can belong to more than one group.
 	 *
 	 * They pass through the same sanitiser as a real save, as the user who typed them. That
 	 * includes the rule that only users with `unfiltered_html` may keep unfiltered CSS.
 	 *
-	 * @param string $token Screen token, from {@see self::token()}.
-	 * @param string $group Settings group.
-	 * @param mixed  $raw   Raw values, already unslashed.
+	 * @param string              $token Screen token, from {@see self::token()}.
+	 * @param array<string,mixed> $raw   Raw values by group, already unslashed.
 	 * @return bool
 	 */
-	public static function store( string $token, string $group, mixed $raw ): bool {
+	public static function store( string $token, array $raw ): bool {
 		$user = get_current_user_id();
 
 		if ( '' === $token || $user < 1 ) {
@@ -68,16 +67,11 @@ final class Draft {
 		}
 
 		$saved = get_option( Settings::OPTION, array() );
-		$clean = Sanitizer::tree( array( $group => is_array( $raw ) ? $raw : array() ), is_array( $saved ) ? $saved : array() );
+		$draft = array_intersect_key( Sanitizer::tree( $raw, is_array( $saved ) ? $saved : array() ), $raw );
 
-		if ( ! isset( $clean[ $group ] ) ) {
+		if ( ! $draft ) {
 			return false;
 		}
-
-		$draft = array(
-			'group'  => $group,
-			'values' => $clean[ $group ],
-		);
 
 		// One entry per screen: two tabs that send at the same moment must not overwrite each other.
 		$name = self::PREFIX . $user . '_' . $token;
@@ -98,16 +92,11 @@ final class Draft {
 	public static function apply( string $token ): bool {
 		$draft = '' !== $token && get_current_user_id() > 0 ? get_transient( self::PREFIX . get_current_user_id() . '_' . $token ) : null;
 
-		if ( ! is_array( $draft ) || ! is_string( $draft['group'] ?? null ) || ! is_array( $draft['values'] ?? null ) ) {
+		if ( ! is_array( $draft ) || ! $draft || array_filter( $draft, static fn( $values ): bool => ! is_array( $values ) ) ) {
 			return false;
 		}
 
-		$merge = static function ( $settings ) use ( $draft ) {
-			$settings                    = is_array( $settings ) ? $settings : array();
-			$settings[ $draft['group'] ] = $draft['values'];
-
-			return $settings;
-		};
+		$merge = static fn( $settings ): array => array_merge( is_array( $settings ) ? $settings : array(), $draft );
 
 		add_filter( 'option_' . Settings::OPTION, $merge, PHP_INT_MAX );
 		add_filter( 'default_option_' . Settings::OPTION, $merge, PHP_INT_MAX );

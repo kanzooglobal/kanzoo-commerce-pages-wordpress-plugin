@@ -172,6 +172,78 @@ foreach ( $registered as $method => $hook ) {
 kcp_assert( empty( $typed ), 'no registered hook callback has a typed parameter', implode( ' | ', $typed ) );
 kcp_assert( count( $registered ) > 20, 'the scan found the hook registrations', count( $registered ) . ' callbacks' );
 
+/* ---------------------------------------------------------------------------
+ * 4. Texts, notes and font addresses the shop owner controls
+ * ------------------------------------------------------------------------ */
+
+echo "\n  4. What the shop owner types cannot break a page\n";
+
+$greetings = array(
+	'Hello, %1$s'              => 'Hello, Tester',
+	'Hi %s!'                   => 'Hi Tester!',
+	'Welcome {name}'           => 'Welcome Tester',
+	'50% off, %1$s'            => '50% off, Tester',
+	'100%'                     => '100%',
+	'100%% yours, %1$s'        => '100% yours, Tester',
+	'Hello %2$s'               => 'Hello %2$s',
+	'%1$s, %1$s, %d %x %'      => 'Tester, Tester, %d %x %',
+);
+$fonts     = array(
+	array( 'Open Sans', '400;500;600;700', 'Open%20Sans:wght@400;500;600;700' ),
+	array( 'Noto Sans Bengali', '700;400;400;;', 'Noto%20Sans%20Bengali:wght@400;700' ),
+	array( 'Inter', '400;500;600;700', 'Inter:wght@400;500;600;700' ),
+	array( 'Inter', '50;1000;900;100', 'Inter:wght@100;900' ),
+	array( 'Inter', '400, 700', 'Inter:wght@400;700' ),
+	array( 'Inter', '', 'Inter:wght@400' ),
+	array( 'Inter', 'bold;1000', 'Inter:wght@400' ),
+);
+// How often the note is in the block of the tracking page, and in the order table.
+$notes     = array(
+	'the tracking page shows the note once, in its own block'  => array( array( 1, 0 ), array( 'context' => 'tracking', 'on' => true ) ),
+	'the tracking page hides the note when the setting is off' => array( array( 0, 0 ), array( 'context' => 'tracking', 'on' => false ) ),
+	'a tracking template without that block still shows it'    => array( array( 0, 1 ), array( 'context' => 'tracking', 'on' => true, 'theme' => true ) ),
+	'such a template follows the setting too'                  => array( array( 0, 0 ), array( 'context' => 'tracking', 'on' => false, 'theme' => true ) ),
+	'a note WooCommerce holds back stays hidden'               => array( array( 0, 0 ), array( 'context' => 'tracking', 'on' => true, 'note' => '' ) ),
+	'the account shows the note whatever the setting says'     => array( array( 0, 1 ), array( 'context' => 'account', 'on' => false ) ),
+	'the thank you page shows the note as well'                => array( array( 0, 1 ), array( 'context' => 'checkout', 'on' => false ) ),
+);
+
+$runner = __DIR__ . '/bootstrap/run-shop-pages.php';
+$json   = escapeshellarg(
+	(string) json_encode(
+		array(
+			'greetings' => array_keys( $greetings ),
+			'fonts'     => $fonts,
+			'notes'     => array_column( $notes, 1 ),
+			'ajax'      => true,
+		)
+	)
+);
+$output = shell_exec( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( $runner ) . ' ' . $json . ' 2>&1' );
+$report = json_decode( (string) $output, true );
+
+if ( ! is_array( $report ) ) {
+	kcp_assert( false, 'the pages render', trim( (string) $output ) );
+} else {
+	foreach ( array_values( $greetings ) as $index => $expected ) {
+		list( $page, $sample ) = $report['greetings'][ $index ];
+		$passed                = $page === $expected && str_replace( 'Tester', 'Alex', $expected ) === $sample;
+		kcp_assert( $passed, 'greeting: ' . array_keys( $greetings )[ $index ], $passed ? '' : $page . ' | ' . $sample );
+	}
+
+	foreach ( $fonts as $index => $font ) {
+		list( $address, $stored ) = $report['fonts'][ $index ];
+		kcp_assert( $address === $font[2] && $stored === $font[1], sprintf( 'font address: %s, "%s"', $font[0], $font[1] ), $address );
+	}
+
+	foreach ( array_keys( $notes ) as $index => $label ) {
+		kcp_assert( $report['notes'][ $index ] === $notes[ $label ][0], $label, vsprintf( '%d in the block, %d in the table', $report['notes'][ $index ] ) );
+	}
+
+	kcp_assert( true === $report['ajax']['answered'], 'the cart answers a request for its totals' );
+	kcp_assert( true === $report['ajax']['cart_known'], 'WooCommerce knows it is the cart before it adds up' );
+}
+
 printf(
 	"\n============================\n%d checks, %d failure%s\n\n",
 	$checks,

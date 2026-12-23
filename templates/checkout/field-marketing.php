@@ -2,10 +2,11 @@
 /**
  * Marketing consent checkbox.
  *
- * Shared by every checkout layout. Never pre-ticked and never required.
+ * Shared by every checkout layout. Never pre-ticked and never required. The hidden field says
+ * that the box was on the form: a box that is not ticked is not sent at all.
  *
  * @package Kanzoo\CommercePages
- * @version 1.3.5
+ * @version 1.5.0
  */
 
 use Kanzoo\CommercePages\Settings;
@@ -26,4 +27,5 @@ if ( ! Settings::flag( 'checkout', 'show_marketing' ) ) {
 			<?php checked( ! empty( $_POST['kcp_marketing_optin'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- repopulating a non-authoritative checkbox after a failed submission. ?> />
 		<span class="kcp-checkbox__label"><?php echo esc_html( Settings::text( 'checkout', 'marketing_label' ) ); ?></span>
 	</label>
+	<input type="hidden" name="kcp_marketing_shown" value="1" />
 </p>

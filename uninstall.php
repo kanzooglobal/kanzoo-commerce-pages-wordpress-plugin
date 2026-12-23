@@ -18,7 +18,7 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
  */
 function kcp_uninstall_site(): void {
 	$settings = get_option( 'kcp_settings', array() );
-	$optin    = is_array( $settings ) && ! empty( $settings['advanced']['remove_data_on_uninstall'] );
+	$optin    = is_array( $settings ) && in_array( $settings['advanced']['remove_data_on_uninstall'] ?? false, array( true, 1, '1', 'yes', 'on', 'true' ), true );
 
 	// Always clean up the generated stylesheet cache — it is a derived artefact.
 	$uploads = wp_get_upload_dir();
@@ -40,9 +40,12 @@ function kcp_uninstall_site(): void {
 
 	$options = array(
 		'kcp_settings',
+		'kcp_settings_backup',
 		'kcp_pages',
 		'kcp_original_pages',
 		'kcp_page_mode',
+		'kcp_content_paused',
+		'kcp_left_pages',
 		'kcp_css_version',
 		'kcp_version',
 		'kcp_db_version',
@@ -61,6 +64,10 @@ function kcp_uninstall_site(): void {
 
 	// Remove the marker meta from plugin created pages. The pages themselves are kept.
 	delete_post_meta_by_key( '_kcp_page' );
+	delete_post_meta_by_key( '_kcp_lent' );
+
+	// `_kcp_before` stays: deactivation has put that content back and removed it. Where it could not,
+	// this is the only copy of what the owner had on the page.
 }
 
 if ( is_multisite() ) {

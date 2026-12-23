@@ -66,10 +66,10 @@ function kcp_run( string $script, array $input = array() ): array {
 echo "\nKanzoo settings and detection test\n==================================\n";
 
 /* ---------------------------------------------------------------------------
- * 1. Every field renders a usable control
+ * 1. Every field renders a usable control, on one screen
  * ------------------------------------------------------------------------ */
 
-echo "\n  1. Every setting renders a control the shop owner can use\n";
+echo "\n  1. Every setting has one control the shop owner can use\n";
 
 foreach ( array( 'with pages and media' => true, 'on a site with no pages yet' => false ) as $label => $with_pages ) {
 	$result = kcp_run( 'run-settings-fields.php', array( 'with_pages' => $with_pages ) );
@@ -80,21 +80,26 @@ foreach ( array( 'with pages and media' => true, 'on a site with no pages yet' =
 	}
 
 	$fields  = (array) $result['fields'];
-	$missing = array_keys( array_filter( $fields, static fn( array $f ): bool => empty( $f['control'] ) ) );
+	$old     = array( 'checkout.privacy_text', 'checkout.terms_text' );
+	$retired = array_filter( $fields, static fn( array $f ): bool => $f['retired'] );
+	$usable  = array_diff_key( $fields, $retired, array_flip( $old ) );
+	$missing = array_keys( array_filter( $usable, static fn( array $f ): bool => ! $f['control'] ) );
+	$times   = array_keys( array_filter( $usable, static fn( array $f ): bool => 1 !== $f['times'] || 1 !== $f['rows'] ) );
 
-	kcp_assert( count( $fields ) > 150, $label . ': the whole schema was rendered', count( $fields ) . ' fields' );
-	kcp_assert(
-		empty( $missing ),
-		$label . ': every field has a form control',
-		implode( ', ', array_slice( $missing, 0, 8 ) )
-	);
+	kcp_assert( count( $fields ) > 150, $label . ': the whole schema was looked at', count( $fields ) . ' fields' );
+	kcp_assert( ! $missing, $label . ': every setting has a form control', implode( ', ', array_slice( $missing, 0, 8 ) ) );
+	kcp_assert( ! $times, $label . ': every setting is on exactly one screen, once', implode( ', ', array_slice( $times, 0, 8 ) ) );
+	kcp_assert( ! $result['unknown'], $label . ': no screen asks for a setting that does not exist', implode( ', ', $result['unknown'] ) );
+	kcp_assert( ! array_filter( $retired, static fn( array $f ): bool => $f['rows'] > 0 ), $label . ': settings that do nothing are not shown', implode( ', ', array_keys( $retired ) ) );
+	kcp_assert( 0 === $fields[ $old[0] ]['rows'] + $fields[ $old[1] ]['rows'], $label . ': the old texts are not shown to a shop that never used them' );
+	kcp_assert( ! $result['bad_rules'], $label . ': every rule about when a setting counts can be true', implode( ', ', $result['bad_rules'] ) );
 }
 
 /* ---------------------------------------------------------------------------
- * 2. Every field survives a save
+ * 2. Every field survives a save, and an untouched one stays as it is
  * ------------------------------------------------------------------------ */
 
-echo "\n  2. Every setting survives being saved\n";
+echo "\n  2. Every setting survives being saved, and nothing else changes\n";
 
 $saved = kcp_run( 'run-settings-fields.php', array( 'with_pages' => true ) );
 
@@ -114,7 +119,77 @@ if ( isset( $saved['error'] ) ) {
 	}
 
 	kcp_assert( empty( $lost ), 'no setting is silently discarded on save', count( $lost ) . ' were' );
+	kcp_assert( ! $saved['untouched_changed'], 'saving a screen without touching it changes nothing', implode( "\n      ", array_slice( $saved['untouched_changed'], 0, 12 ) ) );
 }
+
+// Value that is saved, and how many messages the owner gets: one for the mistake and one that says
+// the rest was saved.
+$typed = array(
+	'design.color_button_bg #00cc00'                  => array( '#00cc00', 0 ),
+	'design.color_button_bg #0c0'                     => array( '#0c0', 0 ),
+	'design.color_button_bg 00cc00'                   => array( '#00cc00', 0 ),
+	'design.color_button_bg #cc00'                    => array( '#cc0000', 2 ),
+	'design.color_button_bg red'                      => array( '#cc0000', 2 ),
+	'design.color_button_bg '                         => array( '#111827', 2 ),
+	'design.color_button_bg  #cc0000 '                => array( '#cc0000', 0 ),
+	'design.color_page_bg '                           => array( '', 0 ),
+	'design.color_page_bg #ffffff'                    => array( '#ffffff', 0 ),
+	'design.line_height 1.55'                         => array( 1.55, 0 ),
+	'design.line_height 9'                            => array( 2.4, 2 ),
+	'design.line_height abc'                          => array( 1, 2 ),
+	'design.line_height '                             => array( 1.5, 2 ),
+	'checkout.col_left_width 61'                      => array( 61, 0 ),
+	'checkout.col_left_width 20'                      => array( 30, 2 ),
+	'cart.continue_url https://example.test/other'    => array( 'https://example.test/other', 0 ),
+	'cart.continue_url /shop/'                        => array( '/shop/', 0 ),
+	'cart.continue_url ?page_id=4'                    => array( '?page_id=4', 0 ),
+	'cart.continue_url '                              => array( '', 0 ),
+	'cart.continue_url example.com/shop'              => array( 'http://example.com/shop', 0 ),
+	'cart.continue_url https://দোকান.বাংলা/'            => array( 'https://দোকান.বাংলা/', 0 ),
+	'cart.continue_url http://localhost:8080/x'       => array( 'http://localhost:8080/x', 0 ),
+	'cart.continue_url tel:+880123'                   => array( 'tel:+880123', 0 ),
+	'cart.continue_url https://example.test/shop'     => array( 'https://example.test/shop', 0 ),
+	'cart.continue_url my shop page'                  => array( 'https://example.test/shop', 2 ),
+	'cart.continue_url shop'                          => array( 'https://example.test/shop', 2 ),
+	'cart.continue_url javascript:alert(1)'           => array( 'https://example.test/shop', 2 ),
+	'checkout.button_text Red'                        => array( 'Red', 0 ),
+	'checkout.button_text '                           => array( '', 0 ),
+);
+$wrong = array();
+
+foreach ( $typed as $what => $want ) {
+	$got = (array) ( $saved['mistakes'][ $what ] ?? array( 'not tried', 0, false ) );
+
+	if ( $want[0] != $got[0] || $want[1] !== $got[1] || true !== $got[2] ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseNotEqual -- 1.5 and "1.5".
+		$wrong[] = $what . ': ' . json_encode( $got ) . ' instead of ' . json_encode( $want );
+	}
+}
+
+kcp_assert( ! $wrong, 'a typing mistake does not reach the shop, and the owner is told', implode( "\n      ", $wrong ) );
+
+// Shops, shortcodes, presets and export files refer to these. A name, a kind of value or a choice that
+// disappears would change a shop that is only updated.
+$before = json_decode( (string) file_get_contents( __DIR__ . '/fixtures/settings-1.4.0.json' ), true );
+$after  = (array) ( $saved['schema'] ?? array() );
+$broken = array();
+
+foreach ( (array) $before as $path => $was ) {
+	$is = $after[ $path ] ?? null;
+
+	if ( null === $is ) {
+		$broken[] = $path . ' is gone';
+	} elseif ( $was['type'] !== $is['type'] ) {
+		$broken[] = $path . ' is another kind of value';
+	} elseif ( $was['default'] !== $is['default'] ) {
+		$broken[] = $path . ' has another standard value';
+	} elseif ( array_diff( (array) ( $was['choices'] ?? array() ), (array) ( $is['choices'] ?? array() ) ) ) {
+		$broken[] = $path . ' lost a choice';
+	} elseif ( ( $is['min'] ?? 0 ) > ( $was['min'] ?? 0 ) || ( $is['max'] ?? 0 ) < ( $was['max'] ?? 0 ) ) {
+		$broken[] = $path . ' allows less than before';
+	}
+}
+
+kcp_assert( count( (array) $before ) > 150 && ! $broken, 'every setting of 1.4.0 still means the same', implode( "\n      ", $broken ) );
 
 /* ---------------------------------------------------------------------------
  * 3. The interface is detected wherever it is placed
@@ -200,7 +275,7 @@ $legal_cases = array(
 	'message on with no policy page anywhere' => array(
 		'input'  => array( 'settings' => array( 'legal' => array( 'show_message' => true ) ) ),
 		'shows'  => false,
-		'needle' => 'none of the policy sources',
+		'needle' => 'none of your policies has a published page',
 	),
 );
 
@@ -228,6 +303,28 @@ foreach ( $legal_cases as $label => $case ) {
 		kcp_assert( count( (array) $result['policies'] ) >= 2, $label . ': the policies are linked', implode( ', ', (array) $result['policies'] ) );
 	}
 }
+
+// The status quotes the box to tick, so it must carry the name the box has now.
+$legal_labels = kcp_run( 'run-legal-status.php', array( 'from' => '1.2.0' ) );
+kcp_assert(
+	str_contains( (string) ( $legal_labels['reason'] ?? '' ), '“' . (string) ( $legal_labels['label'] ?? '?' ) . '”' ),
+	'the reason names the box as the screen does',
+	(string) ( $legal_labels['reason'] ?? '' )
+);
+
+// A page that is set but still a draft is not the same as no page.
+$legal_draft = kcp_run(
+	'run-legal-status.php',
+	array(
+		'settings'    => array( 'legal' => array( 'show_message' => true ) ),
+		'pages'       => array( 11 => 'My privacy page' ),
+		'page_status' => 'draft',
+		'options'     => array( 'wp_page_for_privacy_policy' => 11 ),
+	)
+);
+$legal_lines = implode( "\n", (array) ( $legal_draft['unresolved'] ?? array() ) );
+kcp_assert( str_contains( $legal_lines, 'the page “My privacy page”' ) && str_contains( $legal_lines, 'is not published' ), 'a page that is still a draft is named', $legal_lines );
+kcp_assert( str_contains( $legal_lines, 'Terms & Conditions: no page is set' ), 'and a missing one is called missing', $legal_lines );
 
 // WooCommerce owning the consent must be reported, not silently ignored.
 $wc_owned = kcp_run(

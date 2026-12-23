@@ -75,6 +75,7 @@ function wc_price( $v ) { return '$' . number_format( (float) $v, 2 ); }
 function wc_tax_enabled() { return true; }
 function wc_shipping_enabled() { return true; }
 function wc_ship_to_billing_address_only() { return false; }
+function wc_get_shipping_method_count( $legacy = false, $enabled = false ) { return 1; }
 function wc_get_cart_url() { return home_url( '/cart/' ); }
 function wc_get_checkout_url() { return home_url( '/checkout/' ); }
 function wc_get_account_endpoint_url( $e ) { return home_url( '/my-account/' . $e ); }

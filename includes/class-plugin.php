@@ -222,7 +222,7 @@ final class Plugin {
 				}
 			}
 
-			$existing = $this->migrate_settings( $existing, $stored );
+			$existing = self::migrate_settings( $existing, $stored );
 
 			update_option( Settings::OPTION, $existing, false );
 			Settings::flush();
@@ -252,7 +252,7 @@ final class Plugin {
 	 * @param string                            $from     Previously stored version.
 	 * @return array<string,array<string,mixed>>
 	 */
-	private function migrate_settings( array $settings, string $from ): array {
+	public static function migrate_settings( array $settings, string $from ): array {
 		if ( version_compare( $from, '1.3.0', '<' ) ) {
 			/*
 			 * 1.3.0 introduced the legal message, on by default, which reads the store's

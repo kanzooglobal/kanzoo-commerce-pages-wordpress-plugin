@@ -43,6 +43,10 @@ final class Ajax {
 			wp_send_json_error( array( 'message' => __( 'The cart is not available right now.', 'kanzoo-commerce-pages' ) ), 400 );
 		}
 
+		// As in WooCommerce's own cart requests. Without it `is_cart()` says no here, and the totals
+		// come back without the shipping calculator.
+		wc_maybe_define_constant( 'WOOCOMMERCE_CART', true );
+
 		$key = isset( $_POST['cart_item_key'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['cart_item_key'] ) ) : '';
 
 		if ( '' === $key || ! \WC()->cart->get_cart_item( $key ) ) {
@@ -72,16 +76,15 @@ final class Ajax {
 			}
 
 			if ( $quantity > 0 && ! $product->has_enough_stock( $quantity ) ) {
-				wp_send_json_error(
-					array(
-						'message' => sprintf(
-							/* translators: %s: product name. */
-							__( 'There is not enough stock of %s to cover that quantity.', 'kanzoo-commerce-pages' ),
-							$product->get_name()
-						),
-					),
-					400
+				$message = sprintf(
+					/* translators: %s: product name. */
+					__( 'There is not enough stock of %s to cover that quantity.', 'kanzoo-commerce-pages' ),
+					$product->get_name()
 				);
+
+				// The script loads the page again, with the quantity as it was. This says why.
+				wc_add_notice( $message, 'error' );
+				wp_send_json_error( array( 'message' => $message ), 400 );
 			}
 		}
 
@@ -118,6 +121,9 @@ final class Ajax {
 		if ( ! function_exists( 'WC' ) || ! \WC()->cart ) {
 			wp_send_json_error( array( 'message' => __( 'The cart is not available right now.', 'kanzoo-commerce-pages' ) ), 400 );
 		}
+
+		// See verify().
+		wc_maybe_define_constant( 'WOOCOMMERCE_CART', true );
 
 		\WC()->cart->calculate_totals();
 
@@ -164,9 +170,8 @@ final class Ajax {
 
 		wp_send_json_success(
 			array(
-				'fragments' => array(
-					'.kcp-cart__totals-inner' => '<div class="kcp-cart__totals-inner">' . $totals . '</div>',
-				),
+				// The whole box, as the template prints it, also when the template is the theme's.
+				'fragments' => array( '.kcp-cart .cart_totals' => trim( $totals ) ),
 				'item'      => $item,
 				'notices'   => $notices,
 				'count'     => \WC()->cart->get_cart_contents_count(),

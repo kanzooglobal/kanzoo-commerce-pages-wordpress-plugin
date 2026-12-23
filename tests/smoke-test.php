@@ -443,7 +443,7 @@ if ( null !== $admin ) {
 		'status'    => array( 'report' => Kanzoo\CommercePages\System_Status::report() ),
 		'settings'  => array(
 			'group'    => 'design',
-			'title'    => 'Global Design',
+			'title'    => 'Design',
 			'renderer' => $renderer,
 		),
 	);
@@ -476,13 +476,13 @@ if ( null !== $admin ) {
 		$orphaned ? 'unreachable: ' . implode( ', ', $orphaned ) : implode( ', ', $registered )
 	);
 
-	foreach ( array_keys( $schema ) as $group ) {
+	foreach ( array_keys( Kanzoo\CommercePages\Admin\Settings_Layout::screens() ) as $group ) {
 		kcp_try(
-			'render settings group: ' . $group,
+			'render settings screen: ' . $group,
 			static function () use ( $renderer, $group ): string {
 				ob_start();
 				try {
-					$renderer->render_group( $group );
+					$renderer->render_screen( $group );
 				} finally {
 					$html = (string) ob_get_clean();
 				}

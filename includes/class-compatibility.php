@@ -81,7 +81,7 @@ final class Compatibility {
 	 * @return void
 	 */
 	public function prime_contexts(): void {
-		if ( 'content' !== Page_Manager::mode() || ! is_page() ) {
+		if ( ! Page_Manager::replaces_content() || ! is_page() ) {
 			return;
 		}
 
@@ -105,7 +105,7 @@ final class Compatibility {
 	public function maybe_replace_content( $content ): string {
 		$content = (string) $content;
 
-		if ( $this->replacing || 'content' !== Page_Manager::mode() ) {
+		if ( $this->replacing || ! Page_Manager::replaces_content() ) {
 			return $content;
 		}
 

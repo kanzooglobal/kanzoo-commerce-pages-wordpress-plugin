@@ -67,11 +67,10 @@ has 147 files, including `includes/bootstrap.php`, `includes/class-legal.php` an
 
 1. Is the shortcode on the page? System Status says "shortcode MISSING" when it is not.
    Tools → *Regenerate missing pages* puts it back.
-2. Is WooCommerce pointed at the Kanzoo page? Pages screen → *Use Kanzoo pages as WooCommerce
-   defaults*.
+2. Is WooCommerce pointed at the Kanzoo page? Pages screen → *Use the Kanzoo pages in the shop*.
 3. Does your theme override the same WooCommerce templates? System Status lists theme
    overrides. Either remove them or, if you want the theme to win, enable Tools → Advanced →
-   *Let theme template overrides win* (which keeps the theme design, not the Kanzoo one).
+   *Use the shop pages of my theme when it has its own* (which keeps the theme design, not the Kanzoo one).
 
 ## The page shows the block based cart or checkout
 
@@ -86,8 +85,8 @@ shortcode, or assign a different page. System Status flags this.
    page*, or filter `kcp_request_contexts`.
 2. A caching or optimisation plugin may be serving an old stylesheet: Tools → *Clear generated
    CSS cache*, then purge your cache plugin.
-3. Theme CSS fighting the design: enable Global Design → *Maximum style isolation*, and if the
-   theme styles the checkout specifically, *Disable theme checkout styles*.
+3. Theme CSS fighting the design: enable Design → *Extra protection against theme styles*, and if the
+   theme styles the checkout specifically, *Switch off the theme’s own checkout styles*.
 4. If the uploads directory is not writable the CSS is printed inline instead — that works, but
    System Status will tell you so you can fix the permissions.
 
@@ -151,5 +150,6 @@ on the Pages screen and delete the spare yourself — the plugin never deletes p
 ## Rolling back
 
 Deactivating the plugin restores your original WooCommerce page assignments automatically and
-deletes nothing. If you need the interfaces gone immediately without deactivating, use Pages →
-*Restore original WooCommerce pages*.
+deletes nothing. Where the shortcode took the place of WooCommerce's cart or checkout, the old content of the
+page comes back. If you need the interfaces gone immediately without deactivating, use Pages →
+*Go back to the earlier pages*.

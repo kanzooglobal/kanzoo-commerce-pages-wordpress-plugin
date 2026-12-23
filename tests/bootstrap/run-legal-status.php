@@ -19,7 +19,7 @@ require __DIR__ . '/woocommerce.php';
 require __DIR__ . '/admin.php';
 
 foreach ( (array) ( $input['pages'] ?? array() ) as $id => $title ) {
-	kcp_register_stub_page( (int) $id, (string) $title );
+	kcp_register_stub_page( (int) $id, (string) $title, (string) ( $input['page_status'] ?? 'publish' ) );
 }
 
 foreach ( (array) ( $input['options'] ?? array() ) as $key => $value ) {
@@ -55,8 +55,9 @@ echo wp_json_encode(
 		'shows'      => $status['shows'],
 		'reason'     => $status['reason'],
 		'policies'   => array_keys( $status['policies'] ),
-		'unresolved' => count( $status['unresolved'] ),
+		'unresolved' => $status['unresolved'],
 		'consent'    => $status['consent'],
 		'message'    => $legal->message(),
+		'label'      => Kanzoo\CommercePages\Defaults::schema()['legal']['show_message']['label'],
 	)
 );

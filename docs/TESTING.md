@@ -25,6 +25,12 @@ own checkout styles for, in a page builder's shrinking box, and with a finger in
 `preview:` tests compare sessions, accounts, posts, post meta, orders and cookies before and after a
 preview, also with a plugin in the shop that reacts to every cart it sees.
 
+The `settings:` tests use the settings screens as a shop owner does: every screen with and without
+JavaScript, as administrator and as shop manager; an untouched save must not change a single value; what
+does not count is hidden and says why; undo, reset, pictures, colors, numbers out of range, and the Pages
+screen with pages of several kinds. `tests/e2e/pages-check.php` goes through choosing pages, going back,
+regenerating, the wizard, and switching off and on, and looks at what customers get after each step.
+
 It does not cover real payment gateways or commercial themes.
 
 | Check | Status |
@@ -32,18 +38,22 @@ It does not cover real payment gateways or commercial themes.
 | PHP syntax (`php -l`) on all PHP files, PHP 8.3 | Passed |
 | JavaScript syntax (`node --check`) on all 6 source scripts | Passed |
 | Production asset build (esbuild) for 11 CSS/JS files | Passed |
-| **Smoke test — 102 checks (`php tests/smoke-test.php`)** | **Passed** |
+| **Smoke test — 103 checks (`php tests/smoke-test.php`)** | **Passed** |
+| **Activation suite — 28 checks (`php tests/activation-test.php`)** | **Passed** |
+| **Frontend suite — 53 checks (`php tests/frontend-test.php`)** | **Passed** |
+| **Settings suite — 36 checks (`php tests/settings-test.php`)** | **Passed** |
 | **Checkout billing suite — 56 checks (`php tests/checkout-billing-test.php`)** | **Passed** |
-| **Checkout layout suite — 42 checks (`php tests/checkout-layout-test.php`)** | **Passed** |
+| **Checkout layout suite — 85 checks (`php tests/checkout-layout-test.php`)** | **Passed** |
 | **Browser suite, WordPress 7.2 + WooCommerce 11.4.1 (`tests/e2e/`)** | **Passed** |
 | **Browser suite, WordPress 6.3 + WooCommerce 8.0, the oldest supported** | **Passed** — block themes are left out for three tests, because WooCommerce 8.0 shows its own checkout there |
-| Update of a shop from 1.3.5 with the finished ZIP, replaced and also deleted and uploaded again | Passed — settings kept, orders placed on both |
-| Cart, checkout, sign in and tracking in WebKit, the engine of Safari, at four widths | Passed — layout only, no orders |
+| Update with the finished ZIP from 1.3.5 (replaced) and from 1.4.0 (replaced, and also deleted and uploaded again), with plain and with Elementor pages | Passed — settings and pages kept, an order placed after each, the look compared before and after |
+| Switching the plugin off and on again for real, after each of these updates | Passed — a working WooCommerce checkout while it is off, the same Kanzoo pages afterwards |
+| Cart, checkout, sign in and tracking in WebKit, the engine of Safari, at four widths | Passed for 1.4.0 — layout only, no orders; not repeated for 1.5.0 |
 | **Upgrade safety suite — 65 checks (`php tests/upgrade-test.php`)** | **Passed** |
-| **Stylesheet suite — 61 checks (`php tests/stylesheet-test.php`)** | **Passed** |
+| **Stylesheet suite — 134 checks (`php tests/stylesheet-test.php`)** | **Passed** |
 | ESLint + Stylelint (`npm run lint`) | Passed |
-| WordPress Coding Standards (`composer lint`) | Run, not clean — the remaining messages are about notation and known false alarms, no more of them than in 1.3.5 |
-| PHPStan level 5 (`composer analyse`) | Not run |
+| WordPress Coding Standards (`composer lint`) | Run, not clean — the remaining messages are about notation and known false alarms; none about PHP 8.1 |
+| PHPStan level 5 as PHP 8.1, `includes/` and `admin/` without the screens | Run, not clean — the messages left are about checks that the stand-ins for WooCommerce call needless |
 | Everything below | **Not run — manual testing required before production use** |
 
 Run these before going live:
@@ -178,7 +188,7 @@ php tests/smoke-test.php ; echo "exit: $?"   # 0
 
 - [ ] Wizard: create pages, reuse pages, skip, apply preset, assign
 - [ ] Re-running the wizard does not create duplicate pages
-- [ ] Restore original WooCommerce pages
+- [ ] Go back to the earlier pages (Pages screen)
 - [ ] Regenerate missing pages after deleting one
 - [ ] Each settings screen saves and the frontend reflects it
 - [ ] Reset section, reset all
@@ -225,7 +235,7 @@ staging before going live.
 
 ### Classic checkout layout
 
-1. Set **Checkout → Checkout layout** to *Classic*. Confirm the billing form is on the left and
+1. Set **Checkout → Checkout design** to *Classic*. Confirm the billing form is on the left and
    the order, shipping method, payment methods and place order button are in one panel on the
    right.
 2. Confirm the field order top to bottom: name, company (if enabled), country, street address,
@@ -243,7 +253,7 @@ staging before going live.
 
 ### Full name mode
 
-1. Set **Checkout → Name field mode** to *Single Full name field*. Confirm one field replaces
+1. Set **Checkout → Name** to *One field: full name*. Confirm one field replaces
    the pair, in both billing and shipping.
 2. Submit `Mohammed Muneebur Rahman`. Confirm the order shows first name `Mohammed Muneebur`,
    last name `Rahman`, and that `_kcp_billing_full_name` holds the original string.
@@ -262,7 +272,7 @@ staging before going live.
    and that WooCommerce's own privacy paragraph is not also printed.
 3. Set a return policy page. Confirm three links, correctly punctuated.
 4. Point a source at an unpublished or deleted page. Confirm it is silently omitted.
-5. Turn on **Require an explicit consent checkbox**. Submit without ticking it, **with
+5. Turn on **Customers must tick a box to accept your policies**. Submit without ticking it, **with
    JavaScript disabled**. Confirm the order is refused and the error appears.
 6. Tick it and place an order. Confirm `_kcp_legal_consent` holds a timestamp and the policy
    URLs.
@@ -272,7 +282,7 @@ staging before going live.
 
 ### Place order button and secure section
 
-1. Turn on **Show the order total in the place order button**. Change the shipping method, then
+1. Turn on **Show the total on the button**. Change the shipping method, then
    apply a coupon, then change the country so tax changes. Confirm the figure in the button
    updates each time and matches the summary total.
 2. Confirm the button still submits with each gateway, including any that replace it through

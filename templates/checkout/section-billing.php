@@ -46,7 +46,8 @@ $kcp_skip = array_merge( $kcp_skip, $kcp_own );
 
 $controller->claim_billing_hooks();
 
-$kcp_heading = $kcp_selector || $kcp_fields || $kcp_own || '' !== $kcp_help;
+// The sentence explains what is asked here. Without a question the section stays empty.
+$kcp_heading = $kcp_selector || $kcp_fields || $kcp_own;
 
 do_action( 'kcp_before_billing_section' );
 ?>
@@ -57,7 +58,7 @@ do_action( 'kcp_before_billing_section' );
 		</div>
 	<?php endif; ?>
 
-	<?php if ( '' !== $kcp_help ) : ?>
+	<?php if ( $kcp_heading && '' !== $kcp_help ) : ?>
 		<p class="kcp-section__help"><?php echo esc_html( $kcp_help ); ?></p>
 	<?php endif; ?>
 

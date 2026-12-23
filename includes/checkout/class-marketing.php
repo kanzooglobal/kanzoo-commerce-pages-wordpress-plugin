@@ -31,6 +31,11 @@ final class Marketing {
 	public const FIELD = 'kcp_marketing_optin';
 
 	/**
+	 * Hidden field printed next to the checkbox.
+	 */
+	private const SHOWN_FIELD = 'kcp_marketing_shown';
+
+	/**
 	 * Order meta key.
 	 */
 	public const ORDER_META = '_kcp_marketing_optin';
@@ -63,7 +68,8 @@ final class Marketing {
 	 * Stores the consent on the order, and optionally on the customer account.
 	 *
 	 * Both outcomes are recorded. "No" is as meaningful as "yes" when a shop later needs to
-	 * prove a customer was asked and declined.
+	 * prove a customer was asked and declined. Without the checkbox on the form nobody was asked,
+	 * so there is no answer to record and an earlier one stays as it is.
 	 *
 	 * @param \WC_Order           $order Order being created.
 	 * @param array<string,mixed> $data  Posted checkout data.
@@ -82,12 +88,18 @@ final class Marketing {
 		/**
 		 * Filters the captured marketing consent.
 		 *
+		 * Also runs when the checkbox was not on the form. Only a yes is recorded then.
+		 *
 		 * @since 1.3.0
 		 *
 		 * @param bool      $opted_in Whether the customer opted in.
 		 * @param \WC_Order $order    Order being created.
 		 */
 		$opted_in = (bool) apply_filters( 'kcp_marketing_optin', $opted_in, $order );
+
+		if ( ! $opted_in && ! $this->was_asked() ) {
+			return;
+		}
 
 		$order->update_meta_data( self::ORDER_META, $opted_in ? 'yes' : 'no' );
 
@@ -108,6 +120,36 @@ final class Marketing {
 		 * @param \WC_Order $order    Order being created.
 		 */
 		do_action( 'kcp_marketing_optin_recorded', $opted_in, $order );
+	}
+
+	/**
+	 * Whether the checkbox was on the form that was sent.
+	 *
+	 * @return bool
+	 */
+	private function was_asked(): bool {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- see record().
+		if ( isset( $_POST[ self::SHOWN_FIELD ] ) ) {
+			return true;
+		}
+
+		if ( Template_Loader::instance()->theme_owns_checkout() ) {
+			return false;
+		}
+
+		// A theme's copy from before 1.5.0 has the box without the hidden field. Up to 1.3.4 the box
+		// was a part of the other two templates.
+		foreach ( array( 'field-marketing', 'section-contact', 'classic-billing' ) as $template ) {
+			$file = Template_Loader::locate( 'checkout/' . $template );
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local template.
+			$code = is_readable( $file ) ? (string) file_get_contents( $file ) : '';
+
+			if ( str_contains( $code, self::FIELD ) && ! str_contains( $code, self::SHOWN_FIELD ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

@@ -15,11 +15,11 @@ endpoints. On block themes WooCommerce shows its own order received page instead
 
 | Attribute | Values | Default |
 | --- | --- | --- |
-| `layout` | `split`, `single` | Checkout → Desktop layout |
-| `sticky_summary` | `yes`, `no` | Checkout → Sticky order summary |
-| `show_coupon` | `yes`, `no` | Checkout → Show discount code field |
-| `button_text` | any text | Checkout → Place order button text |
-| `mobile_summary` | `collapsed`, `expanded`, `static` | Checkout → Mobile order summary behaviour |
+| `layout` | `split`, `single` | Checkout → Number of columns |
+| `sticky_summary` | `yes`, `no` | Checkout → Keep the order summary in view while scrolling |
+| `show_coupon` | `yes`, `no` | Checkout → Show the coupon box |
+| `button_text` | any text | Checkout → Words on the order button |
+| `mobile_summary` | `collapsed`, `expanded`, `static` | Checkout → Order summary on phones |
 
 ```
 [kanzoo_checkout layout="split" sticky_summary="yes"]
@@ -32,11 +32,11 @@ shop managers see an explanatory notice that customers do not.
 
 | Attribute | Values | Default |
 | --- | --- | --- |
-| `layout` | `split`, `stacked` | Cart → Cart layout |
-| `show_coupon` | `yes`, `no` | Cart → Show coupon field |
-| `sticky_totals` | `yes`, `no` | Cart → Sticky totals |
-| `show_cross_sells` | `yes`, `no` | Cart → Show cross-sells |
-| `show_shipping_calculator` | `yes`, `no` | Cart → Show shipping calculator |
+| `layout` | `split`, `stacked` | Cart → Place of the total |
+| `show_coupon` | `yes`, `no` | Cart → Show the coupon box |
+| `sticky_totals` | `yes`, `no` | Cart → Keep the total in view while scrolling |
+| `show_cross_sells` | `yes`, `no` | Cart → Suggest other products |
+| `show_shipping_calculator` | `yes`, `no` | Cart → Let customers estimate the delivery cost |
 
 ```
 [kanzoo_cart show_coupon="yes" sticky_totals="yes"]
@@ -46,10 +46,10 @@ shop managers see an explanatory notice that customers do not.
 
 | Attribute | Values | Default |
 | --- | --- | --- |
-| `navigation` | `sidebar`, `tabs` | My Account → Navigation style |
-| `sidebar` | `left`, `right` | My Account → Sidebar position |
-| `dashboard_cards` | `yes`, `no` | My Account → Show dashboard summary cards |
-| `recent_orders` | `0`–`20` | My Account → Recent orders on the dashboard |
+| `navigation` | `sidebar`, `tabs` | My Account → Place of the menu on computers |
+| `sidebar` | `left`, `right` | My Account → Side of the menu |
+| `dashboard_cards` | `yes`, `no` | My Account → Show the boxes: orders, downloads, addresses, account |
+| `recent_orders` | `0`–`20` | My Account → Number of latest orders |
 
 ```
 [kanzoo_my_account navigation="sidebar"]
@@ -65,10 +65,10 @@ that, which also schedules the single rewrite flush that endpoint changes requir
 
 | Attribute | Values | Default |
 | --- | --- | --- |
-| `show_timeline` | `yes`, `no` | Order Tracking → Show status timeline |
-| `show_images` | `yes`, `no` | Order Tracking → Show product images |
-| `show_addresses` | `yes`, `no` | Order Tracking → Show addresses |
-| `heading` | any text | Order Tracking → Form heading |
+| `show_timeline` | `yes`, `no` | Tracking → Show the steps of the order |
+| `show_images` | `yes`, `no` | Tracking → Show product pictures |
+| `show_addresses` | `yes`, `no` | Tracking → Show addresses |
+| `heading` | any text | Tracking → Title |
 
 ```
 [kanzoo_order_tracking show_timeline="yes"]

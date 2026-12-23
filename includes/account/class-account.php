@@ -152,7 +152,32 @@ final class Account {
 
 		$name = $user->display_name ? $user->display_name : $user->user_login;
 
-		return sprintf( $template, $name );
+		return self::fill_greeting( $template, (string) $name );
+	}
+
+	/**
+	 * Puts the customer's name into the greeting.
+	 *
+	 * The shop owner writes this text, so it is never used as a format: sprintf() stops the whole
+	 * page at a text such as "100%", and eats the letters after the sign in "50% off".
+	 *
+	 * @since 1.5.0
+	 *
+	 * @param string $template Greeting with %1$s, %s or {name} in the place of the name.
+	 * @param string $name     Name of the customer.
+	 * @return string Plain text, to be escaped where it is printed.
+	 */
+	public static function fill_greeting( string $template, string $name ): string {
+		// All at once, so that a name that looks like a placeholder is left alone.
+		return strtr(
+			$template,
+			array(
+				'%1$s'   => $name,
+				'%s'     => $name,
+				'{name}' => $name,
+				'%%'     => '%',
+			)
+		);
 	}
 
 	/**

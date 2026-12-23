@@ -195,7 +195,7 @@ if ( ! function_exists( 'kcp_wrapper_classes' ) ) {
 			$extra
 		);
 
-		if ( ! empty( $design['style_isolation'] ) ) {
+		if ( \Kanzoo\CommercePages\Sanitizer::bool( $design['style_isolation'] ?? false ) ) {
 			$classes[] = 'kcp-isolated';
 		}
 

@@ -32,27 +32,55 @@ final class Sanitizer {
 
 		foreach ( $schema as $group => $fields ) {
 			$current = is_array( $existing[ $group ] ?? null ) ? $existing[ $group ] : Defaults::group( $group );
-			$raw     = is_array( $input[ $group ] ?? null ) ? $input[ $group ] : null;
+			$raw     = is_array( $input[ $group ] ?? null ) ? $input[ $group ] : array();
 
 			foreach ( $fields as $key => $field ) {
-				if ( null === $raw ) {
-					$output[ $group ][ $key ] = self::field( $current[ $key ] ?? $field['default'], $field );
+				if ( array_key_exists( $key, $raw ) ) {
+					$stored = $current[ $key ] ?? null;
+
+					$output[ $group ][ $key ] = 'css' === $field['type'] && self::is_known_css( $raw[ $key ], $stored )
+						? ( self::same_text( $raw[ $key ], $stored ) ? $stored : $raw[ $key ] )
+						: self::field( $raw[ $key ], $field );
 					continue;
 				}
 
-				if ( 'bool' === $field['type'] ) {
-					// Unchecked checkboxes are absent from the payload.
-					$output[ $group ][ $key ] = array_key_exists( $key, $raw ) ? self::field( $raw[ $key ], $field ) : false;
-					continue;
-				}
-
-				$output[ $group ][ $key ] = array_key_exists( $key, $raw )
-					? self::field( $raw[ $key ], $field )
-					: self::field( $current[ $key ] ?? $field['default'], $field );
+				/*
+				 * What was not sent stays exactly as it is. A screen shows only a part of the
+				 * settings, an export of an older version lacks the newer ones, and the browser
+				 * sends nothing for a checkbox that is off: the form sends a 0 in front of it.
+				 */
+				$output[ $group ][ $key ] = $current[ $key ] ?? $field['default'];
 			}
 		}
 
 		return $output;
+	}
+
+	/**
+	 * Whether custom CSS went through this class before: it is stored, or in the copy for "Undo".
+	 *
+	 * Without this, a shop manager who saves any setting would send the CSS of an
+	 * administrator through the restricted pass and change it.
+	 *
+	 * @param mixed $value  Raw value.
+	 * @param mixed $stored Stored value.
+	 * @return bool
+	 */
+	private static function is_known_css( mixed $value, mixed $stored ): bool {
+		return self::same_text( $value, $stored ) || self::same_text( $value, Settings::backup()['settings']['design']['custom_css'] ?? null );
+	}
+
+	/**
+	 * Whether two texts are the same, apart from the line endings, which browsers change.
+	 *
+	 * @param mixed $one   Text.
+	 * @param mixed $other Text.
+	 * @return bool
+	 */
+	private static function same_text( mixed $one, mixed $other ): bool {
+		$plain = static fn( string $text ): string => trim( str_replace( array( "\r\n", "\r" ), "\n", $text ) );
+
+		return is_string( $one ) && is_string( $other ) && $plain( $one ) === $plain( $other );
 	}
 
 	/**
@@ -108,7 +136,10 @@ final class Sanitizer {
 
 			case 'text':
 			default:
-				return is_scalar( $value ) ? sanitize_text_field( (string) $value ) : '';
+				$text = is_scalar( $value ) ? sanitize_text_field( (string) $value ) : '';
+
+				// The screen shows a readable placeholder; the stored one stays what it always was.
+				return isset( $field['placeholders'] ) ? strtr( $text, (array) $field['placeholders'] ) : $text;
 		}
 	}
 

@@ -16,7 +16,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * Activation is deliberately conservative: it seeds defaults, snapshots the existing
  * WooCommerce page assignments and schedules the setup wizard. It never creates pages,
- * replaces assignments or deletes anything on its own.
+ * replaces assignments or deletes anything on its own. It only takes back what deactivation
+ * put on the pages of the plugin, see {@see Page_Manager::lend_contents()}.
  */
 final class Activator {
 
@@ -29,6 +30,7 @@ final class Activator {
 		self::seed_settings();
 
 		Page_Manager::snapshot_original_pages();
+		Page_Manager::return_to_shop();
 
 		if ( ! get_option( 'kcp_installed_at' ) ) {
 			update_option( 'kcp_installed_at', gmdate( 'c' ), false );

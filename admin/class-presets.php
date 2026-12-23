@@ -19,7 +19,8 @@ defined( 'ABSPATH' ) || exit;
  * Ships original design presets.
  *
  * Presets only ever touch design and layout values. Page assignments, replacement mode
- * and every other functional setting are left untouched.
+ * and every other functional setting are left untouched. A colour that one preset names, all have
+ * to name: otherwise that of the preset before it stays behind.
  */
 final class Presets {
 
@@ -32,7 +33,7 @@ final class Presets {
 		$presets = array(
 			'modern-split'    => array(
 				'label'       => __( 'Modern Split', 'kanzoo-commerce-pages' ),
-				'description' => __( 'Two clean columns, compact fields, a neutral summary panel and a sticky order summary. This is the default Kanzoo look.', 'kanzoo-commerce-pages' ),
+				'description' => __( 'Two clean columns, a neutral summary panel and a sticky order summary. This is the default Kanzoo look.', 'kanzoo-commerce-pages' ),
 				'values'      => array(
 					'design'   => array(
 						'color_primary'      => '#1a1a1a',
@@ -44,6 +45,8 @@ final class Presets {
 						'color_page_bg'      => '#ffffff',
 						'color_content_bg'   => '#ffffff',
 						'color_summary_bg'   => '#fafafa',
+						'color_summary_text' => '#1f2328',
+						'color_summary_muted' => '#6b7280',
 						'color_border'       => '#e1e3e5',
 						'color_input_bg'     => '#ffffff',
 						'color_button_bg'    => '#111827',
@@ -83,7 +86,7 @@ final class Presets {
 			),
 			'minimal-checkout' => array(
 				'label'       => __( 'Minimal Checkout', 'kanzoo-commerce-pages' ),
-				'description' => __( 'White throughout, fewer borders, generous spacing and squared corners for a quiet, editorial feel.', 'kanzoo-commerce-pages' ),
+				'description' => __( 'White throughout, generous spacing and almost square corners for a quiet, editorial feel.', 'kanzoo-commerce-pages' ),
 				'values'      => array(
 					'design'   => array(
 						'color_primary'      => '#111111',
@@ -95,6 +98,8 @@ final class Presets {
 						'color_page_bg'      => '#ffffff',
 						'color_content_bg'   => '#ffffff',
 						'color_summary_bg'   => '#ffffff',
+						'color_summary_text' => '#1f2328',
+						'color_summary_muted' => '#6b7280',
 						'color_border'       => '#e6e6e6',
 						'color_input_bg'     => '#ffffff',
 						'color_button_bg'    => '#111111',
@@ -133,7 +138,7 @@ final class Presets {
 			),
 			'soft-commerce'    => array(
 				'label'       => __( 'Soft Commerce', 'kanzoo-commerce-pages' ),
-				'description' => __( 'Warm page background, rounded cards, soft shadows and roomier spacing for lifestyle and boutique stores.', 'kanzoo-commerce-pages' ),
+				'description' => __( 'Pale lavender page background, rounded cards, soft shadows and roomier spacing for lifestyle and boutique stores.', 'kanzoo-commerce-pages' ),
 				'values'      => array(
 					'design'   => array(
 						'color_primary'      => '#2b2440',
@@ -145,6 +150,8 @@ final class Presets {
 						'color_page_bg'      => '#f7f5fb',
 						'color_content_bg'   => '#ffffff',
 						'color_summary_bg'   => '#ffffff',
+						'color_summary_text' => '#1f2328',
+						'color_summary_muted' => '#6b7280',
 						'color_border'       => '#e7e3f2',
 						'color_input_bg'     => '#ffffff',
 						'color_button_bg'    => '#6d5bd0',
@@ -184,7 +191,7 @@ final class Presets {
 			),
 			'compact-checkout' => array(
 				'label'       => __( 'Compact Checkout', 'kanzoo-commerce-pages' ),
-				'description' => __( 'Tighter rows, shorter inputs and a narrower container. Fits the whole checkout above the fold on a laptop.', 'kanzoo-commerce-pages' ),
+				'description' => __( 'Tighter rows, slightly smaller text and fields and a narrower container, for a shorter checkout page.', 'kanzoo-commerce-pages' ),
 				'values'      => array(
 					'design'   => array(
 						'color_primary'      => '#16181d',
@@ -196,6 +203,8 @@ final class Presets {
 						'color_page_bg'      => '#ffffff',
 						'color_content_bg'   => '#ffffff',
 						'color_summary_bg'   => '#f7f8fa',
+						'color_summary_text' => '#1f2328',
+						'color_summary_muted' => '#6b7280',
 						'color_border'       => '#dfe3ea',
 						'color_input_bg'     => '#ffffff',
 						'color_button_bg'    => '#2f6fed',
@@ -235,7 +244,7 @@ final class Presets {
 			),
 			'premium-editorial' => array(
 				'label'       => __( 'Premium Editorial', 'kanzoo-commerce-pages' ),
-				'description' => __( 'Serif headings, warm paper background and generous measure. Suits considered, high-value catalogues.', 'kanzoo-commerce-pages' ),
+				'description' => __( 'Serif text, warm paper background and generous spacing. Headings are serif too, unless your theme gives them a font of their own. Suits considered, high-value catalogues.', 'kanzoo-commerce-pages' ),
 				'values'      => array(
 					'design'   => array(
 						'color_primary'      => '#1c1a17',
@@ -247,6 +256,8 @@ final class Presets {
 						'color_page_bg'      => '#fbf9f5',
 						'color_content_bg'   => '#ffffff',
 						'color_summary_bg'   => '#f4f0e8',
+						'color_summary_text' => '#1f2328',
+						'color_summary_muted' => '#6b7280',
 						'color_border'       => '#e3dcd0',
 						'color_input_bg'     => '#ffffff',
 						'color_button_bg'    => '#1c1a17',

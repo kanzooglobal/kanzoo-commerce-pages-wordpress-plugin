@@ -101,7 +101,7 @@ $kcp_wc_address = $kcp_controller instanceof \Kanzoo\CommercePages\Checkout\Chec
 			<section class="kcp-section kcp-section--payment" aria-labelledby="kcp-payment-heading">
 				<div class="kcp-section__head">
 					<h2 class="kcp-section__title" id="kcp-payment-heading"><?php echo esc_html( Settings::text( 'checkout', 'payment_title' ) ); ?></h2>
-					<?php if ( '' !== Settings::text( 'checkout', 'payment_help' ) ) : ?>
+					<?php if ( Settings::flag( 'checkout', 'show_payment_help' ) && '' !== Settings::text( 'checkout', 'payment_help' ) ) : ?>
 						<p class="kcp-section__help"><?php echo esc_html( Settings::text( 'checkout', 'payment_help' ) ); ?></p>
 					<?php endif; ?>
 				</div>

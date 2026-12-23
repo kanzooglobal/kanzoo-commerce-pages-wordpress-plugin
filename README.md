@@ -4,7 +4,7 @@ Modern, premium **Cart**, **Checkout**, **My Account** and **Order Tracking** in
 WooCommerce — available as shortcodes, with optional page replacement.
 
 * **Requires** PHP 8.1 · WordPress 6.3 · WooCommerce 8.0
-* **Version** 1.4.0 · GPL-2.0-or-later
+* **Version** 1.5.0 · GPL-2.0-or-later
 * **Text domain** `kanzoo-commerce-pages`
 
 ## The idea
@@ -37,11 +37,11 @@ order button. Field order is name → company → country → street → town/ci
 → postcode → email → phone, with nothing locale specific baked in: the country field decides
 which of those WooCommerce shows and what it calls them.
 
-Choose under **Kanzoo Commerce → Checkout → Checkout layout**.
+Choose under **Kanzoo Commerce → Checkout → Checkout design**.
 
 ## Names, policies and consent
 
-* **Name field mode** — keep WooCommerce's first + last pair, or show one *Full name* field.
+* **Name** — keep WooCommerce's first + last pair, or show one *Full name* field.
   The form changes; the data model does not. WooCommerce, gateways, emails and the admin order
   screen always receive a normal first/last pair, and the exact text the customer typed is
   stored verbatim on the order because splitting a name is lossy. A single word name is
@@ -68,7 +68,7 @@ Choose under **Kanzoo Commerce → Checkout → Checkout layout**.
 
 1. Install and activate. The setup wizard opens automatically.
 2. Create or pick a page for each interface, choose a preset, tick *use as WooCommerce pages*.
-3. Tune the design under **Kanzoo Commerce → Global Design** with the live preview open.
+3. Tune the design under **Kanzoo Commerce → Design** with the live preview open.
 
 Your original WooCommerce page settings are snapshotted first and restore with one click.
 No page is ever deleted.
@@ -110,14 +110,14 @@ covered, so place a test order on a staging site first.
 ## Development
 
 ```bash
-php tests/smoke-test.php            # 102 checks, no dependencies required
+php tests/smoke-test.php            # 103 checks, no dependencies required
 php tests/activation-test.php       #  28 checks, the ways activation can fatal
-php tests/frontend-test.php         #  29 checks, inert on pages that aren't Kanzoo's
-php tests/settings-test.php         #  20 checks, settings render, save and take effect
+php tests/frontend-test.php         #  53 checks, inert on pages that aren't Kanzoo's
+php tests/settings-test.php         #  36 checks, settings render, save and take effect
 php tests/checkout-billing-test.php #  56 checks, renders the real checkout chain
-php tests/checkout-layout-test.php  #  42 checks, layouts, names, legal, consent
-php tests/upgrade-test.php          #  63 checks, upgrading changes nothing
-php tests/stylesheet-test.php       #  50 checks, breakpoint, old browsers, custom CSS
+php tests/checkout-layout-test.php  #  85 checks, layouts, names, legal, consent
+php tests/upgrade-test.php          #  65 checks, upgrading changes nothing
+php tests/stylesheet-test.php       # 134 checks, breakpoint, old browsers, custom CSS
 bash tests/e2e/setup.sh <empty-dir> && node tests/e2e/run.mjs <same-dir>   # real store, real browser
 composer install          # phpcs, phpstan, WooCommerce stubs
 composer check            # smoke test + WordPress Coding Standards + PHPStan level 5

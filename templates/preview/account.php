@@ -6,6 +6,7 @@
  * @version 1.0.0
  */
 
+use Kanzoo\CommercePages\Account\Account;
 use Kanzoo\CommercePages\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -30,7 +31,7 @@ $kcp_items = array(
 
 			<div class="kcp-account__nav">
 				<div class="kcp-account__identity">
-					<span class="kcp-account__greeting"><?php echo esc_html( sprintf( Settings::text( 'account', 'greeting_text' ), 'Alex' ) ); ?></span>
+					<span class="kcp-account__greeting"><?php echo esc_html( Account::fill_greeting( Settings::text( 'account', 'greeting_text' ), 'Alex' ) ); ?></span>
 				</div>
 
 				<nav class="kcp-account-nav kcp-account-nav--dropdown">

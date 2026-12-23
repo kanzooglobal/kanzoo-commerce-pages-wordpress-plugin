@@ -268,6 +268,42 @@ final class Tracking {
 	}
 
 	/**
+	 * Whether the visitor may read the note the customer wrote at checkout.
+	 *
+	 * Somebody who knows the number and the email address of an order need not be the customer, and
+	 * notes hold things like the code of a front door. Newer versions of WooCommerce have the same
+	 * rule; this makes it true with the older ones as well.
+	 *
+	 * @since 1.5.0
+	 *
+	 * @param \WC_Order $order Order.
+	 * @return bool
+	 */
+	public function shows_customer_note( \WC_Order $order ): bool {
+		if ( ! Settings::flag( 'tracking', 'show_customer_note' ) ) {
+			return false;
+		}
+
+		return Sample::is_sample( $order ) || ( is_user_logged_in() && $order->get_customer_id() === get_current_user_id() );
+	}
+
+	/**
+	 * Whether the order table has to show the note the customer wrote at checkout.
+	 *
+	 * The tracking page prints that note in a block of its own, above the table. A template from a
+	 * theme or another plugin may have no such block, and then the table is the only place for the
+	 * note. So this looks at what the page has printed so far, not at which template is in use.
+	 *
+	 * @since 1.5.0
+	 *
+	 * @param \WC_Order $order Order.
+	 * @return bool
+	 */
+	public function note_belongs_in_table( \WC_Order $order ): bool {
+		return $this->shows_customer_note( $order ) && ! str_contains( (string) ob_get_contents(), 'kcp-tracking__customer-note' );
+	}
+
+	/**
 	 * Returns the CSS modifier for an order status badge.
 	 *
 	 * @param string $status Order status.

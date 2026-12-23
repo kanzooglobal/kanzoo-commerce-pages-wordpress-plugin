@@ -197,6 +197,16 @@
 			} );
 		},
 
+		/**
+		 * Asks WooCommerce to refresh the small carts on the page, the theme's in the header as
+		 * well as the Kanzoo mini cart. Without its script on the page nobody listens.
+		 */
+		refreshMiniCarts: function () {
+			if ( window.jQuery ) {
+				window.jQuery( document.body ).trigger( 'wc_fragment_refresh' );
+			}
+		},
+
 		updateQuantity: function ( key, quantity, row ) {
 			var self = this;
 
@@ -227,6 +237,7 @@
 					}
 
 					self.applyFragments( response.data.fragments );
+					self.refreshMiniCarts();
 					self.announce( i18n.totalsUpdated || '' );
 				} )
 				.catch( function () {
@@ -259,6 +270,7 @@
 					}
 
 					self.applyFragments( response.data.fragments );
+					self.refreshMiniCarts();
 					self.announce( i18n.itemRemoved || '' );
 				} )
 				.catch( function () {

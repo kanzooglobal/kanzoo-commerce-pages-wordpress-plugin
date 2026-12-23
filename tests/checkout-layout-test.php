@@ -10,6 +10,8 @@
  *   - there is exactly one legal area, and never a duplicate consent checkbox
  *   - the secure checkout block and the total-in-button obey their settings
  *   - `wc_default` billing mode really does hand the address forms back to WooCommerce
+ *   - the logo, the marketing answer, the privacy text, the sentences and the login form
+ *     (section 6 to 10) follow the settings
  *
  * Usage:  php tests/checkout-layout-test.php
  * Exit code 0 on success, 1 on any failure.
@@ -388,6 +390,134 @@ kcp_assert(
 	empty( $wc_default['has_selector'] ),
 	'the Kanzoo billing selector is not rendered in wc_default mode'
 );
+
+/* ---------------------------------------------------------------------------
+ * 6. Logo
+ * ------------------------------------------------------------------------ */
+
+echo "\n  6. Logo\n";
+
+$logo = array(
+	// Width of the setting, width and height of the file and of its medium size, width of the
+	// thumbnail, and the size WordPress must be asked for.
+	'a large picture gets the width of the setting'         => array( 480, array( 1600, 640 ), array( 300, 120 ), 150, array( 480, 0 ) ),
+	'below that, the medium size of up to 1.4.0 is kept'    => array( 150, array( 1600, 640 ), array( 300, 120 ), 150, array( 300, 0 ) ),
+	'up to the thumbnail, the cropped file is avoided'      => array( 150, array( 200, 500 ), array( 120, 300 ), 150, array( 151, 0 ) ),
+	'a picture smaller than a thumbnail'                    => array( 150, array( 120, 48 ), array( 120, 48 ), 0, array( 150, 0 ) ),
+	'a file without size data is printed as it is'          => array( 150, array( 0, 0 ), array( 1, 1 ), 0, 'full' ),
+	'a file that is gone does not stop the page'            => array( 150, null, null, 0, 'full' ),
+);
+
+foreach ( $logo as $label => $case ) {
+	$result = kcp_render_scenario(
+		array(
+			'settings'       => array( 'checkout' => array( 'show_logo' => true, 'logo_id' => 42, 'logo_width' => $case[0] ) ),
+			'logo_file'      => $case[1] ? array( 'logo.png', ...$case[1] ) : false,
+			'logo_medium'    => $case[2] ? array( 'logo-medium.png', ...$case[2] ) : false,
+			'logo_thumbnail' => $case[3] ? array( 'width' => $case[3] ) : false,
+		)
+	);
+
+	kcp_assert( $case[4] === ( $result['logo_size'] ?? null ), $label, (string) json_encode( $result['logo_size'] ?? $result['error'] ?? null ) );
+}
+
+/* ---------------------------------------------------------------------------
+ * 7. Marketing checkbox: an answer only when the question was asked
+ * ------------------------------------------------------------------------ */
+
+echo "\n  7. Marketing checkbox\n";
+
+$marketing = static fn( array $post, array $copies = array(), bool $shown = true ): array => kcp_render_scenario(
+	array(
+		'settings'     => array( 'checkout' => array( 'show_marketing' => $shown, 'marketing_save_user' => true ) ),
+		'post'         => $post,
+		'theme_copies' => $copies,
+	)
+);
+
+foreach ( array( 'modern', 'classic' ) as $layout ) {
+	$form = kcp_render_scenario( array( 'settings' => array( 'checkout' => array( 'layout_mode' => $layout, 'show_marketing' => true ) ) ) );
+	kcp_assert( 1 === ( $form['marketing_marker'] ?? 0 ), $layout . ': the form says that the box is there' );
+}
+
+// The box as it was up to 1.4.0.
+$box = '<input type="checkbox" name="kcp_marketing_optin" />';
+
+$answers = array(
+	'on the form, not ticked'                 => array( $marketing( array( 'kcp_marketing_shown' => '1' ) ), 'no' ),
+	'on the form, ticked'                     => array( $marketing( array( 'kcp_marketing_shown' => '1', 'kcp_marketing_optin' => '1' ) ), 'yes' ),
+	'not on the form'                         => array( $marketing( array() ), null ),
+	'ticked without the hidden field'         => array( $marketing( array( 'kcp_marketing_optin' => '1' ) ), 'yes' ),
+	'older copy of the box, not ticked'       => array( $marketing( array(), array( 'checkout/field-marketing' => $box ) ), 'no' ),
+	'copy from before 1.3.5, not ticked'      => array( $marketing( array(), array( 'checkout/section-contact' => $box ) ), 'no' ),
+	'taken out in a copy of the template'     => array( $marketing( array(), array( 'checkout/field-marketing' => '<?php' ) ), null ),
+	'a newer copy that did not print the box' => array( $marketing( array(), array( 'checkout/field-marketing' => $box . '<input type="hidden" name="kcp_marketing_shown" />' ) ), null ),
+	'switched off in the settings'            => array( $marketing( array( 'kcp_marketing_shown' => '1' ), array(), false ), null ),
+);
+
+foreach ( $answers as $label => $case ) {
+	$got = array( $case[0]['marketing_order'] ?? null, $case[0]['marketing_account'] ?? null );
+	kcp_assert( array( $case[1], $case[1] ) === $got, $label . ': ' . ( $case[1] ?? 'nothing' ) . ' on the order and in the account', (string) json_encode( $got ) );
+}
+
+/* ---------------------------------------------------------------------------
+ * 8. WooCommerce's privacy text
+ * ------------------------------------------------------------------------ */
+
+echo "\n  8. WooCommerce's privacy text\n";
+
+// $legal and $missing are the shops of section 3, with and without a Kanzoo sentence.
+kcp_assert( '' === ( $legal['privacy']['checkout'] ?? null ), 'gives way to the Kanzoo sentence on the checkout', (string) json_encode( $legal['privacy'] ?? null ) );
+kcp_assert( 'WC TEXT' === ( $legal['privacy']['order-pay'] ?? null ), 'stays where an order is paid, which has no Kanzoo sentence' );
+kcp_assert( 'WC TEXT' === ( $legal['privacy']['registration'] ?? null ), 'stays beside the registration form' );
+kcp_assert( 'WC TEXT' === ( $missing['privacy']['checkout'] ?? null ), 'stays on the checkout when there is no Kanzoo sentence' );
+
+/* ---------------------------------------------------------------------------
+ * 9. Sentences of the shop
+ * ------------------------------------------------------------------------ */
+
+echo "\n  9. Sentences of the shop\n";
+
+foreach ( array( 'modern', 'classic' ) as $layout ) {
+	$with    = kcp_render_scenario( array( 'settings' => array( 'checkout' => array( 'layout_mode' => $layout, 'payment_help' => 'PAYMENT HELP' ) ) ) );
+	$without = kcp_render_scenario( array( 'settings' => array( 'checkout' => array( 'layout_mode' => $layout, 'payment_help' => 'PAYMENT HELP', 'show_payment_help' => false ) ) ) );
+
+	kcp_assert( in_array( 'PAYMENT HELP', $with['sentences'] ?? array(), true ), $layout . ': the sentence beside “Payment” is shown by default' );
+	kcp_assert( isset( $without['sentences'] ) && ! in_array( 'PAYMENT HELP', $without['sentences'], true ), $layout . ': and can be switched off' );
+}
+
+$help = static fn( string $mode ): array => kcp_render_scenario( array( 'billing_mode' => $mode, 'settings' => array( 'checkout' => array( 'billing_help' => 'BILLING HELP' ) ) ) );
+
+$asked  = $help( 'same_default' );
+$hidden = $help( 'hidden_same' );
+
+kcp_assert( ! empty( $asked['has_billing_heading'] ) && in_array( 'BILLING HELP', $asked['sentences'], true ), 'the billing sentence stands beside the question' );
+kcp_assert( isset( $hidden['sentences'] ) && empty( $hidden['has_billing_heading'] ) && ! in_array( 'BILLING HELP', $hidden['sentences'], true ), 'without a question there is no billing heading and no sentence' );
+
+/* ---------------------------------------------------------------------------
+ * 10. When customers must log in to order
+ * ------------------------------------------------------------------------ */
+
+echo "\n  10. When customers must log in to order\n";
+
+foreach ( array( 'yes', 'no' ) as $reminder ) {
+	foreach ( array( true, false ) as $signin ) {
+		foreach ( array( 'yes', 'no' ) as $signup ) {
+			$locked = kcp_render_scenario(
+				array(
+					'registration_required' => true,
+					'settings'              => array( 'checkout' => array( 'show_signin' => $signin ) ),
+					'options'               => array( 'woocommerce_enable_checkout_login_reminder' => $reminder, 'woocommerce_enable_myaccount_registration' => $signup ),
+				)
+			);
+			$label  = "WooCommerce's reminder $reminder, Kanzoo's " . ( $signin ? 'yes' : 'no' ) . ', new customers ' . $signup;
+
+			kcp_assert( ! empty( $locked['has_open_login'] ) && empty( $locked['has_checkout_form'] ), $label . ': the login form is open', (string) ( $locked['error'] ?? '' ) );
+			$link   = 'no' === $reminder && ! $signin ? ( 'yes' === $signup ? 'Create an account' : 'My account' ) : '';
+			kcp_assert( ( $locked['account_link'] ?? null ) === $link, $label . ': ' . ( $link ? 'and a link to the account page' : 'and no other button' ), (string) ( $locked['account_link'] ?? '' ) );
+		}
+	}
+}
 
 printf(
 	"\n===============================================\n%d checks, %d failure%s\n\n",

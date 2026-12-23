@@ -170,7 +170,7 @@ $kcp_status   = $kcp_tracking instanceof \Kanzoo\CommercePages\Tracking\Tracking
 		</section>
 	<?php endif; ?>
 
-	<?php if ( Settings::flag( 'tracking', 'show_customer_note' ) && $order->get_customer_note() ) : ?>
+	<?php if ( $kcp_tracking instanceof \Kanzoo\CommercePages\Tracking\Tracking && $kcp_tracking->shows_customer_note( $order ) && $order->get_customer_note() ) : ?>
 		<section class="kcp-tracking__customer-note">
 			<h3 class="kcp-tracking__subtitle"><?php esc_html_e( 'Your note', 'kanzoo-commerce-pages' ); ?></h3>
 			<p><?php echo wp_kses_post( nl2br( wptexturize( $order->get_customer_note() ) ) ); ?></p>

@@ -186,7 +186,7 @@ reported on **Kanzoo Commerce → System Status → Theme and page builders**:
 Flatsome, Woodmart, Astra Pro, Porto and others — commonly ship their own
 `woocommerce/checkout/*.php`. Kanzoo's overrides are applied at priority 20 on
 `wc_get_template`, so inside a Kanzoo page Kanzoo wins by default. If you would rather keep the
-theme's version, enable **Tools → Let theme template overrides win**. System Status lists
+theme's version, enable **Tools → Use the shop pages of my theme when it has its own**. System Status lists
 every theme override it finds.
 
 Leave that setting off if you want the Kanzoo checkout. With it on, a theme that ships its own
@@ -202,7 +202,7 @@ deliberately leaves everything else alone, so the header, footer and typography 
 **How Kanzoo stays out of the theme's way.** All CSS is namespaced under `.kcp-page` and
 `kcp-` classes; nothing outside the plugin's own wrappers is styled and no global reset is
 applied. Generic class names (`.container`, `.button`, `.card`, `.row`, `.column`) are never
-used. *Maximum style isolation* is available under Design for themes that still fight it, and
+used. *Extra protection against theme styles* is available under Design for themes that still fight it, and
 the body classes `kcp-active` and `kcp-has-{context}` are there for your own targeting.
 
 Kanzoo has **not been tested against any commercial theme**, XStore included. The mechanisms above

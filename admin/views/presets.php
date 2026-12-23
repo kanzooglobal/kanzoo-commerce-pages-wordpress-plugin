@@ -14,7 +14,7 @@ $kcp_active  = Presets::active();
 ?>
 <div class="kcp-panel">
 	<h2><?php esc_html_e( 'Design presets', 'kanzoo-commerce-pages' ); ?></h2>
-	<p class="description"><?php esc_html_e( 'Presets change colours, typography, spacing and layout defaults only. Page assignments, replacement mode, copy and every other functional setting are left exactly as they are.', 'kanzoo-commerce-pages' ); ?></p>
+	<p class="description"><?php esc_html_e( 'A preset changes colors, fonts, sizes, spacing and the layout. Your own words, your pages and everything else stay as they are, and you can undo it afterwards.', 'kanzoo-commerce-pages' ); ?></p>
 
 	<div class="kcp-presets">
 		<?php foreach ( $kcp_presets as $kcp_key => $kcp_preset ) : ?>

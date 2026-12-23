@@ -13,10 +13,22 @@ use Kanzoo\CommercePages\Settings;
 defined( 'ABSPATH' ) || exit;
 
 $kcp_cart_ctrl = kcp_controller( 'cart' );
+$kcp_message   = has_action( 'woocommerce_cart_is_empty', 'wc_empty_cart_message' );
 $kcp_url       = $kcp_cart_ctrl instanceof \Kanzoo\CommercePages\Cart\Cart ? $kcp_cart_ctrl->empty_button_url() : wc_get_page_permalink( 'shop' );
 ?>
 <div class="kcp-empty kcp-empty--cart">
-	<?php do_action( 'woocommerce_cart_is_empty' ); ?>
+	<?php
+	// The title below says it in the shop's own words. What extensions add here stays.
+	if ( false !== $kcp_message ) {
+		remove_action( 'woocommerce_cart_is_empty', 'wc_empty_cart_message', $kcp_message );
+	}
+
+	do_action( 'woocommerce_cart_is_empty' );
+
+	if ( false !== $kcp_message ) {
+		add_action( 'woocommerce_cart_is_empty', 'wc_empty_cart_message', $kcp_message );
+	}
+	?>
 
 	<div class="kcp-empty__icon" aria-hidden="true">
 		<?php echo kcp_icon( 'bag', 40 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static inline SVG. ?>

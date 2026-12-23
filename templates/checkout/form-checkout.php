@@ -13,7 +13,7 @@
  * `yourtheme/kanzoo-commerce-pages/checkout/form-checkout.php`.
  *
  * @package Kanzoo\CommercePages
- * @version 1.3.0
+ * @version 1.5.0
  *
  * @var WC_Checkout $checkout Checkout instance supplied by WooCommerce.
  */
@@ -37,14 +37,16 @@ if ( ! $checkout->is_registration_enabled() && $checkout->is_registration_requir
 		)
 	);
 
-	// WooCommerce's own login form was replaced by the panel in the layout, which is not shown here.
-	if ( 'yes' === get_option( 'woocommerce_enable_checkout_login_reminder' ) || Settings::flag( 'checkout', 'show_signin' ) ) {
-		kcp_get_template( 'checkout/section-login', array( 'required' => true ) );
-	} else {
+	// Shown whatever the settings say about offering to log in: here it is the only way to order.
+	kcp_get_template( 'checkout/section-login', array( 'required' => true ) );
+
+	// With both switched off, up to 1.4.0 only this link stood here. It stays: new customers sign up
+	// there, and a shop may have another way to log in on that page.
+	if ( 'yes' !== get_option( 'woocommerce_enable_checkout_login_reminder' ) && ! Settings::flag( 'checkout', 'show_signin' ) ) {
 		printf(
-			'<p><a class="kcp-button kcp-button--primary" href="%s">%s</a></p>',
+			'<p><a class="kcp-button kcp-button--secondary" href="%s">%s</a></p>',
 			esc_url( wc_get_page_permalink( 'myaccount' ) ),
-			esc_html__( 'Log in', 'woocommerce' )
+			'yes' === get_option( 'woocommerce_enable_myaccount_registration' ) ? esc_html__( 'Create an account', 'kanzoo-commerce-pages' ) : esc_html__( 'My account', 'woocommerce' )
 		);
 	}
 

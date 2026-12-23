@@ -117,7 +117,7 @@ the last name empty; a gateway that rejects an empty surname needs that filter.
 ## 15. Classic layout does not use the Kanzoo billing selector
 
 Classic collects the billing address directly and offers WooCommerce's own "Ship to a different
-address?" checkbox, which is the model WooCommerce itself uses. The **Billing address behaviour**
+address?" checkbox, which is the model WooCommerce itself uses. The **Billing address**
 setting therefore has no effect in Classic; System Status says so on the Checkout setup row.
 
 ## 16. Consent is recorded, not versioned
@@ -147,3 +147,10 @@ a page beside a theme sidebar can be tight.
 On phones the order summary is shown above the form, but in the page it comes after it. Chrome and
 Edge from version 137 on follow what is shown. In Safari and Firefox a customer with a keyboard or a screen
 reader still meets the summary after the order button. Nothing is out of reach.
+
+## 20. Switched off, a page builder page shows the shortcode as text
+
+The plugin does not write into the layout of a page builder. While it is switched off, a shop whose
+checkout is such a page uses the WooCommerce checkout it had before, or else any other published page with
+WooCommerce's checkout on it. When there is none, the page shows `[kanzoo_checkout]` as text and nobody can order, so choose another checkout page in
+WooCommerce first.

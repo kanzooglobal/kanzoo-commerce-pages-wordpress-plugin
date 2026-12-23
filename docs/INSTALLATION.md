@@ -59,32 +59,45 @@ You can skip the wizard entirely and do everything from Kanzoo Commerce → Page
 
 ## Replacement methods
 
-**Method A — Page assignment (recommended).** Kanzoo pages hold the shortcodes and the
+**With a shortcode on the page (recommended).** Kanzoo pages hold the shortcodes and the
 WooCommerce page id options are pointed at them. This is the cleanest option and keeps every
 WooCommerce endpoint working.
 
-**Method B — Content replacement.** Keep your existing WooCommerce pages and swap only what
+**Without a shortcode.** Keep your existing WooCommerce pages and swap only what
 they render. The filter is scoped to the specific assigned page, in the main query, in the
 loop — no other page on the site is affected.
 
-Switch between them under Kanzoo Commerce → Pages → Replacement method.
+Switch between them under Kanzoo Commerce → Pages.
 
 ## Restoring the original WooCommerce pages
 
 Three ways, all non destructive:
 
-1. **Kanzoo Commerce → Pages → Restore original WooCommerce pages.**
-2. **Deactivate the plugin** — restoration happens automatically.
+1. **Kanzoo Commerce → Pages → Go back to the earlier pages.**
+2. **Deactivate the plugin** — the same happens automatically. A page that WooCommerce still uses then
+   gets WooCommerce's own shortcode in place of the Kanzoo one, so that customers can order. Switch the
+   plugin on again, and the shop uses the Kanzoo pages as before, unless you chose other pages in
+   WooCommerce in the meantime. The plugin cannot change a page that a page builder made. If your checkout is
+   such a page, the shop uses another published page with WooCommerce's checkout for that time. If you have
+   none, make one and choose it under *WooCommerce → Settings → Advanced* before you deactivate.
 3. **WooCommerce → Settings → Advanced** — set the page ids back by hand.
 
 No page is ever deleted by the plugin, so your original cart and checkout pages, including
-block based ones, are still there exactly as you left them.
+block based ones, are still there exactly as you left them. The one exception is a page that you
+choose yourself on the Pages screen: the Kanzoo shortcode takes the place of WooCommerce's cart or
+checkout on it. The plugin keeps the old content and puts it back in both cases above. If you edited the
+page since, only the shortcode is exchanged and your edits stay. With *Without a shortcode* the pages stay as
+they are. Only a second cart or checkout that version 1.4.0 or older put on a page is taken off when you save.
+
+Going back leads to the last page that showed WooCommerce's own version; the table on the Pages screen says
+which one. Earlier pages that are deleted, in the trash or not published are skipped, and a page you chose
+yourself in WooCommerce is left alone.
 
 ## Uninstall behaviour
 
 Deleting the plugin removes the generated stylesheet cache in
 `wp-content/uploads/kanzoo-commerce-pages/` and nothing else — unless you tick
-**Kanzoo Commerce → Tools → Advanced → Delete plugin settings when the plugin is deleted**, in
+**Kanzoo Commerce → Tools → Advanced → Delete all Kanzoo settings together with the plugin**, in
 which case the plugin's own options are removed too.
 
 Pages, orders, customers and WooCommerce settings are never deleted, under any setting.
@@ -96,6 +109,10 @@ Pages, orders, customers and WooCommerce settings are never deleted, under any s
 3. On the first admin request after an update the plugin tops up any new settings with their
    defaults, bumps the generated CSS version and clears the stylesheet cache. Your existing
    values are preserved.
-4. If you have copied Kanzoo templates into your theme, re-check them against
+4. The best way to update is to upload the new ZIP and choose *Replace current with uploaded*. If you delete
+   the plugin first, WordPress switches it off, and the shop uses its earlier pages until the new one is
+   active. From 1.5.0 on it then uses the Kanzoo pages again by itself. Coming from 1.4.0 or older, choose
+   **Pages → Use the Kanzoo pages in the shop**; the dashboard reminds you.
+5. If you have copied Kanzoo templates into your theme, re-check them against
    `templates/` after a minor or major update — that is the only part of the plugin an update
    cannot maintain for you. Kanzoo Commerce → System Status lists template drift for you.

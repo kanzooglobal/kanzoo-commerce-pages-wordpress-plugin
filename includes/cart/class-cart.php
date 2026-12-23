@@ -27,6 +27,7 @@ final class Cart {
 	public function register(): void {
 		add_filter( 'woocommerce_add_to_cart_fragments', array( $this, 'add_mini_cart_fragment' ) );
 		add_filter( 'woocommerce_cart_item_remove_link', array( $this, 'filter_remove_link' ), 20, 2 );
+		add_action( 'woocommerce_before_cart_totals', array( $this, 'resume_calculator' ), 0 );
 	}
 
 	/**
@@ -52,6 +53,7 @@ final class Cart {
 		$loader->activate( 'cart' );
 
 		$this->prepare_hooks();
+		$this->remember_calculator();
 
 		ob_start();
 
@@ -118,6 +120,44 @@ final class Cart {
 	}
 
 	/**
+	 * Session entry that says whether the customer's cart page has the shipping calculator.
+	 */
+	private const CALCULATOR_KEY = 'kcp_cart_calculator';
+
+	/**
+	 * Keeps whether this page shows the shipping calculator, for the requests that follow.
+	 *
+	 * The totals are printed again after every change. Those requests know the settings, but not
+	 * the shortcode in the page, which can switch the calculator on or off as well.
+	 *
+	 * @return void
+	 */
+	private function remember_calculator(): void {
+		if ( \WC()->session ) {
+			\WC()->session->set( self::CALCULATOR_KEY, Settings::flag( 'cart', 'show_shipping_calculator' ) ? 'yes' : 'no' );
+		}
+	}
+
+	/**
+	 * Prints the totals of a later request with or without the calculator, as the page had them.
+	 *
+	 * @since 1.5.0
+	 *
+	 * @return void
+	 */
+	public function resume_calculator(): void {
+		if ( ! wp_doing_ajax() || ! $this->is_active() || ! \WC()->session ) {
+			return;
+		}
+
+		$shown = \WC()->session->get( self::CALCULATOR_KEY );
+
+		if ( in_array( $shown, array( 'yes', 'no' ), true ) ) {
+			Settings::push_overrides( 'cart', array( 'show_shipping_calculator' => 'yes' === $shown ) );
+		}
+	}
+
+	/**
 	 * Option recording that the shop uses the Kanzoo mini cart.
 	 */
 	private const MINI_CART_USED = 'kcp_mini_cart_used';
@@ -174,6 +214,11 @@ final class Cart {
 		$fragments['span.kcp-mini-cart-count'] = sprintf(
 			'<span class="kcp-mini-cart-count">%s</span>',
 			esc_html( (string) \WC()->cart->get_cart_contents_count() )
+		);
+
+		$fragments['span.kcp-mini-cart__meta-label'] = sprintf(
+			'<span class="kcp-mini-cart__meta-label">%s</span>',
+			esc_html( _n( 'item', 'items', (int) ceil( \WC()->cart->get_cart_contents_count() ), 'kanzoo-commerce-pages' ) )
 		);
 
 		$fragments['span.kcp-mini-cart-total'] = sprintf(

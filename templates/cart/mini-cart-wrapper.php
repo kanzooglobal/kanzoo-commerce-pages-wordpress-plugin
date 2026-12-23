@@ -29,7 +29,7 @@ $kcp_title        = isset( $title ) ? (string) $title : '';
 			<?php echo kcp_icon( 'bag', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static inline SVG. ?>
 			<span class="kcp-mini-cart-count"><?php echo esc_html( (string) WC()->cart->get_cart_contents_count() ); ?></span>
 			<span class="kcp-mini-cart__meta-label">
-				<?php esc_html_e( 'items', 'kanzoo-commerce-pages' ); ?>
+				<?php echo esc_html( _n( 'item', 'items', (int) ceil( WC()->cart->get_cart_contents_count() ), 'kanzoo-commerce-pages' ) ); ?>
 			</span>
 			<span class="kcp-mini-cart-total"><?php echo wp_kses_post( WC()->cart->get_cart_subtotal() ); ?></span>
 		</p>

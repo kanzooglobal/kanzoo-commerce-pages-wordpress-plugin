@@ -90,15 +90,11 @@ do_action( 'woocommerce_before_mini_cart' );
 	</ul>
 
 	<p class="woocommerce-mini-cart__total total kcp-mini-cart__total">
-		<?php
-		/**
-		 * Fires before the mini cart total, matching WooCommerce core.
-		 */
-		do_action( 'woocommerce_widget_shopping_cart_before_buttons' );
-		?>
 		<strong><?php esc_html_e( 'Subtotal', 'kanzoo-commerce-pages' ); ?></strong>
 		<span class="kcp-mini-cart-total"><?php echo wp_kses_post( WC()->cart->get_cart_subtotal() ); ?></span>
 	</p>
+
+	<?php do_action( 'woocommerce_widget_shopping_cart_before_buttons' ); // After the total and outside its paragraph, as in WooCommerce: payment providers print buttons here. ?>
 
 	<p class="woocommerce-mini-cart__buttons buttons kcp-mini-cart__buttons">
 		<a href="<?php echo esc_url( wc_get_cart_url() ); ?>" class="button wc-forward kcp-button kcp-button--secondary"><?php esc_html_e( 'View cart', 'kanzoo-commerce-pages' ); ?></a>

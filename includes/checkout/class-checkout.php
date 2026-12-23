@@ -63,6 +63,7 @@ final class Checkout {
 		add_filter( 'woocommerce_order_button_text', array( $this, 'filter_order_button_text' ), 20 );
 		add_filter( 'woocommerce_country_locale_field_selectors', array( $this, 'keep_country_first' ) );
 		add_filter( 'default_checkout_shipping_phone', array( $this, 'default_delivery_phone' ) );
+		add_action( 'woocommerce_before_checkout_form', array( $this, 'render_required_login' ) );
 
 		foreach ( self::PLACE_PARTS as $part ) {
 			add_filter( 'default_checkout_shipping_' . $part, array( $this, 'default_delivery_address' ), 5, 2 );
@@ -448,6 +449,28 @@ final class Checkout {
 	 */
 	public function render_classic_login(): void {
 		kcp_get_template( 'checkout/classic-login' );
+	}
+
+	/**
+	 * Prints the login form with the theme's own checkout form when nobody can order without it.
+	 *
+	 * WooCommerce prints none while its login reminder is off, and only says that the customer must
+	 * be logged in. `checkout/form-checkout.php` takes care of the Kanzoo form.
+	 *
+	 * @since 1.5.0
+	 *
+	 * @return void
+	 */
+	public function render_required_login(): void {
+		if ( ! $this->is_active() || ! Template_Loader::instance()->theme_owns_checkout() || 'yes' === get_option( 'woocommerce_enable_checkout_login_reminder' ) ) {
+			return;
+		}
+
+		$checkout = \WC()->checkout();
+
+		if ( ! $checkout->is_registration_enabled() && $checkout->is_registration_required() ) {
+			kcp_get_template( 'checkout/section-login', array( 'required' => true ) );
+		}
 	}
 
 	/**
@@ -975,7 +998,10 @@ final class Checkout {
 		}
 
 		if ( isset( $fields['order']['order_comments'] ) ) {
-			if ( ! Settings::flag( 'checkout', 'show_order_notes' ) ) {
+			// Older versions of WooCommerce ask this only in the template that ours replaces.
+			$wanted = apply_filters( 'woocommerce_enable_order_notes_field', 'yes' === get_option( 'woocommerce_enable_order_comments', 'yes' ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
+
+			if ( ! $wanted || ! Settings::flag( 'checkout', 'show_order_notes' ) ) {
 				unset( $fields['order']['order_comments'] );
 			} else {
 				$classes                                 = isset( $fields['order']['order_comments']['class'] ) ? (array) $fields['order']['order_comments']['class'] : array();

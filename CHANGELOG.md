@@ -4,6 +4,114 @@ All notable changes to Kanzoo Commerce Pages are documented here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] — 2026-12-23
+
+The settings screens are arranged anew, in plain words, and every setting on them does something.
+Updating changes no setting. What customers see changes only where something is listed under "Fixed".
+
+### Changed: settings
+
+- **Settings are in sections**, the most used ones first. Checkout was one list of 54 settings with the
+  choice between Modern and Classic near the end; that choice now comes first, with a drawing of each.
+- **Only the settings that count are shown.** A setting without effect at the moment, for example one of
+  Classic Checkout while Modern Checkout is chosen, is hidden, with the reason and a link to show it. It
+  keeps its value.
+- **Every name and explanation is rewritten** for a shop owner instead of a developer.
+- **Remarks where WooCommerce decides**, such as "Coupons are switched off in WooCommerce", with a link to
+  the place. Checkout has a list of what WooCommerce decides about phone, company and address fields.
+- **The Save button stays in view**, says *Not saved yet*, and has *Undo changes*. Leaving the screen with
+  unsaved changes asks first. After saving, the screen is where it was.
+- The preview goes to the page and the part that is being edited.
+- The payment logos and the security message moved from Legal to Checkout. In exports, presets and code
+  they are where they were.
+- "Primary colour" and "Right column width" never did anything and are not shown any more.
+
+### Added
+
+- **Undo** for a reset, a preset, an import and the setup wizard: in the message right after it, and on
+  the Tools screen.
+- **A switch for the sentence beside "Payment"**; emptying the sentence only brought the standard one back.
+- **Start again** puts one screen back to its standard values. It leaves your own CSS alone.
+- A number outside its range is corrected as before, and now the screen says so.
+- A notice when the shortcode on the page has attributes that win over the settings, also in Elementor,
+  and when the theme brings its own checkout.
+
+### Fixed: admin
+
+- **The Pages screen was empty** since version 1.0.0, on every shop.
+- **Choosing an existing page on the Pages screen or in the wizard could show two checkouts**, WooCommerce's
+  and Kanzoo's, one below the other. The shortcode now takes the place of WooCommerce's block or
+  shortcode, and the old content is kept. **Go back to the earlier pages** and switching the plugin off put
+  it back. Where an earlier version left two on a page, the screen says so, and saving leaves one.
+  Backslashes in the page were lost.
+- **A page made with a page builder** is left alone, and the screen says what to put there. Until the
+  shortcode is in it, the shop does not start using that page; before, customers had no checkout at all.
+- **Go back to the earlier pages** returned to the pages of the very first day, even when the shop had
+  changed them since, and to pages that are in the trash or not published. After installing Kanzoo before
+  WooCommerce it left the shop without a checkout. With *Without a shortcode* it changed nothing. It now
+  leads to the last published page that had WooCommerce's version, and the screen says which page that is.
+- **Switching the plugin off left a shop with its shortcodes in Elementor pages without a checkout**: the
+  page showed the name of the shortcode as text. The shop now uses its earlier WooCommerce pages for that
+  time, or else another published page with WooCommerce's cart or checkout. When the plugin is switched on
+  again, the shop uses the same Kanzoo pages as before.
+- **Regenerate missing pages** made a new page for a deleted one, but the shop kept pointing at the deleted one.
+  *Create a new page* wrote into the shop's own checkout when that was chosen before.
+- A page that is not published could become the checkout without a word. The lists now say so, and the shop
+  keeps using the page before it.
+- Pages are changed only by people who may edit them in WordPress. A shop manager's save no longer removes
+  maps, videos and scripts from the page.
+- A mistyped color was replaced by the standard color without a word. Now the old one stays, and the screen
+  says so; the same for a web address. An emptied button color, which made the order button invisible, becomes
+  the standard color.
+- The dashboard and System Status said that a page made with a page builder had no shortcode, and "not
+  active" when the shortcodes were in pages of the shop's own. They said nothing at all when the shop did not
+  use the Kanzoo pages. The setup wizard offered to make new pages for shops that had them already.
+- An export held values that code on the site sets for a moment only.
+- **Running the setup wizard again replaced the design** with a preset without asking. It now offers "Keep
+  my present design" first.
+- Settings saved by code, or by a form that holds only some of them, switched off every tick box that was
+  not in it.
+- An export from an older version is brought up to date when it is imported.
+- The Legal screen said that no privacy page was set when the page was only not published yet. It now also
+  says when customers see WooCommerce's own privacy sentence, and when the link in it does not work.
+- The dashboard was printed twice.
+- On phones, three screens were wider than the screen.
+
+### Fixed: shop
+
+- **A greeting with a percent sign**, such as "50% off, %1$s", could stop every My Account page with a
+  critical error. The name can now also be written as `{name}`.
+- **The shipping calculator disappeared from the cart** as soon as a quantity was changed.
+- A quantity above the stock, typed in the cart, went back to the old one without a word.
+- After a quantity was changed in the cart, the box with the total was drawn inside another one and
+  became narrower. The small cart in the header kept the old number and amount.
+- **Google fonts with a space in the name**, such as Open Sans or Hind Siliguri, were never loaded, nor was
+  a font whose list of thicknesses had a comma or a repeated number.
+- Order tracking showed the customer's own note twice, and once when it was switched off.
+- An empty cart had two messages, WooCommerce's and the one from the settings.
+- Mini cart: "1 items", and buttons that payment providers add were put inside the line with the total.
+- **On a dark summary color, texts could not be read** in the cart, Classic Checkout, order tracking, the
+  thank you page and the list of orders: they were dark on dark. Shops where they can be read keep their
+  colors.
+- **After the preset Dark Summary, every other preset kept its white summary text**, on a white
+  background.
+- The cross that removes a product from the cart was white under the mouse, so hardly visible, in four
+  WordPress themes from Twenty Seventeen to Twenty Twenty-One.
+- With the columns reversed, the line beside the order summary was on the outside, and the summary off
+  its edge.
+- "Full width" made the page narrower than "Contained" in most themes.
+- **The checkout logo ignored its width** in themes such as Twenty Twenty-One, could not be wider than 300
+  pixels, and an SVG logo was not visible at all.
+- **Checkout with "You must be logged in"** always has the login form now, also when the theme brings its
+  own checkout and when both reminders to log in are off.
+- Orders from a checkout without the newsletter box were noted as "no", and a customer's earlier "yes" was
+  taken back.
+- On the page where an existing order is paid, WooCommerce's privacy text was missing.
+- A billing sentence without any billing fields left a heading with nothing below it.
+- The customer's order note on the tracking page is shown only to that customer, logged in. Before,
+  everybody with the order number and the email address could read it.
+- Order notes that code on the site switches off are now gone from the checkout on older WooCommerce too.
+
 ## [1.4.0] — 2026-12-22
 
 The pages now follow the room the theme gives them, and the settings preview shows the real page.

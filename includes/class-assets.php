@@ -201,7 +201,86 @@ final class Assets {
 		$post = get_post( $page_id );
 
 		return $post instanceof \WP_Post
-			&& ( has_shortcode( (string) $post->post_content, $shortcode ) || str_contains( self::builder_content( $post ), '[' . $shortcode ) );
+			&& ( self::holds_shortcode( (string) $post->post_content, $shortcode ) || str_contains( self::builder_content( $post ), '[' . $shortcode ) );
+	}
+
+	/**
+	 * Whether a text holds a shortcode, whatever plugin it belongs to.
+	 *
+	 * The function of WordPress, has_shortcode(), knows only shortcodes that are registered. Ours
+	 * are not while the plugin is being switched on.
+	 *
+	 * @since 1.5.0
+	 *
+	 * @param string $content   Text.
+	 * @param string $shortcode Shortcode name.
+	 * @return bool
+	 */
+	public static function holds_shortcode( string $content, string $shortcode ): bool {
+		if ( '' === $shortcode || ! str_contains( $content, '[' . $shortcode ) ) {
+			return false;
+		}
+
+		preg_match_all( '/' . get_shortcode_regex( array( $shortcode ) ) . '/', $content, $found, PREG_SET_ORDER );
+
+		foreach ( (array) $found as $match ) {
+			// [[name]] is a shortcode that is shown as text.
+			if ( ! ( '[' === $match[1] && ']' === ( $match[6] ?? '' ) ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Whether a page builder keeps the layout of a page outside the page content.
+	 *
+	 * @param int $page_id Page id.
+	 * @return bool
+	 */
+	public static function uses_builder( int $page_id ): bool {
+		$post = get_post( $page_id );
+
+		if ( ! $post instanceof \WP_Post || in_array( trim( self::builder_content( $post ) ), array( '', '[]' ), true ) ) {
+			return false;
+		}
+
+		// These two leave the layout behind when the owner goes back to the WordPress editor.
+		$switches = array(
+			'_elementor_data'  => '_elementor_edit_mode',
+			'_fl_builder_data' => '_fl_builder_enabled',
+		);
+
+		foreach ( self::builder_meta_keys( $post ) as $key ) {
+			$switch = $switches[ $key ] ?? '';
+
+			if ( get_post_meta( $post->ID, $key, true ) && ( '' === $switch || get_post_meta( $post->ID, $switch, true ) ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Returns the attributes written in a shortcode on a page.
+	 *
+	 * @param int    $page_id   Page id, or 0.
+	 * @param string $shortcode Shortcode name.
+	 * @return string For example layout="single", or an empty string.
+	 */
+	public static function shortcode_attributes( int $page_id, string $shortcode ): string {
+		$post = $page_id > 0 ? get_post( $page_id ) : null;
+
+		if ( ! $post instanceof \WP_Post ) {
+			return '';
+		}
+
+		// Page builders keep their layout as JSON, with a backslash before every quote.
+		$content = $post->post_content . ' ' . wp_unslash( self::builder_content( $post ) );
+
+		return preg_match( '/\[' . preg_quote( $shortcode, '/' ) . '\s+([^\]]*=[^\]]*)\]/', $content, $found ) ? trim( $found[1] ) : '';
 	}
 
 	/**
@@ -420,18 +499,36 @@ final class Assets {
 			return;
 		}
 
-		$weights = (string) preg_replace( '/[^0-9;]/', '', (string) ( $design['google_font_weights'] ?? '400' ) );
-		$weights = '' !== $weights ? $weights : '400';
+		$weights = self::font_weights( (string) ( $design['google_font_weights'] ?? '' ) );
 
 		$url = add_query_arg(
 			array(
-				'family'  => rawurlencode( str_replace( ' ', '+', $family ) ) . ':wght@' . $weights,
+				'family'  => rawurlencode( $family ) . ':wght@' . implode( ';', $weights ),
 				'display' => 'swap',
 			),
 			'https://fonts.googleapis.com/css2'
 		);
 
 		wp_enqueue_style( 'kcp-webfont', $url, array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- Google Fonts versions the URL itself.
+	}
+
+	/**
+	 * Reads the font weights the shop owner typed.
+	 *
+	 * Google refuses the whole address when a weight is empty, repeated, out of range or not in
+	 * ascending order, and then no weight loads at all.
+	 *
+	 * @param string $stored Weights as they are stored, such as "400;700".
+	 * @return array<int,int> At least one weight.
+	 */
+	private static function font_weights( string $stored ): array {
+		$weights = array_map( 'intval', (array) preg_split( '/[^0-9]+/', $stored, -1, PREG_SPLIT_NO_EMPTY ) );
+		$weights = array_filter( $weights, static fn( int $weight ): bool => $weight >= 100 && $weight <= 900 );
+		$weights = array_values( array_unique( $weights ) );
+
+		sort( $weights );
+
+		return $weights ? $weights : array( 400 );
 	}
 
 	/**

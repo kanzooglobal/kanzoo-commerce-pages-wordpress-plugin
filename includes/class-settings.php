@@ -21,6 +21,7 @@ final class Settings {
 	public const OPTION_ORIGINAL = 'kcp_original_pages';
 	public const OPTION_MODE     = 'kcp_page_mode';
 	public const OPTION_CSS_VER  = 'kcp_css_version';
+	public const OPTION_BACKUP   = 'kcp_settings_backup';
 
 	/**
 	 * Runtime cache of the merged settings tree.
@@ -43,20 +44,7 @@ final class Settings {
 	 */
 	public static function all(): array {
 		if ( null === self::$cache ) {
-			$stored = get_option( self::OPTION, array() );
-			$stored = is_array( $stored ) ? $stored : array();
-
-			$merged = Defaults::all();
-			foreach ( $merged as $group => $fields ) {
-				if ( ! isset( $stored[ $group ] ) || ! is_array( $stored[ $group ] ) ) {
-					continue;
-				}
-				foreach ( $fields as $key => $default ) {
-					if ( array_key_exists( $key, $stored[ $group ] ) ) {
-						$merged[ $group ][ $key ] = $stored[ $group ][ $key ];
-					}
-				}
-			}
+			$merged = self::stored();
 
 			/**
 			 * Filters the resolved design and behaviour settings.
@@ -77,6 +65,28 @@ final class Settings {
 		}
 
 		return $settings;
+	}
+
+	/**
+	 * Returns what is stored, over the defaults, without filters and shortcode attributes.
+	 *
+	 * This is what a settings form must show. The value a filter puts in its place would be
+	 * written into the database by the next save.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	public static function stored(): array {
+		$stored = get_option( self::OPTION, array() );
+		$stored = is_array( $stored ) ? $stored : array();
+		$merged = Defaults::all();
+
+		foreach ( $merged as $group => $fields ) {
+			if ( is_array( $stored[ $group ] ?? null ) ) {
+				$merged[ $group ] = array_merge( $fields, array_intersect_key( $stored[ $group ], $fields ) );
+			}
+		}
+
+		return $merged;
 	}
 
 	/**
@@ -216,6 +226,134 @@ final class Settings {
 	}
 
 	/**
+	 * Resets single settings to their defaults and leaves all others alone.
+	 *
+	 * @param array<int,string> $paths Settings as group.key.
+	 * @return void
+	 */
+	public static function reset_keys( array $paths ): void {
+		$stored   = get_option( self::OPTION, array() );
+		$stored   = is_array( $stored ) ? $stored : array();
+		$defaults = Defaults::localized_all();
+
+		foreach ( $paths as $path ) {
+			[ $group, $key ] = array_pad( explode( '.', $path, 2 ), 2, '' );
+
+			if ( array_key_exists( $key, $defaults[ $group ] ?? array() ) ) {
+				$stored[ $group ][ $key ] = $defaults[ $group ][ $key ];
+			}
+		}
+
+		self::save( $stored );
+	}
+
+	/**
+	 * Makes one large change that can be undone.
+	 *
+	 * A second click on the button sends the same change again. It changes nothing any more, and
+	 * must not replace the copy from before the first one.
+	 *
+	 * @since 1.5.0
+	 *
+	 * @param string   $reason What is about to happen: reset|preset|import|wizard.
+	 * @param callable $change Makes the change.
+	 * @return mixed What the change returns.
+	 */
+	public static function undoable( string $reason, callable $change ): mixed {
+		$previous = get_option( self::OPTION_BACKUP, null );
+		$before   = get_option( self::OPTION, array() );
+		$preset   = get_option( 'kcp_active_preset', '' );
+
+		self::back_up( $reason );
+
+		$result = $change();
+		$after  = get_option( self::OPTION, array() );
+
+		// phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual -- the order of the keys does not matter.
+		if ( $before == $after && get_option( 'kcp_active_preset', '' ) === $preset ) {
+			null === $previous ? delete_option( self::OPTION_BACKUP ) : update_option( self::OPTION_BACKUP, $previous, false );
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Keeps a copy of all settings.
+	 *
+	 * @param string                   $reason What is about to happen: reset|preset|import|wizard|undo.
+	 * @param array<string,mixed>|null $stored Settings to keep; those in place when null.
+	 * @return void
+	 */
+	private static function back_up( string $reason, ?array $stored = null ): void {
+		$stored = $stored ?? get_option( self::OPTION, array() );
+
+		if ( ! is_array( $stored ) || ! $stored ) {
+			return;
+		}
+
+		update_option(
+			self::OPTION_BACKUP,
+			array(
+				'settings' => $stored,
+				'preset'   => (string) get_option( 'kcp_active_preset', '' ),
+				'reason'   => sanitize_key( $reason ),
+				'time'     => time(),
+				'id'       => wp_generate_password( 12, false ),
+			),
+			false
+		);
+	}
+
+	/**
+	 * Returns the copy that can be put back.
+	 *
+	 * @return array{settings:array<string,mixed>,preset:string,reason:string,time:int,id:string}|null
+	 */
+	public static function backup(): ?array {
+		$backup = get_option( self::OPTION_BACKUP, array() );
+
+		if ( ! is_array( $backup ) || ! is_array( $backup['settings'] ?? null ) || ! $backup['settings'] ) {
+			return null;
+		}
+
+		return array(
+			'settings' => $backup['settings'],
+			'preset'   => (string) ( $backup['preset'] ?? '' ),
+			'reason'   => (string) ( $backup['reason'] ?? '' ),
+			'time'     => (int) ( $backup['time'] ?? 0 ),
+			'id'       => (string) ( $backup['id'] ?? '' ),
+		);
+	}
+
+	/**
+	 * Puts the copy back. What was in place becomes the copy, so this can be undone as well.
+	 *
+	 * @return bool Whether there was a copy.
+	 */
+	public static function undo(): bool {
+		$backup = self::backup();
+
+		if ( null === $backup ) {
+			return false;
+		}
+
+		$current = get_option( self::OPTION, array() );
+		$current = is_array( $current ) ? $current : array();
+
+		// The copy is replaced last: while it is there, its CSS counts as already checked.
+		self::save( Sanitizer::tree( $backup['settings'], $current ) );
+		self::back_up( 'undo', $current );
+
+		if ( '' !== $backup['preset'] ) {
+			update_option( 'kcp_active_preset', sanitize_key( $backup['preset'] ), false );
+		} else {
+			delete_option( 'kcp_active_preset' );
+		}
+
+		return true;
+	}
+
+	/**
 	 * Makes the next read start from the stored option again. Writes nothing.
 	 *
 	 * @return void
@@ -256,7 +394,8 @@ final class Settings {
 			'plugin'    => 'kanzoo-commerce-pages',
 			'version'   => KCP_VERSION,
 			'exported'  => gmdate( 'c' ),
-			'settings'  => self::all(),
+			// Not self::all(): what code on this site changes at run time is not the shop's choice.
+			'settings'  => self::stored(),
 			'page_mode' => get_option( self::OPTION_MODE, 'assign' ),
 		);
 	}
@@ -288,7 +427,26 @@ final class Settings {
 		$stored = get_option( self::OPTION, array() );
 		$stored = is_array( $stored ) ? $stored : array();
 
-		self::save( Sanitizer::tree( $data['settings'], $stored ) );
+		$clean = Sanitizer::tree( $data['settings'], $stored );
+		$from  = is_string( $data['version'] ?? null ) ? $data['version'] : '';
+
+		/*
+		 * An export of an older version can hold values with an older meaning. It gets the
+		 * same corrections as a shop that updates, but only for what is in the file.
+		 */
+		if ( '' !== $from && version_compare( $from, KCP_VERSION, '<' ) ) {
+			$migrated = Plugin::migrate_settings( $clean, $from );
+
+			foreach ( $data['settings'] as $group => $values ) {
+				foreach ( array_keys( is_array( $values ) ? $values : array() ) as $key ) {
+					if ( isset( $clean[ $group ][ $key ], $migrated[ $group ][ $key ] ) ) {
+						$clean[ $group ][ $key ] = $migrated[ $group ][ $key ];
+					}
+				}
+			}
+		}
+
+		self::save( $clean );
 
 		return true;
 	}

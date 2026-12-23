@@ -95,10 +95,11 @@ kanzoo-commerce-pages/
 │   └── tracking/class-tracking.php  tracking controller + timeline builder
 ├── admin/
 │   ├── class-admin.php              menu, screens, notices, asset loading
-│   ├── class-settings-page.php      field renderer for the Settings API
+│   ├── class-settings-layout.php    which setting is on which screen, when it counts, remarks
+│   ├── class-settings-page.php      draws the sections and fields
 │   ├── class-wizard.php             activation setup wizard
 │   ├── class-presets.php            6 design presets
-│   ├── class-tools.php              restore/regenerate/export/import/reset/clear cache
+│   ├── class-tools.php              restore/regenerate/export/import/reset/undo/clear cache
 │   ├── views/*.php                  screen markup
 │   ├── css/kcp-admin.css  js/kcp-admin.js
 ├── public/
@@ -125,6 +126,35 @@ One option, `kcp_settings`, grouped so partial saves and section resets are chea
 ]
 ```
 
+### Where a setting is shown
+
+`Defaults::schema()` says what a setting is: type, default, range, label, help. Where it is shown is a
+second question, answered by `Admin\Settings_Layout::screens()`: screens → sections → keys. The two are
+kept apart on purpose. A setting never moves in storage, so shortcodes, presets, exports and older versions
+keep finding it; the payment logos, for example, are stored in `legal` and shown on the Checkout screen.
+
+`Settings_Layout::conditions()` says when a setting counts, as alternatives of `group.key => value`. The
+server marks fields that do not count and prints the reason under them; the admin script applies the same
+rule while the form is edited and folds them away. Rules that keep this safe:
+
+* A folded field stays in the form and is never `disabled`, so its value is sent as it is.
+* `Sanitizer::tree()` keeps the stored value of everything that is not in the request. A box that is not
+  ticked therefore needs the hidden `0` in front of it. A form may hold any part of the settings.
+* The form is drawn from `Settings::stored()`, not from `Settings::all()`: values that a filter changes at
+  run time must not be written into the database by saving.
+* When a filter can decide the layout, the billing mode or the consent, nothing is folded
+  (`Settings_Layout::can_fold()`), because the form cannot know the outcome.
+
+`tests/settings-test.php` checks that every setting is on exactly one screen, that every rule can be true,
+and that saving an untouched screen changes nothing. To add a setting: add it to the schema, put its key in
+a section, run `php tools/settings-doc.php`.
+
+A setting with `'retired' => true` has no effect and is not shown. It stays in the schema so that its value
+survives saving, export and a return to an older version.
+
+`Settings::back_up()` keeps one copy of all settings before a reset, a preset, an import or a wizard run;
+`Settings::undo()` swaps it with the present ones.
+
 Separate options keep functional state away from design state so presets can never clobber
 it:
 
@@ -135,6 +165,9 @@ it:
 | `kcp_page_mode` | `assign` (Method A) or `content` (Method B) |
 | `kcp_version`, `kcp_db_version` | upgrade routines |
 | `kcp_css_version` | cache-buster for generated CSS |
+| `kcp_left_pages` | the pages in use when the plugin was switched off, and those that took their place |
+| `kcp_content_paused` | `yes` after going back in Method B |
+| `kcp_settings_backup` | the settings before the last large change, for Undo |
 | `kcp_wizard_complete`, `kcp_activation_redirect` | wizard state |
 
 ## 4. Page replacement strategy
@@ -142,8 +175,31 @@ it:
 **Method A (default, recommended).** Plugin pages hold the shortcodes; their IDs are written
 to `woocommerce_cart_page_id`, `woocommerce_checkout_page_id`, `woocommerce_myaccount_page_id`
 and `woocommerce_terms_page_id`-style options via `update_option`. Originals are snapshotted
-into `kcp_original_pages` first, and restored on deactivate or via **Restore Default Pages**.
-Pages are never deleted.
+into `kcp_original_pages` first, and restored on deactivate or via **Go back to the earlier pages**.
+Pages are never deleted. When the owner chooses an existing page, the shortcode takes the place of
+WooCommerce's own block or shortcode on it. A page that a page builder made is not changed; the screen says
+what to put there.
+
+What the page held before is kept in its post meta `_kcp_before` (content before, content after, and the
+part that was replaced), because revisions can be switched off. Going back and deactivating put it back: the
+whole content when the page is still what the plugin wrote, only the replaced part when somebody edited it
+since. Uninstalling leaves `_kcp_before` alone, as it may be the only copy.
+
+Shortcodes are exchanged only where they stand as text (`wp_html_split()`), never in or across a tag. The
+filter of WordPress for users without `unfiltered_html` is off while a page is written, because it would take
+maps and scripts of others off the page; so the exchange itself must not be able to make a new tag.
+
+`Page_Manager::leave_shop()` runs on deactivation. It goes back to the earlier pages, puts WooCommerce's
+shortcode in Kanzoo pages that stay in use (`_kcp_lent`), and notes in `kcp_left_pages` what it did.
+`return_to_shop()` undoes that on activation, except where a page was edited or another one was chosen.
+WordPress loads a plugin for its activation after `init`, so nothing in there may depend on registered
+shortcodes: look for ours with `Assets::holds_shortcode()`, not with `has_shortcode()`.
+
+`kcp_original_pages` is noted again right before each switch. Its key `_without` holds the last page per
+context that had, or gets back, WooCommerce's version. `Page_Manager::earlier_page()` is the one place that
+decides where going back leads: the noted page, else the one in `_without`, else the page before this one. A
+page that the owner chose in WooCommerce, without Kanzoo on it, stays. Pages that are not published, and page builder pages without the shortcode, never become a WooCommerce
+page, and a page is written only for somebody who may edit it.
 
 **Method B (content replacement).** The existing WooCommerce page keeps its ID; a
 `the_content` filter — scoped to `is_page( $id ) && in_the_loop() && is_main_query()` — swaps
@@ -240,7 +296,7 @@ papering over it:
 | --- | --- | --- |
 | Primary address | Delivery (shipping fieldset) | Billing |
 | Second address | Billing, behind the Kanzoo selector | Shipping, behind WooCommerce's own `ship_to_different_address` checkbox |
-| `Billing address behaviour` setting | Applies | Ignored — `billing_entered_directly()` is true |
+| `Billing address` setting | Applies | Ignored — `billing_entered_directly()` is true |
 | Billing mirroring | Yes, unless a separate billing address is chosen | Never; the customer typed it |
 
 The `wc_default` billing mode is a third case: Kanzoo does not swap

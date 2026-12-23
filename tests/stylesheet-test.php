@@ -12,6 +12,9 @@
  *   3. The test that separates the two groups of browsers is the same everywhere.
  *   4. Custom CSS keeps its meaning when it is given the weight of the plugin's rules.
  *   5. Every page is printed inside the box that the queries measure.
+ *   6. Text on a dark summary can be read, and shops without one get no rule for it.
+ *   7. No preset leaves a colour of the preset before it behind.
+ *   8. The line beside the order summary follows the columns when these change places.
  *
  * Usage:  php tests/stylesheet-test.php
  * Exit code 0 on success, 1 on any failure.
@@ -32,7 +35,9 @@ require __DIR__ . '/bootstrap/woocommerce.php';
 require __DIR__ . '/bootstrap/admin.php';
 require dirname( __DIR__ ) . '/kanzoo-commerce-pages.php';
 
+use Kanzoo\CommercePages\Admin\Presets;
 use Kanzoo\CommercePages\CSS_Generator;
+use Kanzoo\CommercePages\Defaults;
 use Kanzoo\CommercePages\Settings;
 
 $plugin_dir = dirname( __DIR__ );
@@ -191,6 +196,11 @@ $got = CSS_Generator::build();
 kcp_assert( str_contains( $got, 'window.x=1' ) && ! preg_match( '#</\s*style#i', $got ), 'taking a comment out can not close the style element', substr( $got, -200 ) );
 Settings::clear_overrides();
 
+Settings::push_overrides( 'checkout', array( 'logo_width' => 220 ) );
+$got = CSS_Generator::build();
+kcp_assert( str_contains( $got, '.kcp-checkout__logo img{max-width:min(100%,220px)}' ), 'the logo is never wider than the setting or its place' );
+Settings::clear_overrides();
+
 echo "\n5. The box that is measured\n";
 
 $printed = array();
@@ -214,6 +224,153 @@ kcp_close_wrapper();
 $markup = (string) ob_get_clean();
 
 kcp_assert( 1 === preg_match( '#^\s*<div class="kcp-page kcp-checkout[^"<>]*"><div class="kcp-fit">\s*</div></div>\s*$#', $markup ), 'the markup is what the stylesheet expects, and escaped', $markup );
+
+echo "\n6. Text on the summary background\n";
+
+/**
+ * Calls a private part of the generator.
+ *
+ * @param string $name Method name.
+ * @param mixed  ...$arguments Arguments.
+ * @return mixed
+ */
+function kcp_part( string $name, ...$arguments ) {
+	$method = new ReflectionMethod( CSS_Generator::class, $name );
+	$method->setAccessible( true );
+
+	return $method->invoke( null, ...$arguments );
+}
+
+/**
+ * Builds the stylesheet for a design, and picks out the rules for the summary background.
+ *
+ * @param array<string,mixed> $design Design values.
+ * @return array{0:string,1:string} The whole sheet, and those rules.
+ */
+function kcp_sheet( array $design ): array {
+	Settings::push_overrides( 'design', $design );
+	$css      = CSS_Generator::build();
+	$settings = Settings::all();
+	Settings::clear_overrides();
+
+	// The parts around them. What is between the custom properties and the layout rules is ours.
+	$start = strpos( $css, "}\n" ) + 2;
+	$end   = strpos( $css, kcp_part( 'layout_css', $settings ), $start );
+
+	return array( $css, substr( $css, $start, (int) $end - $start ) );
+}
+
+$presets = Presets::all();
+$dark    = $presets['dark-summary']['values']['design'];
+$page    = array(
+	'color_page_bg'    => '#0f1115',
+	'color_content_bg' => '#12151b',
+	'color_text'       => '#f2f4f7',
+	'color_heading'    => '#ffffff',
+	'color_text_muted' => '#9aa3b2',
+);
+
+$readable = array(
+	'the default design'               => array(),
+	'a design that is dark everywhere' => $page + array( 'color_summary_bg' => '#1b1f27' ),
+	'muted text that is pale anywhere' => array( 'color_text_muted' => '#c9ccd1' ),
+	'light summary text on white'      => array( 'color_summary_text' => '#f2f4f7' ),
+	'Custom CSS with its own colours'  => array( 'custom_css' => '.kcp-page{--kcp-color-text:#fff}' ) + $dark,
+);
+
+foreach ( array_diff_key( $presets, array( 'dark-summary' => 1 ) ) as $key => $preset ) {
+	$readable[ 'the preset ' . $key ] = $preset['values']['design'];
+}
+
+foreach ( $readable as $label => $design ) {
+	kcp_assert( '' === kcp_sheet( $design )[1], $label . ' gets the same stylesheet as before', kcp_sheet( $design )[1] );
+}
+
+$rules = kcp_sheet( $dark )[1];
+$first = explode( "\n", $rules )[0];
+
+foreach ( array( '.kcp-summary', '.kcp-cart__totals-card', '.kcp-classic__panel', '.kcp-classic__login', '.kcp-login-panel', '.kcp-tracking__summary', '.kcp-thankyou__head', '.kcp-notice--info', '.kcp-orders thead th' ) as $box ) {
+	kcp_assert( str_contains( $first, $box ), 'on a dark summary the text colours reach ' . $box );
+}
+
+kcp_assert( str_contains( $first, '--kcp-color-text:#f2f4f7;--kcp-color-muted:#9aa3b2}' ), 'they are the summary text colours of the settings', $first );
+kcp_assert( 1 === preg_match( '/\n[^\n]*\.kcp-payment__methods[^\n]*textarea[^\n]*\{[^}]*--kcp-color-text:#14171c/', $rules ), 'payment boxes and fields keep the normal ones', $rules );
+kcp_assert( str_contains( $rules, 'border-color:var(--kcp-color-button-text)' ), 'a button in the colour of the box gets an edge' );
+kcp_assert( ! str_contains( kcp_sheet( array( 'color_button_bg' => '#3d7dff' ) + $dark )[1], 'border-color:var(--kcp-color-button-text)' ), 'a button in another colour does not' );
+kcp_assert( substr_count( $rules, '{' ) === substr_count( $rules, '}' ) && ! str_contains( $rules, ':;' ), 'the rules are complete', $rules );
+
+// "No orders yet" is printed as an info and a message at once, and has the pale green of a message.
+kcp_assert( 1 === preg_match( '/class="[^"]*\bwoocommerce-message\b[^"]*\bwoocommerce-info\b/', (string) file_get_contents( $plugin_dir . '/templates/my-account/orders.php' ) ) && ! preg_match( '/\.woocommerce-info(?!:not\(\.woocommerce-message\))/', $rules ), 'the box for an empty list of orders keeps the normal ones', $rules );
+
+// Paper gets no background unless the shopper asks for it, and light text would be lost on it.
+kcp_assert( 1 === preg_match( '/^@media screen\{.*\}\n@media print\{\.kcp-page\{--kcp-color-summary-bg:#ffffff;--kcp-color-summary-text:#14171c;--kcp-color-summary-muted:#69717f\}\}\n$/s', $rules ), 'on paper the summary has the colours of the page', $rules );
+
+// Every background that comes from this setting has to be known to the generator.
+$base  = (string) preg_replace( '#/\*.*?\*/#s', '', (string) file_get_contents( $plugin_dir . '/public/css/kcp-frontend.css' ) );
+$known = $rules . ' .kcp-notice'; // A notice always has a type, and those are in the rules.
+preg_match_all( '/([^{}]+)\{[^{}]*background(?:-color)?:[^;{}]*--kcp-color-summary-bg/', $base, $painted );
+
+foreach ( array_map( 'trim', explode( ',', implode( ',', $painted[1] ) ) ) as $selector ) {
+	preg_match_all( '/\.(?:kcp|woocommerce)-[\w-]+/', $selector, $classes );
+	kcp_assert( array() !== array_filter( $classes[0], static fn( string $name ): bool => 1 === preg_match( '/' . preg_quote( $name, '/' ) . '(?![\w-])/', $known ) ), 'the generator knows the background of ' . $selector );
+}
+
+// White on a dark background. On a medium one the normal text can still be read, and stays.
+foreach ( array( '#12151b' => '#ffffff', '#3a3f48' => '#ffffff', '#777777' => '#14171c' ) as $behind => $expected ) {
+	$rules = kcp_sheet( array( 'color_summary_bg' => $behind, 'color_summary_text' => $behind ) + $dark )[1];
+	kcp_assert( str_contains( $rules, '--kcp-color-text:' . $expected ), 'summary text in the colour of the background ' . $behind . ' becomes ' . $expected, $rules );
+}
+
+$rules = kcp_sheet( $page + array( 'color_summary_bg' => '#ffffff', 'color_summary_text' => '#f2f4f7' ) )[1];
+kcp_assert( str_contains( $rules, '--kcp-color-text:#000000' ), 'and black on a light summary in a dark design', $rules );
+
+kcp_assert( ! str_contains( implode( '', kcp_sheet( array( 'color_summary_bg' => '' ) + $dark ) ), '@media print{.kcp-page{--kcp-color-summary' ), 'an empty summary background changes nothing: what is behind it is not known' );
+
+kcp_assert( '' !== kcp_sheet( array( 'custom_css' => '.kcp-page .promo { color: var(--kcp-color-accent) }' ) + $dark )[1], 'Custom CSS that only uses one of the colours changes nothing' );
+
+$rules = kcp_sheet( array( 'custom_css' => '.kcp-cart__totals-card { background: #fff }' ) + $dark )[1];
+kcp_assert( ! str_contains( $rules, '.kcp-cart__totals-card' ) && str_contains( $rules, '.kcp-classic__panel' ), 'a box that Custom CSS paints itself is left alone', $rules );
+
+echo "\n7. Changing from one preset to another\n";
+
+$named = array();
+foreach ( $presets as $preset ) {
+	foreach ( $preset['values'] as $group => $values ) {
+		$named[ $group ] = array_merge( $named[ $group ] ?? array(), array_filter( array_keys( $values ), static fn( string $key ): bool => str_starts_with( $key, 'color_' ) ) );
+	}
+}
+
+foreach ( $presets as $key => $preset ) {
+	kcp_assert( array() === array_diff( $named['design'], array_keys( $preset['values']['design'] ) ), $key . ' names every colour that another preset names', implode( ', ', array_diff( $named['design'], array_keys( $preset['values']['design'] ) ) ) );
+	kcp_assert( kcp_part( 'contrast', $preset['values']['design']['color_summary_text'], $preset['values']['design']['color_summary_bg'] ) >= 4.5, 'its summary text can be read' );
+}
+
+foreach ( array( 'color_summary_text', 'color_summary_muted' ) as $key ) {
+	kcp_assert( Defaults::schema()['design'][ $key ]['default'] === $presets[ Presets::default_key() ]['values']['design'][ $key ], 'the default preset has the default ' . $key );
+}
+
+$saved = get_option( Settings::OPTION, array() );
+Presets::apply( 'dark-summary' );
+Presets::apply( 'compact-checkout' );
+$stored = get_option( Settings::OPTION, array() );
+kcp_assert( '#1f2328' === $stored['design']['color_summary_text'] && '#6b7280' === $stored['design']['color_summary_muted'], 'no light text is left on the light summary', wp_json_encode( $stored['design'] ) );
+update_option( Settings::OPTION, $saved );
+Settings::flush();
+
+echo "\n8. The line beside the order summary\n";
+
+$sides = array();
+foreach ( array( false, true ) as $reversed ) {
+	Settings::push_overrides( 'checkout', array( 'reverse_columns' => $reversed ) );
+	$sides[] = CSS_Generator::build();
+	Settings::clear_overrides();
+}
+
+$aside = '.kcp-checkout__grid--split:not(#kcp):not(#k)>.kcp-checkout__aside';
+kcp_assert( ! str_contains( $sides[0], $aside . '{padding-inline:0' ), 'stays where it is in the normal order' );
+kcp_assert( str_contains( $sides[1], $aside . '{padding-inline:0 var(--kcp-aside-gap)}' ) && str_contains( $sides[1], $aside . '::after{inset-inline:auto 0}' ), 'moves to the other side of the summary, with the space beside it' );
+kcp_assert( str_contains( $base, '--kcp-aside-gap:' ), 'the space is defined in the stylesheet' );
+kcp_assert( 2 === substr_count( $sides[1], $aside . '{padding-inline-end:0}' ) && ! str_contains( $sides[0], 'padding-inline-end:0}}' ), 'no space is left when the columns are stacked, in both groups of browsers', (string) substr_count( $sides[1], $aside . '{padding-inline-end:0}' ) );
 
 printf(
 	"\n============================\n%d checks, %d failure%s\n\n",

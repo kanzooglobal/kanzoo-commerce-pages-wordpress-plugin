@@ -69,7 +69,8 @@ final class Legal {
 	 * WooCommerce renders its privacy text from `checkout/terms.php`, immediately above the
 	 * Kanzoo legal area. Leaving both in place is the duplicate-legal-paragraph problem
 	 * this system exists to solve, so exactly one of them speaks — and only on the Kanzoo
-	 * checkout. Everywhere else WooCommerce's text is untouched.
+	 * checkout. Everywhere else WooCommerce's text is untouched, also on the page where an
+	 * existing order is paid: that form is WooCommerce's and has no Kanzoo legal area.
 	 *
 	 * @param string $text Privacy text.
 	 * @param string $type Context, for example `checkout`.
@@ -78,7 +79,7 @@ final class Legal {
 	public function filter_privacy_policy_text( $text, $type = '' ): string {
 		$text = (string) $text;
 
-		if ( 'checkout' !== $type || ! Template_Loader::instance()->is_active( 'checkout' ) ) {
+		if ( 'checkout' !== $type || ! Template_Loader::instance()->is_active( 'checkout' ) || is_wc_endpoint_url( 'order-pay' ) ) {
 			return $text;
 		}
 
@@ -311,11 +312,25 @@ final class Legal {
 	 * looking at an empty checkout cannot tell which applies. This turns that into a
 	 * readable answer for the settings screen and System Status.
 	 *
-	 * @return array{shows:bool,reason:string,policies:array<string,array{label:string,url:string}>,unresolved:array<int,string>,consent:string}
+	 * @return array{shows:bool,reason:string,instead:string,policies:array<string,array{label:string,url:string}>,unresolved:array<int,string>,consent:string}
 	 */
 	public function status(): array {
 		$policies   = $this->policies();
+		$message    = $this->message();
+		$has_links  = false !== stripos( $message, '<a ' );
+		$linked     = $policies;
 		$unresolved = array();
+
+		// A sentence of the owner's own can leave a policy out.
+		if ( $has_links ) {
+			foreach ( $policies as $key => $policy ) {
+				if ( ! str_contains( $message, esc_url( $policy['url'] ) ) ) {
+					unset( $linked[ $key ] );
+					/* translators: 1: policy name, 2: a word in curly brackets, for example {privacy}. */
+					$unresolved[] = sprintf( __( '%1$s: your own sentence does not link to it. Write %2$s where the link should appear.', 'kanzoo-commerce-pages' ), $policy['label'], '{' . $key . '}' );
+				}
+			}
+		}
 
 		foreach ( array(
 			'terms'   => array( __( 'Terms & Conditions', 'kanzoo-commerce-pages' ), 'terms_source', 'woocommerce_terms_page_id', __( 'WooCommerce → Settings → Advanced → Terms and conditions', 'kanzoo-commerce-pages' ) ),
@@ -334,6 +349,14 @@ final class Legal {
 			} elseif ( 'custom' === $source ) {
 				/* translators: %s: policy name. */
 				$unresolved[] = sprintf( __( '%s: the chosen page is missing or not published.', 'kanzoo-commerce-pages' ), $label );
+			} elseif ( absint( get_option( $option, 0 ) ) > 0 && get_post( absint( get_option( $option, 0 ) ) ) instanceof \WP_Post ) {
+				$unresolved[] = sprintf(
+					/* translators: 1: policy name, 2: page title, 3: where to set it in wp-admin. */
+					__( '%1$s: the page “%2$s”, set under %3$s, is not published, so customers cannot open it.', 'kanzoo-commerce-pages' ),
+					$label,
+					wp_strip_all_tags( get_the_title( absint( get_option( $option, 0 ) ) ) ),
+					$where
+				);
 			} else {
 				$unresolved[] = sprintf(
 					/* translators: 1: policy name, 2: where to set it in wp-admin. */
@@ -349,40 +372,48 @@ final class Legal {
 		}
 
 		if ( $this->woocommerce_terms_active() ) {
-			$consent = __( 'WooCommerce’s own terms checkbox is enabled, so Kanzoo adds none of its own.', 'kanzoo-commerce-pages' );
+			$consent = __( 'WooCommerce asks customers to accept your terms with its own box, so Kanzoo adds none.', 'kanzoo-commerce-pages' );
 		} elseif ( $this->consent_required() ) {
-			$consent = __( 'A required Kanzoo consent checkbox is shown and validated on the server.', 'kanzoo-commerce-pages' );
+			$consent = __( 'Customers must tick a box from Kanzoo before they can order.', 'kanzoo-commerce-pages' );
 		} else {
-			$consent = __( 'No consent checkbox is shown.', 'kanzoo-commerce-pages' );
+			$consent = __( 'Customers do not have to tick a box.', 'kanzoo-commerce-pages' );
 		}
+
+		$reason = '';
 
 		if ( ! Settings::flag( 'legal', 'show_message' ) ) {
-			return array(
-				'shows'      => false,
-				'reason'     => __( '“Show the legal message above the place order button” is switched off. Updating from a version before 1.3.0 leaves it off on purpose, so an update never adds new wording to a checkout that was already live. Tick it below to turn it on.', 'kanzoo-commerce-pages' ),
-				'policies'   => $policies,
-				'unresolved' => $unresolved,
-				'consent'    => $consent,
-			);
-		}
-
-		if ( ! $policies ) {
-			return array(
-				'shows'      => false,
-				'reason'     => __( 'The message is switched on, but none of the policy sources resolves to a published page, so there is nothing to link to.', 'kanzoo-commerce-pages' ),
-				'policies'   => $policies,
-				'unresolved' => $unresolved,
-				'consent'    => $consent,
-			);
+			$reason = __( '“Show a sentence with links to your policies” is switched off. Updating from a version before 1.3.0 leaves it off on purpose, so an update never adds words to a checkout that was already live. Tick it below to turn it on.', 'kanzoo-commerce-pages' );
+		} elseif ( ! $policies ) {
+			$reason = __( 'The sentence is switched on, but none of your policies has a published page, so there is nothing to link to.', 'kanzoo-commerce-pages' );
+		} elseif ( ! $has_links ) {
+			$reason = __( 'Your own sentence has no link to a published policy page. Write {terms}, {privacy} and {returns} in it where the links should appear.', 'kanzoo-commerce-pages' );
 		}
 
 		return array(
-			'shows'      => true,
-			'reason'     => '',
-			'policies'   => $policies,
+			'shows'      => '' === $reason,
+			'reason'     => $reason,
+			'instead'    => '' === $message ? $this->woocommerce_privacy_note() : '',
+			'policies'   => $linked,
 			'unresolved' => $unresolved,
 			'consent'    => $consent,
 		);
+	}
+
+	/**
+	 * Returns what customers see when Kanzoo prints no sentence: the one of WooCommerce, if any.
+	 *
+	 * @return string
+	 */
+	private function woocommerce_privacy_note(): string {
+		$page_id = function_exists( 'wc_privacy_policy_page_id' ) ? absint( wc_privacy_policy_page_id() ) : 0;
+
+		if ( $page_id < 1 || '' === trim( (string) wc_get_privacy_policy_text( 'checkout' ) ) ) {
+			return '';
+		}
+
+		return 'publish' === get_post_status( $page_id )
+			? __( 'Customers see the privacy sentence of WooCommerce instead.', 'kanzoo-commerce-pages' )
+			: __( 'Customers see the privacy sentence of WooCommerce instead. Its link goes to a page that is not published, so they cannot open it. Publish that page, or choose another one under Settings → Privacy.', 'kanzoo-commerce-pages' );
 	}
 
 	/**

@@ -139,7 +139,18 @@
 
 .kcp-width-full.kcp-page {
 	max-width: none;
-	padding-inline: clamp(16px, 4%, 48px);
+}
+
+/*
+ * The side margin is only for a page that reaches the edges of the window, give or take a
+ * scrollbar. Most themes keep the page away from them already, and a second margin would make
+ * "Full width" narrower than "Contained". Themes do that on the box around the page or on the
+ * page itself, so it is measured here, one box further in.
+ */
+.kcp-width-full > .kcp-fit {
+	--kcp-edge: clamp(16px, 4%, 48px);
+
+	padding-inline: clamp(0px, calc((100% - 100vw + 18px) * 99), var(--kcp-edge));
 }
 
 .kcp-page h1,
@@ -214,7 +225,9 @@
 	position: relative;
 
 	/* Gives way before the product names do, when two columns only just fit. */
-	padding-inline-start: min(var(--kcp-gap), max(20px, calc(var(--kcp-cq) * 20 - 160px)));
+	--kcp-aside-gap: min(var(--kcp-gap), max(20px, calc(var(--kcp-cq) * 20 - 160px)));
+
+	padding-inline-start: var(--kcp-aside-gap);
 	min-height: 100%;
 }
 
@@ -2088,6 +2101,11 @@
 .kcp-page:not(#kcp):not(#k) .kcp-remove:focus {
 	background: var(--kcp-color-error-soft);
 	color: var(--kcp-color-error);
+}
+
+/* WooCommerce's styles for these themes make the cross white, with !important. */
+:is(.kcp-theme-twentyseventeen, .kcp-theme-twentynineteen, .kcp-theme-twentytwenty, .kcp-theme-twentytwentyone) .kcp-remove:not(#kcp):not(#k):hover {
+	color: var(--kcp-color-error) !important;
 }
 
 .kcp-qty:not(#kcp):not(#k) {

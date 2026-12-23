@@ -9,8 +9,10 @@ declare( strict_types = 1 );
 
 namespace Kanzoo\CommercePages\Admin;
 
+use Kanzoo\CommercePages\Defaults;
 use Kanzoo\CommercePages\Page_Manager;
 use Kanzoo\CommercePages\Requirements;
+use Kanzoo\CommercePages\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -18,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
  * Guides the shop owner through page creation and the first design choice.
  *
  * The wizard is entirely optional: everything it does can also be done from the
- * Page Assignment and Presets screens.
+ * Pages and Presets screens.
  */
 final class Wizard {
 
@@ -43,11 +45,18 @@ final class Wizard {
 		}
 
 		$contexts   = Page_Manager::contexts();
-		$pages      = Page_Manager::pages();
-		$candidates = get_pages( array( 'post_status' => array( 'publish', 'draft', 'private' ) ) );
+		$candidates = get_pages(
+			array(
+				'post_status'  => array( 'publish', 'draft', 'private', 'pending', 'future' ),
+				'hierarchical' => false, // Otherwise a page is missing when the page above it is in the trash.
+			)
+		);
 		$presets    = Presets::all();
 		$blocks     = Page_Manager::block_pages();
 		$ready      = Requirements::woocommerce_active();
+
+		// Whoever runs the wizard again, or has a design already, must not lose it by pressing the button.
+		$again = 'yes' === get_option( 'kcp_wizard_complete', 'no' ) || Settings::stored() != Defaults::localized_all(); // phpcs:ignore Universal.Operators.StrictComparisons.LooseNotEqual -- the order of the keys does not matter.
 
 		include KCP_PLUGIN_DIR . 'admin/views/wizard.php';
 	}
@@ -64,7 +73,10 @@ final class Wizard {
 
 		check_admin_referer( 'kcp_wizard' );
 
-		$pages = Page_Manager::pages();
+		Page_Manager::note_own_pages();
+
+		$pages   = Page_Manager::pages();
+		$message = 'pages_saved';
 
 		foreach ( array_keys( Page_Manager::contexts() ) as $context ) {
 			$field  = 'kcp_page_' . $context;
@@ -72,7 +84,9 @@ final class Wizard {
 
 			if ( 'create' === $choice ) {
 				$created = Page_Manager::create_page( $context );
-				if ( ! is_wp_error( $created ) ) {
+				if ( is_wp_error( $created ) ) {
+					$message = 'pages_refused';
+				} else {
 					$pages[ $context ] = $created;
 				}
 				continue;
@@ -81,8 +95,10 @@ final class Wizard {
 			$page_id = absint( $choice );
 
 			if ( $page_id > 0 ) {
-				$adopted = Page_Manager::adopt_page( $context, $page_id );
-				if ( ! is_wp_error( $adopted ) ) {
+				$adopted = Page_Manager::adopt_page( $context, $page_id, ! empty( $_POST['kcp_assign'] ) );
+				if ( is_wp_error( $adopted ) ) {
+					$message = 'pages_refused';
+				} else {
 					$pages[ $context ] = $adopted;
 				}
 			}
@@ -92,12 +108,16 @@ final class Wizard {
 
 		$preset = isset( $_POST['kcp_preset'] ) ? sanitize_key( wp_unslash( (string) $_POST['kcp_preset'] ) ) : '';
 
-		if ( '' !== $preset ) {
-			Presets::apply( $preset );
+		if ( isset( Presets::all()[ $preset ] ) ) {
+			Settings::undoable( 'wizard', static fn(): bool => Presets::apply( $preset ) );
+
+			$message = 'pages_saved' === $message ? 'wizard_done' : $message;
 		}
 
 		if ( ! empty( $_POST['kcp_assign'] ) ) {
 			Page_Manager::assign_to_woocommerce();
+
+			$message = 'pages_refused' !== $message ? Tools::after_assigning( $pages, $message ) : $message;
 		}
 
 		update_option( 'kcp_wizard_complete', 'yes', false );
@@ -107,7 +127,7 @@ final class Wizard {
 			add_query_arg(
 				array(
 					'page'        => Admin::MENU_SLUG,
-					'kcp_message' => 'pages_saved',
+					'kcp_message' => $message,
 				),
 				admin_url( 'admin.php' )
 			)

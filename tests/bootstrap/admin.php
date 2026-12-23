@@ -23,6 +23,8 @@ function wp_style_is( $handle, $list = 'enqueued' ) { return false; }
 function wp_script_is( $handle, $list = 'enqueued' ) { return false; }
 function wp_add_inline_style( $handle, $css ) {}
 function wp_styles() { return new class { public $queue = array(); public $registered = array(); }; }
+function add_settings_error( $setting, $code, $message, $type = 'error' ) { $GLOBALS['kcp_settings_errors'][] = compact( 'setting', 'code', 'message', 'type' ); }
+function get_settings_errors( $setting = '' ) { return array_values( array_filter( $GLOBALS['kcp_settings_errors'] ?? array(), static fn( $e ) => '' === $setting || $setting === $e['setting'] ) ); }
 function submit_button( $text = '', ...$rest ) { echo '<button type="submit">' . $text . '</button>'; }
 function settings_fields( $group ) { echo '<input type="hidden" name="option_page" value="' . $group . '" />'; }
 function checked( $checked, $current = true, $echo = true ) {
@@ -42,7 +44,9 @@ function wp_safe_redirect( $url, $status = 302 ) { return true; }
 function wp_die( $message = '', $code = 0 ) { throw new RuntimeException( 'wp_die: ' . ( is_string( $message ) ? $message : '' ) ); }
 function wp_send_json_success( $data = null, $code = null ) {}
 function wp_send_json_error( $data = null, $code = null ) {}
-function wp_get_attachment_image( ...$args ) { return ''; }
+function wp_get_attachment_image( ...$args ) { $GLOBALS['kcp_stub_image'] = $args; return ''; }
+function wp_get_attachment_image_src( $id, $size = 'thumbnail' ) { return $GLOBALS['kcp_scenario'][ 'medium' === $size ? 'logo_medium' : 'logo_file' ] ?? false; }
+function image_get_intermediate_size( $id, $size = 'thumbnail' ) { return $GLOBALS['kcp_scenario']['logo_thumbnail'] ?? false; }
 function wp_get_attachment_image_url( ...$args ) { return ''; }
 function wpautop( $text, $br = true ) { return '<p>' . $text . '</p>'; }
 function wptexturize( $text ) { return $text; }

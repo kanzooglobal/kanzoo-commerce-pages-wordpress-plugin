@@ -68,11 +68,11 @@ final class System_Status {
 	 * @return array<string,mixed>
 	 */
 	private static function pages(): array {
-		$rows  = array();
-		$pages = Page_Manager::pages();
+		$rows = array();
 
 		foreach ( Page_Manager::contexts() as $context => $config ) {
-			$page_id = $pages[ $context ] ?? 0;
+			$page_id = Page_Manager::page_id( $context );
+			$page_id = $page_id > 0 ? $page_id : Page_Manager::chosen_page( $context );
 			$title   = $page_id > 0 ? get_the_title( $page_id ) : '';
 
 			$value = $page_id > 0
@@ -81,11 +81,13 @@ final class System_Status {
 				: __( 'Not set', 'kanzoo-commerce-pages' );
 
 			if ( $page_id > 0 ) {
-				$post      = get_post( $page_id );
-				$has_short = $post instanceof \WP_Post && has_shortcode( (string) $post->post_content, $config['shortcode'] );
-				$value    .= $has_short
-					? ' — ' . __( 'shortcode present', 'kanzoo-commerce-pages' )
-					: ' — ' . __( 'shortcode MISSING', 'kanzoo-commerce-pages' );
+				if ( ! Page_Manager::page_exists( $page_id ) ) {
+					$value .= ' — ' . __( 'deleted or in the trash', 'kanzoo-commerce-pages' );
+				} elseif ( Assets::has_kanzoo_shortcode( $page_id, $config['shortcode'] ) ) {
+					$value .= ' — ' . __( 'shortcode present', 'kanzoo-commerce-pages' );
+				} elseif ( 'assign' === Page_Manager::mode() ) {
+					$value .= ' — ' . __( 'shortcode MISSING', 'kanzoo-commerce-pages' );
+				}
 			}
 
 			/* translators: %s: page label. */
@@ -101,11 +103,11 @@ final class System_Status {
 			}
 		}
 
-		$rows[ __( 'Replacement mode', 'kanzoo-commerce-pages' ) ] = 'assign' === Page_Manager::mode()
-			? __( 'Page assignment (Method A)', 'kanzoo-commerce-pages' )
-			: __( 'Content replacement (Method B)', 'kanzoo-commerce-pages' );
+		$rows[ __( 'How the shop gets the Kanzoo pages', 'kanzoo-commerce-pages' ) ] = 'assign' === Page_Manager::mode()
+			? __( 'With a shortcode on the page', 'kanzoo-commerce-pages' )
+			: __( 'Without a shortcode', 'kanzoo-commerce-pages' );
 
-		$rows[ __( 'Kanzoo pages active', 'kanzoo-commerce-pages' ) ] = Page_Manager::is_assigned()
+		$rows[ __( 'Kanzoo pages active', 'kanzoo-commerce-pages' ) ] = Page_Manager::shop_shows_kanzoo()
 			? __( 'Yes', 'kanzoo-commerce-pages' )
 			: __( 'No', 'kanzoo-commerce-pages' );
 
@@ -186,14 +188,14 @@ final class System_Status {
 		return array(
 			'label' => __( 'Checkout setup', 'kanzoo-commerce-pages' ),
 			'rows'  => array(
-				__( 'Checkout layout', 'kanzoo-commerce-pages' ) => $checkout instanceof \Kanzoo\CommercePages\Checkout\Checkout
+				__( 'Checkout design', 'kanzoo-commerce-pages' ) => $checkout instanceof \Kanzoo\CommercePages\Checkout\Checkout
 					? ( $checkout->is_classic_layout()
 						? __( 'Classic', 'kanzoo-commerce-pages' )
 						: __( 'Modern', 'kanzoo-commerce-pages' ) )
 					: $unset,
-				__( 'Name field mode', 'kanzoo-commerce-pages' ) => 'full' === Settings::get( 'checkout', 'name_mode', 'first_last' )
-					? __( 'Single full name field', 'kanzoo-commerce-pages' )
-					: __( 'First name + last name', 'kanzoo-commerce-pages' ),
+				__( 'Name', 'kanzoo-commerce-pages' ) => 'full' === Settings::get( 'checkout', 'name_mode', 'first_last' )
+					? __( 'One field: full name', 'kanzoo-commerce-pages' )
+					: __( 'Two fields: first name and last name', 'kanzoo-commerce-pages' ),
 				__( 'Policies linked at checkout', 'kanzoo-commerce-pages' ) => $linked,
 				__( 'Consent mechanism', 'kanzoo-commerce-pages' ) => $consent,
 				__( 'Total shown in place order button', 'kanzoo-commerce-pages' ) => Settings::flag( 'checkout', 'button_show_total' )
@@ -374,7 +376,21 @@ final class System_Status {
 			$warnings[] = __( 'WooCommerce is not active. The Kanzoo interfaces cannot render.', 'kanzoo-commerce-pages' );
 		}
 
+		foreach ( Page_Manager::contexts() as $context => $config ) {
+			if ( '' !== $config['wc_option'] && Page_Manager::shows_both( absint( get_option( $config['wc_option'], 0 ) ), $context ) ) {
+				$warnings[] = sprintf(
+					/* translators: %s: page label. */
+					__( 'The %s page shows two versions, one below the other: the one of WooCommerce and the one of Kanzoo. Open the Pages screen, choose the page, tick the box below the list and save. Then only the one of Kanzoo stays.', 'kanzoo-commerce-pages' ),
+					$config['label']
+				);
+			}
+		}
+
 		foreach ( Page_Manager::block_pages() as $page ) {
+			if ( Page_Manager::shows_both( (int) $page['page_id'], (string) $page['context'] ) ) {
+				continue;
+			}
+
 			$warnings[] = sprintf(
 				/* translators: 1: page label, 2: block name. */
 				__( 'The %1$s page uses the %2$s block. Replacing it with a Kanzoo page will disable the block based experience on that page.', 'kanzoo-commerce-pages' ),
@@ -386,18 +402,46 @@ final class System_Status {
 		$pages = Page_Manager::pages();
 		foreach ( Page_Manager::contexts() as $context => $config ) {
 			$page_id = $pages[ $context ] ?? 0;
+
 			if ( $page_id < 1 ) {
 				continue;
 			}
-			$post = get_post( $page_id );
-			if ( ! $post instanceof \WP_Post || ! has_shortcode( (string) $post->post_content, $config['shortcode'] ) ) {
+
+			if ( Page_Manager::keeps_woocommerce( $context ) ) {
+				if ( Page_Manager::shop_shows_kanzoo() ) {
+					$warnings[] = sprintf(
+						/* translators: %s: page label. */
+						__( 'The %s page shows WooCommerce’s own version at the moment. To change that, open the Pages screen and choose “Use the Kanzoo pages in the shop”.', 'kanzoo-commerce-pages' ),
+						$config['label']
+					);
+				}
+
+				continue;
+			}
+
+			if ( ! Page_Manager::page_exists( $page_id ) ) {
 				$warnings[] = sprintf(
-					/* translators: 1: page label, 2: shortcode. */
-					__( 'The %1$s page no longer contains the %2$s shortcode. Use Tools → Regenerate missing pages to restore it.', 'kanzoo-commerce-pages' ),
+					/* translators: %s: page label. */
+					__( 'The Kanzoo page for “%s” is deleted or in the trash. Tools → Regenerate missing pages makes a new one.', 'kanzoo-commerce-pages' ),
+					$config['label']
+				);
+			} elseif ( Page_Manager::needs_shortcode( $page_id, $context ) || ( 'assign' === Page_Manager::mode() && ! Assets::has_kanzoo_shortcode( $page_id, $config['shortcode'] ) ) ) {
+				$warnings[] = sprintf(
+					Page_Manager::needs_shortcode( $page_id, $context )
+						/* translators: 1: page label, 2: shortcode. */
+						? __( 'The %1$s page does not contain the %2$s shortcode. Open the page in your page builder and put it in a shortcode element.', 'kanzoo-commerce-pages' )
+						/* translators: 1: page label, 2: shortcode. */
+						: __( 'The %1$s page no longer contains the %2$s shortcode. Use Tools → Regenerate missing pages to restore it.', 'kanzoo-commerce-pages' ),
 					$config['label'],
 					'[' . $config['shortcode'] . ']'
 				);
 			}
+		}
+
+		$chosen = array_filter( array( Page_Manager::chosen_page( 'cart' ), Page_Manager::chosen_page( 'checkout' ), Page_Manager::chosen_page( 'myaccount' ) ) );
+
+		if ( ( $chosen || array_filter( array_diff_key( $pages, array( 'tracking' => 0 ) ) ) ) && Requirements::woocommerce_active() && ! Page_Manager::shop_shows_kanzoo() ) {
+			$warnings[] = __( 'Your shop does not use the Kanzoo pages at the moment, so customers see other cart and checkout pages. To change that, open the Pages screen and choose “Use the Kanzoo pages in the shop”.', 'kanzoo-commerce-pages' );
 		}
 
 		if ( ! CSS_Generator::cache_writable() ) {

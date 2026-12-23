@@ -10,10 +10,12 @@
  * @var array<string,array<string,mixed>>  $presets    Design presets.
  * @var array<int,array<string,mixed>>     $blocks     Pages using WooCommerce blocks.
  * @var bool                               $ready      Whether WooCommerce is active.
+ * @var bool                               $again      Whether there is a design to keep.
  */
 
 use Kanzoo\CommercePages\Admin\Admin;
 use Kanzoo\CommercePages\Admin\Presets;
+use Kanzoo\CommercePages\Page_Manager;
 
 defined( 'ABSPATH' ) || exit;
 ?>
@@ -44,7 +46,7 @@ defined( 'ABSPATH' ) || exit;
 					</li>
 				<?php endforeach; ?>
 			</ul>
-			<p><?php esc_html_e( 'Kanzoo renders the classic WooCommerce interfaces. If you assign Kanzoo pages, the block based cart or checkout is no longer used — but the original page is kept and can be restored from Tools at any time.', 'kanzoo-commerce-pages' ); ?></p>
+			<p><?php esc_html_e( 'Kanzoo renders the classic WooCommerce interfaces. If you assign Kanzoo pages, the block based cart or checkout is no longer used — but the original page is kept and you can go back to it on the Pages screen at any time.', 'kanzoo-commerce-pages' ); ?></p>
 		</div>
 	<?php endif; ?>
 
@@ -58,7 +60,7 @@ defined( 'ABSPATH' ) || exit;
 		<table class="form-table kcp-form-table" role="presentation">
 			<tbody>
 				<?php foreach ( $contexts as $kcp_key => $kcp_config ) : ?>
-					<?php $kcp_current = $pages[ $kcp_key ] ?? 0; ?>
+					<?php $kcp_current = Page_Manager::chosen_page( $kcp_key ); ?>
 					<tr>
 						<th scope="row">
 							<label for="kcp-wizard-<?php echo esc_attr( $kcp_key ); ?>"><?php echo esc_html( $kcp_config['label'] ); ?></label>
@@ -71,10 +73,9 @@ defined( 'ABSPATH' ) || exit;
 									<option value="<?php echo esc_attr( (string) $kcp_candidate->ID ); ?>" <?php selected( $kcp_current, $kcp_candidate->ID ); ?>>
 										<?php
 										printf(
-											/* translators: 1: page title, 2: page id. */
-											esc_html__( 'Use “%1$s” (#%2$d)', 'kanzoo-commerce-pages' ),
-											esc_html( $kcp_candidate->post_title ),
-											(int) $kcp_candidate->ID
+											/* translators: %s: page title and number. */
+											esc_html__( 'Use %s', 'kanzoo-commerce-pages' ),
+											esc_html( Page_Manager::choice_label( $kcp_candidate ) )
 										);
 										?>
 									</option>
@@ -92,9 +93,17 @@ defined( 'ABSPATH' ) || exit;
 		<fieldset class="kcp-radio-list">
 			<legend class="screen-reader-text"><?php esc_html_e( 'Design preset', 'kanzoo-commerce-pages' ); ?></legend>
 
+			<?php if ( $again ) : ?>
+				<label>
+					<input type="radio" name="kcp_preset" value="" checked />
+					<strong><?php esc_html_e( 'Keep my present design', 'kanzoo-commerce-pages' ); ?></strong>
+					<span class="description"><?php esc_html_e( 'Changes no color, size or layout. Choose one of the designs below only if you want to replace yours.', 'kanzoo-commerce-pages' ); ?></span>
+				</label>
+			<?php endif; ?>
+
 			<?php foreach ( $presets as $kcp_key => $kcp_preset ) : ?>
 				<label>
-					<input type="radio" name="kcp_preset" value="<?php echo esc_attr( (string) $kcp_key ); ?>" <?php checked( $kcp_key, Presets::default_key() ); ?> />
+					<input type="radio" name="kcp_preset" value="<?php echo esc_attr( (string) $kcp_key ); ?>" <?php checked( ! $again && Presets::default_key() === $kcp_key ); ?> />
 					<strong><?php echo esc_html( (string) $kcp_preset['label'] ); ?></strong>
 					<span class="description"><?php echo esc_html( (string) $kcp_preset['description'] ); ?></span>
 				</label>
@@ -105,7 +114,7 @@ defined( 'ABSPATH' ) || exit;
 
 		<p>
 			<label>
-				<input type="checkbox" name="kcp_assign" value="1" checked />
+				<input type="checkbox" name="kcp_assign" value="1" <?php checked( ! $again || Page_Manager::uses_all_chosen() ); ?> />
 				<?php esc_html_e( 'Use the Kanzoo pages as the WooCommerce cart, checkout and account pages', 'kanzoo-commerce-pages' ); ?>
 			</label>
 		</p>

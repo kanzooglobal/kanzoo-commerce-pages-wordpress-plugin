@@ -78,7 +78,7 @@ class WC_Checkout {
 	public function checkout_form_billing() { echo "<!-- WC core billing form -->"; }
 	public function checkout_form_shipping() { echo "<!-- WC core shipping form -->"; }
 	public function is_registration_enabled() { return false; }
-	public function is_registration_required() { return false; }
+	public function is_registration_required() { return ! empty( $GLOBALS['kcp_scenario']['registration_required'] ); }
 	public function get_value( $key ) { return ''; }
 	public function get_checkout_fields( $fieldset = '' ) {
 		$address = static function ( $prefix ) {
@@ -257,3 +257,4 @@ function is_cart() { return (bool) kcp_request( 'is_cart' ); }
 function is_checkout() { return (bool) kcp_request( 'is_checkout' ); }
 function is_account_page() { return (bool) kcp_request( 'is_account_page' ); }
 function is_order_received_page() { return (bool) kcp_request( 'is_order_received_page' ); }
+function is_wc_endpoint_url( $endpoint = '' ) { return '' !== $endpoint && kcp_request( 'endpoint' ) === $endpoint; }

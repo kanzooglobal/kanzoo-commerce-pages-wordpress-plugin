@@ -109,7 +109,7 @@ final class Preview {
 	/**
 	 * Returns the views offered on a settings screen.
 	 *
-	 * @param string $group Settings group.
+	 * @param string $group Settings screen.
 	 * @return array<int,string>
 	 */
 	public static function views_for( string $group ): array {
@@ -126,9 +126,9 @@ final class Preview {
 	}
 
 	/**
-	 * Returns what the settings screen needs to show the previews of a group.
+	 * Returns what a settings screen needs to show its previews.
 	 *
-	 * @param string $group Settings group.
+	 * @param string $group Settings screen.
 	 * @return array<string,mixed>
 	 */
 	public static function config( string $group ): array {
@@ -145,6 +145,7 @@ final class Preview {
 			'option'  => Settings::OPTION,
 			'views'   => $views,
 			'show'    => 'legal' === $group ? '.kcp-legal, .kcp-place-order' : '',
+			'cssVars' => self::css_variables(),
 			'i18n'    => array(
 				'loading'  => __( 'Loading the preview…', 'kanzoo-commerce-pages' ),
 				'updating' => __( 'Updating the preview…', 'kanzoo-commerce-pages' ),
@@ -166,6 +167,30 @@ final class Preview {
 				),
 			),
 		);
+	}
+
+	/**
+	 * Returns the custom property that each field sets, by the id of the field.
+	 *
+	 * The preview shows these at once, without loading the page again.
+	 *
+	 * @return array<string,array{name:string,unit:string}>
+	 */
+	private static function css_variables(): array {
+		$variables = array();
+
+		foreach ( Defaults::schema() as $group => $fields ) {
+			foreach ( $fields as $key => $field ) {
+				if ( isset( $field['css_var'] ) ) {
+					$variables[ 'kcp-' . $group . '-' . $key ] = array(
+						'name' => $field['css_var'],
+						'unit' => (string) ( $field['unit'] ?? '' ),
+					);
+				}
+			}
+		}
+
+		return $variables;
 	}
 
 	/**
@@ -241,7 +266,7 @@ final class Preview {
 				continue;
 			}
 
-			if ( 'content' === Page_Manager::mode() || Assets::has_kanzoo_shortcode( $candidate, $config['shortcode'] ) ) {
+			if ( Page_Manager::shows_kanzoo( $candidate, $context ) ) {
 				$found = $candidate;
 				break;
 			}
@@ -280,7 +305,7 @@ final class Preview {
 		$token = Preview\Draft::token( $_POST );
 		$form  = isset( $_POST[ Settings::OPTION ] ) && is_array( $_POST[ Settings::OPTION ] ) ? wp_unslash( $_POST[ Settings::OPTION ] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Draft::store() sanitises it against the settings schema.
 
-		if ( '' === $token || ! self::views_for( $group ) || ! Preview\Draft::store( $token, $group, $form[ $group ] ?? array() ) ) {
+		if ( '' === $token || ! self::views_for( $group ) || ! Preview\Draft::store( $token, $form ) ) {
 			wp_send_json_error( null, 400 );
 		}
 

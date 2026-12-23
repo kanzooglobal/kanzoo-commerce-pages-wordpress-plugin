@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.1
 WC requires at least: 8.0
 WC tested up to: 11.4
-Stable tag: 1.4.0
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -35,6 +35,7 @@ High-Performance Order Storage all run through unmodified WooCommerce code.
 * A full design system in the admin: colours, typography, spacing, radii, shadows, layout widths and custom CSS.
 * Six original presets: Modern Split, Minimal Checkout, Soft Commerce, Compact Checkout, Premium Editorial and Dark Summary.
 * A live preview of your real page at desktop, tablet and phone widths.
+* Settings in plain words, in sections, showing only what counts for your shop, with Undo for large changes.
 
 **Shortcodes**
 
@@ -49,7 +50,7 @@ High-Performance Order Storage all run through unmodified WooCommerce code.
 1. Upload the `kanzoo-commerce-pages` folder to `/wp-content/plugins/`, or install the ZIP from Plugins → Add New → Upload Plugin.
 2. Activate the plugin.
 3. The setup wizard opens automatically. Create or pick a page for each interface, choose a preset, and decide whether WooCommerce should use the Kanzoo pages.
-4. Fine tune the design under Kanzoo Commerce → Global Design and the per interface screens.
+4. Fine tune the design under Kanzoo Commerce → Design, and each page on its own screen.
 
 Your original WooCommerce page settings are snapshotted before anything is replaced, and can
 be restored with one click from Kanzoo Commerce → Pages. No page is ever deleted.
@@ -102,7 +103,9 @@ CRUD objects such as `wc_get_order()` and `wc_get_orders()`.
 
 = What happens when I deactivate the plugin? =
 
-The original WooCommerce page assignments are restored automatically. Nothing is deleted.
+The shop goes back to the WooCommerce pages it used before, automatically. Where the Kanzoo shortcode
+took the place of WooCommerce's cart or checkout on a page, the old content of that page comes back.
+Nothing is deleted.
 
 = What happens when I delete the plugin? =
 
@@ -115,9 +118,29 @@ and customer data are never deleted in any case.
 2. The cart with stepper quantity controls and sticky totals.
 3. The My Account dashboard with summary cards.
 4. Order tracking with the status timeline.
-5. The admin design screen with the live preview.
+5. The design screen with the live preview.
 
 == Changelog ==
+
+= 1.5.0 =
+* Changed: the settings are in sections, in plain words, the most used ones first. Settings that have no
+  effect in your shop are hidden, with the reason.
+* Added: Undo for a reset, a preset, an import and the setup wizard.
+* Added: remarks where WooCommerce or the shortcode on your page decides instead of the setting.
+* Added: "Not saved yet" with Undo changes, and a warning before you leave with unsaved changes.
+* Fixed: the Pages screen was empty since 1.0.0.
+* Fixed: choosing an existing page could show two checkouts, one below the other. "Go back to the earlier
+  pages" and switching the plugin off bring the old content of the page back.
+* Fixed: switching the plugin off left shops with the shortcodes in Elementor pages without a checkout. The
+  earlier WooCommerce pages are used for that time, and the Kanzoo pages again afterwards.
+* Fixed: running the setup wizard again replaced your design without asking.
+* Fixed: a greeting with a percent sign could stop every My Account page.
+* Fixed: the shipping calculator disappeared from the cart after a quantity was changed.
+* Fixed: Google fonts with a space in the name were never loaded.
+* Fixed: texts could not be read on a dark summary color, and white text stayed after Dark Summary.
+* Fixed: the checkout logo ignored its width in some themes, and SVG logos were not visible.
+* Fixed: a customer's order note on the tracking page is shown only to that customer, logged in.
+* The full list is in CHANGELOG.md.
 
 = 1.4.0 =
 * Fixed: WooCommerce's "I have read and agree to the terms" box could not be ticked. Shops with a
@@ -250,6 +273,10 @@ and customer data are never deleted in any case.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.5.0 =
+The settings are arranged anew in plain words; no setting changes by updating. The Pages screen, which was
+always empty, works, and choosing an existing page no longer shows two checkouts.
 
 = 1.4.0 =
 Shops with a Terms page set in WooCommerce could not take orders: update soon. If you styled Kanzoo

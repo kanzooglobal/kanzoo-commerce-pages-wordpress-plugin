@@ -47,6 +47,14 @@ if ( $kcp_show_downloads ) {
 		)
 	);
 }
+
+// On the tracking page a setting decides about the customer's note, and the page has a block for it.
+$kcp_note     = $kcp_order->get_customer_note();
+$kcp_tracking = \Kanzoo\CommercePages\Template_Loader::instance()->is_active( 'tracking' ) ? kcp_controller( 'tracking' ) : null;
+
+if ( $kcp_tracking instanceof \Kanzoo\CommercePages\Tracking\Tracking && ! $kcp_tracking->note_belongs_in_table( $kcp_order ) ) {
+	$kcp_note = '';
+}
 ?>
 <section class="woocommerce-order-details kcp-order-details">
 	<?php do_action( 'woocommerce_order_details_before_order_table', $kcp_order ); ?>
@@ -93,10 +101,10 @@ if ( $kcp_show_downloads ) {
 				</tr>
 			<?php endforeach; ?>
 
-			<?php if ( $kcp_order->get_customer_note() ) : ?>
+			<?php if ( $kcp_note ) : ?>
 				<tr class="kcp-order-details__note">
 					<th scope="row"><?php esc_html_e( 'Note', 'kanzoo-commerce-pages' ); ?></th>
-					<td><?php echo wp_kses_post( nl2br( wptexturize( $kcp_order->get_customer_note() ) ) ); ?></td>
+					<td><?php echo wp_kses_post( nl2br( wptexturize( $kcp_note ) ) ); ?></td>
 				</tr>
 			<?php endif; ?>
 

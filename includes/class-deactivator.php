@@ -14,9 +14,9 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Runs once when the plugin is deactivated.
  *
- * Deactivation restores the original WooCommerce page assignments so the shop keeps
- * working with the stock interfaces. No pages, orders, customers or settings are
- * deleted here.
+ * Deactivation restores the original WooCommerce page assignments, and WooCommerce's cart and
+ * checkout on pages where our shortcode took their place, so the shop keeps working. No pages,
+ * orders, customers or settings are deleted here.
  */
 final class Deactivator {
 
@@ -26,9 +26,7 @@ final class Deactivator {
 	 * @return void
 	 */
 	public static function deactivate(): void {
-		if ( Page_Manager::is_assigned() ) {
-			Page_Manager::restore_original_pages();
-		}
+		Page_Manager::leave_shop();
 
 		CSS_Generator::clear_cache();
 		delete_option( 'kcp_activation_redirect' );

@@ -44,6 +44,34 @@ final class CSS_Generator {
 	private const CSS_STRING = '"(?:[^"\\\\\n]++|\\\\.)*+"|\'(?:[^\'\\\\\n]++|\\\\.)*+\'';
 
 	/**
+	 * The column of the order summary in the Modern layout.
+	 */
+	private const SPLIT_ASIDE = '.kcp-checkout__grid--split:not(#kcp):not(#k)>.kcp-checkout__aside';
+
+	/**
+	 * Boxes painted with the summary background. A text in them has to be readable on it.
+	 *
+	 * The box for an empty list of orders is an info and a message at once, with the background of
+	 * the message.
+	 */
+	private const SUMMARY_BOXES = array( '.kcp-summary', '.kcp-cart__totals-card', '.kcp-classic__panel', '.kcp-classic__login', '.kcp-login-panel', '.kcp-tracking__summary', '.kcp-thankyou__head', '.kcp-notice--info', '.woocommerce-info:not(.woocommerce-message)' );
+
+	/**
+	 * Other parts with that background: table heads, and what gets it under the mouse or the Tab key.
+	 */
+	private const SUMMARY_SPOTS = array( '.kcp-orders thead th', '.kcp-order-details__table thead th', '.kcp-checkout__inner>#order_review>.shop_table thead th', '.kcp-button--secondary:hover', '.kcp-button--secondary:focus', '.kcp-qty__button:hover', '.kcp-qty__button:focus', '.kcp-account-nav__item:not(.is-active) .kcp-account-nav__link:hover', '.kcp-account-nav__item:not(.is-active) .kcp-account-nav__link:focus' );
+
+	/**
+	 * Parts inside those boxes with a background of their own, which keep the normal colours.
+	 */
+	private const SUMMARY_INSETS = array( '.kcp-radio-group', '.kcp-payment__methods', '.payment_box', '.kcp-line__media', '.kcp-coupon__item', '.kcp-badge', '.kcp-thankyou__icon', '.kcp-notice--error', '.kcp-notice--success', '.kcp-notice--warning', '.woocommerce-error', '.woocommerce-message' );
+
+	/**
+	 * The fields in them, and the small labels that lie on a field.
+	 */
+	private const SUMMARY_FIELDS = array( 'input:not([type="checkbox"]):not([type="radio"])', 'select', 'textarea', '.select2-container', '.form-row label:not(.kcp-checkbox):not(.checkbox):not(.radio):not(.woocommerce-form__label-for-checkbox)' );
+
+	/**
 	 * Font stacks keyed by the font_family setting.
 	 *
 	 * @return array<string,string>
@@ -90,7 +118,7 @@ final class CSS_Generator {
 
 		if ( 'webfont' === $choice ) {
 			$family = trim( (string) ( $design['google_font_family'] ?? '' ) );
-			if ( '' !== $family && ! empty( $design['google_font_enable'] ) ) {
+			if ( '' !== $family && Sanitizer::bool( $design['google_font_enable'] ?? false ) ) {
 				return '"' . self::clean_font_stack( $family ) . '", ' . $stacks['system'];
 			}
 			return $stacks['system'];
@@ -164,9 +192,10 @@ final class CSS_Generator {
 		}
 		$css .= "}\n";
 
+		$css .= self::summary_css( $vars, (string) ( $design['custom_css'] ?? '' ) );
 		$css .= self::layout_css( $settings );
 		$css .= self::background_css( $checkout );
-		$css .= self::responsive_css( (int) $design['mobile_breakpoint'] );
+		$css .= self::responsive_css( (int) $design['mobile_breakpoint'], Sanitizer::bool( $checkout['reverse_columns'] ?? false ) );
 
 		$custom = trim( (string) ( $design['custom_css'] ?? '' ) );
 		if ( '' !== $custom ) {
@@ -315,11 +344,14 @@ final class CSS_Generator {
 		if ( ! empty( $settings['checkout']['reverse_columns'] ) ) {
 			$css .= ".kcp-checkout__grid{direction:rtl}\n.kcp-checkout__grid>*{direction:ltr}\n";
 			$css .= ".kcp-rtl .kcp-checkout__grid{direction:ltr}\n.kcp-rtl .kcp-checkout__grid>*{direction:rtl}\n";
+
+			// The line and the space beside it stay between the columns when these change places.
+			$css .= self::SPLIT_ASIDE . "{padding-inline:0 var(--kcp-aside-gap)}\n" . self::SPLIT_ASIDE . "::after{inset-inline:auto 0}\n";
 		}
 
 		$logo_width = absint( $settings['checkout']['logo_width'] ?? 0 );
 		if ( $logo_width > 0 ) {
-			$css .= '.kcp-checkout__logo img{max-width:' . $logo_width . "px}\n";
+			$css .= '.kcp-checkout__logo img{max-width:min(100%,' . $logo_width . "px)}\n";
 		}
 
 		if ( ! empty( $settings['design']['style_isolation'] ) ) {
@@ -329,6 +361,113 @@ final class CSS_Generator {
 		}
 
 		return $css;
+	}
+
+	/**
+	 * Makes text readable where it stands on the summary background.
+	 *
+	 * That background is not only behind the order summary, which has text colours of its own, but
+	 * also behind the parts listed at the top, which use the normal ones. On a dark summary those
+	 * are dark on dark. Shops where they can be read get nothing from here.
+	 *
+	 * @since 1.5.0
+	 *
+	 * @param array<string,string> $vars   Custom properties of the page.
+	 * @param string               $custom The shop's Custom CSS.
+	 * @return string
+	 */
+	private static function summary_css( array $vars, string $custom ): string {
+		// A shop that sets these itself shows other colours than its settings say.
+		if ( 1 === preg_match( '/--kcp-color-[\w-]+\s*:/', $custom ) ) {
+			return '';
+		}
+
+		$colour = static fn( string $name ): string => (string) ( $vars[ '--kcp-color-' . $name ] ?? '' );
+		$behind = $colour( 'summary-bg' );
+		$lost   = false;
+
+		foreach ( array( 'text' => 3, 'heading' => 3, 'muted' => 2 ) as $name => $least ) {
+			// A colour that is just as pale on the page was meant to be pale.
+			$on_page = max( self::contrast( $colour( $name ), $colour( 'page-bg' ) ), self::contrast( $colour( $name ), $colour( 'content-bg' ) ) );
+			$lost    = $lost || ( $on_page >= 3 && self::contrast( $colour( $name ), $behind ) < $least );
+		}
+
+		if ( ! $lost ) {
+			return '';
+		}
+
+		$first = static function ( array $names, string $otherwise ) use ( $colour, $behind ): string {
+			foreach ( $names as $name ) {
+				if ( self::contrast( $colour( $name ), $behind ) >= 3 ) {
+					return $colour( $name );
+				}
+			}
+
+			return $otherwise;
+		};
+
+		$text  = $first( array( 'summary-text', 'text' ), self::contrast( '#ffffff', $behind ) > self::contrast( '#000000', $behind ) ? '#ffffff' : '#000000' );
+		$muted = self::lift( $first( array( 'summary-muted', 'muted' ), self::mix( $text, $behind, 0.3 ) ), $text, $behind );
+		$spots = array(
+			'--kcp-color-text'  => $text,
+			'--kcp-color-muted' => $muted,
+		);
+		$boxes = array(
+			'--kcp-color-heading'   => $first( array( 'heading' ), $text ),
+			'--kcp-color-secondary' => $muted,
+		);
+
+		foreach ( array( 'accent', 'error', 'success', 'warning' ) as $name ) {
+			$boxes[ '--kcp-color-' . $name ] = self::lift( $colour( $name ), $text, $behind );
+		}
+
+		if ( self::contrast( $colour( 'border' ), $behind ) < 1.2 ) {
+			$boxes['--kcp-color-border']      = self::mix( $text, $behind, 0.8 );
+			$boxes['--kcp-color-border-soft'] = self::mix( $text, $behind, 0.9 );
+		}
+
+		$normal = array_intersect_key( $vars, $spots + $boxes );
+
+		$boxes['--kcp-color-summary-text']  = $text;
+		$boxes['--kcp-color-summary-muted'] = $muted;
+		$boxes['color']                     = 'var(--kcp-color-text)';
+
+		// A shop that gave a box another background itself has chosen its text colour for that one.
+		$list = implode(
+			',',
+			array_filter(
+				self::SUMMARY_BOXES,
+				static fn( string $box ): bool => 1 !== preg_match( '/' . preg_quote( explode( ':', $box )[0], '/' ) . '(?![\w-])[^\s,{}>+~]*\s*(?:,[^{}]*)?\{[^{}]*\bbackground/i', $custom )
+			)
+		);
+		$rule = static function ( string $selector, array $values ): string {
+			$css = '';
+			foreach ( $values as $name => $value ) {
+				$css .= $name . ':' . $value . ';';
+			}
+
+			return ':where(' . self::SCOPE . ' ' . $selector . ')' . self::WEIGHT . '{' . rtrim( $css, ';' ) . "}\n";
+		};
+		$inset = implode( ',', self::SUMMARY_INSETS );
+
+		$css  = $rule( ':where(' . $list . ',' . implode( ',', self::SUMMARY_SPOTS ) . ')', $spots );
+		$css .= $rule( ':where(' . $list . ')', $boxes );
+		$css .= $rule( ':where(' . $list . ') :where(' . $inset . ',' . implode( ',', self::SUMMARY_FIELDS ) . ')', $normal );
+		$css .= $rule( ':where(' . $list . ') :where(' . $inset . ')', array( 'color' => 'var(--kcp-color-text)' ) );
+
+		if ( self::contrast( $colour( 'button-bg' ), $behind ) < 1.5 ) {
+			// A button in the colour of the box shows no shape without an edge.
+			$css .= str_replace( self::WEIGHT, self::WEIGHT . ':not(.k)', $rule( ':where(' . $list . ') :where(.button,.kcp-button):not(.kcp-button--secondary):not(.kcp-button--ghost)', array( 'border-color' => 'var(--kcp-color-button-text)' ) ) );
+		}
+
+		// WooCommerce's styles for Twenty Twenty-One use !important on these two.
+		$theme = '.kcp-theme-twentytwentyone .kcp-account-nav__item:not(.is-active) .kcp-account-nav__link';
+		$css  .= $rule( ':where(.kcp-theme-twentytwentyone .kcp-shipping-calc__actions .kcp-button,' . $theme . ':hover,' . $theme . ':focus)', array( 'color' => 'var(--kcp-color-text)!important' ) );
+
+		// Browsers leave backgrounds out on paper, so there the summary is part of the page.
+		$paper = '--kcp-color-summary-bg:' . $colour( 'content-bg' ) . ';--kcp-color-summary-text:' . $colour( 'text' ) . ';--kcp-color-summary-muted:' . $colour( 'muted' );
+
+		return '@media screen{' . $css . "}\n@media print{" . self::SCOPE . '{' . $paper . "}}\n";
 	}
 
 	/**
@@ -381,15 +520,20 @@ final class CSS_Generator {
 	 * to be written into the rules themselves. Browsers without container queries get the same
 	 * rules measured on the screen.
 	 *
-	 * @param int $breakpoint Breakpoint in pixels.
+	 * @param int  $breakpoint Breakpoint in pixels.
+	 * @param bool $reversed   Whether the summary comes first in the Modern layout.
 	 * @return string
 	 */
-	private static function responsive_css( int $breakpoint ): string {
+	private static function responsive_css( int $breakpoint, bool $reversed = false ): string {
 		$breakpoint = max( 480, min( self::MAX_BREAKPOINT, $breakpoint ) );
 		$rules      = self::responsive_rules();
 
 		if ( '' === $rules ) {
 			return '';
+		}
+
+		if ( $reversed ) {
+			$rules .= "\n@container (max-width:" . self::SOURCE_BREAKPOINT . 'px){' . self::SPLIT_ASIDE . '{padding-inline-end:0}}';
 		}
 
 		$rules = (string) preg_replace( '/\(max-width:\s*' . self::SOURCE_BREAKPOINT . 'px\)/', '(max-width:' . $breakpoint . 'px)', $rules );
@@ -441,6 +585,52 @@ final class CSS_Generator {
 		}
 
 		return '#' . implode( '', $parts );
+	}
+
+	/**
+	 * Moves a colour towards another one until it can be read.
+	 *
+	 * @param string $hex        Hex colour.
+	 * @param string $towards    Hex colour of a text that can be read.
+	 * @param string $background Hex colour behind both.
+	 * @return string
+	 */
+	private static function lift( string $hex, string $towards, string $background ): string {
+		for ( $step = 0; $step < 10; ++$step ) {
+			$colour = self::mix( $hex, $towards, $step / 10 );
+
+			if ( self::contrast( $colour, $background ) >= 4.5 ) {
+				return $colour;
+			}
+		}
+
+		return $towards;
+	}
+
+	/**
+	 * Contrast between two colours as the accessibility guidelines (WCAG) count it.
+	 *
+	 * @param string $one   Hex colour.
+	 * @param string $other Hex colour.
+	 * @return float From 1, the same, to 21, black on white. 21 as well when one is not a hex colour.
+	 */
+	private static function contrast( string $one, string $other ): float {
+		$light = array();
+
+		foreach ( array( self::channels( $one ), self::channels( $other ) ) as $channels ) {
+			if ( null === $channels ) {
+				return 21.0;
+			}
+
+			$parts = array_map(
+				static fn( int $channel ): float => $channel <= 10 ? $channel / 255 / 12.92 : ( ( $channel / 255 + 0.055 ) / 1.055 ) ** 2.4,
+				$channels
+			);
+
+			$light[] = 0.2126 * $parts[0] + 0.7152 * $parts[1] + 0.0722 * $parts[2] + 0.05;
+		}
+
+		return max( $light ) / min( $light );
 	}
 
 	/**

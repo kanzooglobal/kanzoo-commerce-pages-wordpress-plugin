@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Kanzoo\CommercePages\Admin;
 
+use Kanzoo\CommercePages\Assets;
 use Kanzoo\CommercePages\CSS_Generator;
 use Kanzoo\CommercePages\Page_Manager;
 use Kanzoo\CommercePages\Settings;
@@ -36,6 +37,7 @@ final class Tools {
 			'kcp_regenerate'      => 'regenerate',
 			'kcp_apply_preset'    => 'apply_preset',
 			'kcp_reset_settings'  => 'reset_settings',
+			'kcp_undo_settings'   => 'undo_settings',
 			'kcp_clear_css'       => 'clear_css',
 			'kcp_export_settings' => 'export_settings',
 			'kcp_import_settings' => 'import_settings',
@@ -56,19 +58,39 @@ final class Tools {
 		return array(
 			'pages_saved'      => array(
 				'type' => 'success',
-				'text' => __( 'Page assignment saved.', 'kanzoo-commerce-pages' ),
+				'text' => __( 'Your pages were saved.', 'kanzoo-commerce-pages' ),
+			),
+			'pages_refused'    => array(
+				'type' => 'error',
+				'text' => __( 'At least one page was not saved, because WordPress does not allow you to make or edit it. Ask an administrator of this site.', 'kanzoo-commerce-pages' ),
+			),
+			'pages_not_public' => array(
+				'type' => 'warning',
+				'text' => __( 'At least one of these pages is not published, so customers cannot open it, and your shop does not start using it. Publish the page, and then save here again.', 'kanzoo-commerce-pages' ),
+			),
+			'pages_unfinished' => array(
+				'type' => 'warning',
+				'text' => __( 'At least one of these pages was made with a page builder and does not have the Kanzoo shortcode yet, so customers do not get Kanzoo there. Put the shortcode in the page, and then save here again.', 'kanzoo-commerce-pages' ),
+			),
+			'pages_none'       => array(
+				'type' => 'warning',
+				'text' => __( 'Your shop uses the same pages as before, because no page is chosen yet. Choose the pages in the list, tick the box below it and save.', 'kanzoo-commerce-pages' ),
 			),
 			'pages_assigned'   => array(
 				'type' => 'success',
-				'text' => __( 'WooCommerce now uses the Kanzoo pages. Your original pages were kept and can be restored at any time.', 'kanzoo-commerce-pages' ),
+				'text' => __( 'Your shop now uses the Kanzoo pages. The earlier pages were kept, and you can go back at any time.', 'kanzoo-commerce-pages' ),
 			),
 			'pages_restored'   => array(
 				'type' => 'success',
-				'text' => __( 'The original WooCommerce pages have been restored.', 'kanzoo-commerce-pages' ),
+				'text' => __( 'Your shop uses the earlier pages again.', 'kanzoo-commerce-pages' ),
+			),
+			'pages_still_ours' => array(
+				'type' => 'warning',
+				'text' => __( 'Your shop uses the earlier pages again, as far as it still has them. At least one page is still a Kanzoo page. Look under “Your earlier pages” for the reason.', 'kanzoo-commerce-pages' ),
 			),
 			'no_snapshot'      => array(
 				'type' => 'warning',
-				'text' => __( 'There is no saved snapshot of the original WooCommerce pages, so nothing was changed.', 'kanzoo-commerce-pages' ),
+				'text' => __( 'Kanzoo has not noted which pages the shop used before, so nothing was changed.', 'kanzoo-commerce-pages' ),
 			),
 			'regenerated'      => array(
 				'type' => 'success',
@@ -76,11 +98,31 @@ final class Tools {
 			),
 			'preset_applied'   => array(
 				'type' => 'success',
-				'text' => __( 'Design preset applied. Page assignments and functional settings were left untouched.', 'kanzoo-commerce-pages' ),
+				'text' => __( 'Design preset applied. Your pages and your own words were left as they are.', 'kanzoo-commerce-pages' ),
 			),
 			'settings_reset'   => array(
 				'type' => 'success',
-				'text' => __( 'Settings reset to their defaults.', 'kanzoo-commerce-pages' ),
+				'text' => __( 'The settings are back to their standard values.', 'kanzoo-commerce-pages' ),
+			),
+			'settings_undone'  => array(
+				'type' => 'success',
+				'text' => __( 'Done: your settings are as they were before.', 'kanzoo-commerce-pages' ),
+			),
+			'wizard_undone'    => array(
+				'type' => 'success',
+				'text' => __( 'Done: your design is as it was before. Undo does not change which pages your shop uses. To go back to the earlier pages, open the Pages screen.', 'kanzoo-commerce-pages' ),
+			),
+			'nothing_to_undo'  => array(
+				'type' => 'warning',
+				'text' => __( 'There is no copy of earlier settings, so nothing was changed.', 'kanzoo-commerce-pages' ),
+			),
+			'undo_outdated'    => array(
+				'type' => 'warning',
+				'text' => __( 'The settings were changed again in the meantime, so nothing was undone. On the Tools screen you see what can be undone now.', 'kanzoo-commerce-pages' ),
+			),
+			'wizard_done'      => array(
+				'type' => 'success',
+				'text' => __( 'Setup finished: your pages were saved and the chosen design was applied.', 'kanzoo-commerce-pages' ),
 			),
 			'css_cleared'      => array(
 				'type' => 'success',
@@ -145,40 +187,80 @@ final class Tools {
 	public function save_pages(): void {
 		$this->guard( 'kcp_save_pages' );
 
+		Page_Manager::note_own_pages();
+
 		$mode = isset( $_POST['kcp_mode'] ) ? sanitize_key( wp_unslash( (string) $_POST['kcp_mode'] ) ) : 'assign';
 		Page_Manager::set_mode( $mode );
 
-		$pages = array();
+		$pages   = array();
+		$before  = Page_Manager::pages();
+		$message = 'pages_saved';
 
 		foreach ( array_keys( Page_Manager::contexts() ) as $context ) {
 			$field  = 'kcp_page_' . $context;
 			$choice = isset( $_POST[ $field ] ) ? sanitize_text_field( wp_unslash( (string) $_POST[ $field ] ) ) : '';
+			$result = 0;
 
 			if ( 'create' === $choice ) {
-				$created = Page_Manager::create_page( $context );
-				$pages[ $context ] = is_wp_error( $created ) ? 0 : $created;
-				continue;
+				$result = Page_Manager::create_page( $context );
+			} elseif ( absint( $choice ) > 0 ) {
+				$result = Page_Manager::adopt_page( $context, absint( $choice ), ! empty( $_POST['kcp_assign_now'] ) );
 			}
 
-			$page_id = absint( $choice );
-
-			if ( $page_id > 0 ) {
-				$adopted = Page_Manager::adopt_page( $context, $page_id );
-				$pages[ $context ] = is_wp_error( $adopted ) ? 0 : $adopted;
-			} else {
-				$pages[ $context ] = 0;
+			if ( is_wp_error( $result ) ) {
+				$message = 'pages_refused';
+				$result  = $before[ $context ];
 			}
+
+			$pages[ $context ] = $result;
 		}
 
 		Page_Manager::set_pages( $pages );
 
 		if ( ! empty( $_POST['kcp_assign_now'] ) ) {
 			Page_Manager::assign_to_woocommerce();
+
+			$message = 'pages_saved' === $message ? self::after_assigning( $pages, $message ) : $message;
+
+			if ( 'pages_saved' === $message && ! array_filter( array_diff_key( $pages, array( 'tracking' => 0 ) ) ) && ! Page_Manager::shop_shows_kanzoo() ) {
+				$message = 'pages_none';
+			}
 		}
 
 		Page_Manager::schedule_rewrite_flush();
 
-		$this->redirect( 'pages', 'pages_saved' );
+		$this->redirect( 'pages', $message );
+	}
+
+	/**
+	 * Returns what to say after the shop was switched to the Kanzoo pages.
+	 *
+	 * @param array<string,int> $pages   Context => page id.
+	 * @param string            $message Key of the message when all went well.
+	 * @return string
+	 */
+	public static function after_assigning( array $pages, string $message ): string {
+		foreach ( Page_Manager::contexts() as $context => $config ) {
+			$page_id = absint( $pages[ $context ] ?? 0 );
+
+			if ( '' === $config['wc_option'] || $page_id < 1 ) {
+				continue;
+			}
+
+			if ( 'publish' !== get_post_status( $page_id ) ) {
+				return 'pages_not_public';
+			}
+
+			if ( Page_Manager::needs_shortcode( $page_id, $context ) ) {
+				return 'pages_unfinished';
+			}
+
+			if ( absint( get_option( $config['wc_option'], 0 ) ) !== $page_id || ! Page_Manager::shows_kanzoo( $page_id, $context ) ) {
+				return 'pages_refused';
+			}
+		}
+
+		return $message;
 	}
 
 	/**
@@ -189,9 +271,22 @@ final class Tools {
 	public function assign_pages(): void {
 		$this->guard( 'kcp_assign_pages' );
 
+		// The pages that the list on the screen shows, also when nobody saved it yet.
+		$pages = array();
+
+		foreach ( array_keys( Page_Manager::contexts() ) as $context ) {
+			$pages[ $context ] = Page_Manager::chosen_page( $context );
+		}
+
+		if ( ! array_filter( array_diff_key( $pages, array( 'tracking' => 0 ) ) ) ) {
+			$this->redirect( 'pages', 'pages_none' );
+		}
+
+		Page_Manager::note_own_pages();
+		Page_Manager::set_pages( $pages );
 		Page_Manager::assign_to_woocommerce();
 
-		$this->redirect( 'pages', 'pages_assigned' );
+		$this->redirect( 'pages', self::after_assigning( Page_Manager::pages(), 'pages_assigned' ) );
 	}
 
 	/**
@@ -202,9 +297,17 @@ final class Tools {
 	public function restore_pages(): void {
 		$this->guard( 'kcp_restore_pages' );
 
-		$restored = Page_Manager::restore_original_pages();
+		if ( ! Page_Manager::restore_original_pages() ) {
+			$this->redirect( 'pages', 'no_snapshot' );
+		}
 
-		$this->redirect( 'pages', $restored ? 'pages_restored' : 'no_snapshot' );
+		foreach ( Page_Manager::contexts() as $config ) {
+			if ( '' !== $config['wc_option'] && Assets::has_kanzoo_shortcode( absint( get_option( $config['wc_option'], 0 ) ), $config['shortcode'] ) ) {
+				$this->redirect( 'pages', 'pages_still_ours' );
+			}
+		}
+
+		$this->redirect( 'pages', 'pages_restored' );
 	}
 
 	/**
@@ -230,11 +333,14 @@ final class Tools {
 
 		$key = isset( $_POST['kcp_preset'] ) ? sanitize_key( wp_unslash( (string) $_POST['kcp_preset'] ) ) : '';
 
-		$this->redirect( 'presets', Presets::apply( $key ) ? 'preset_applied' : 'error' );
+		$this->redirect( 'presets', Settings::undoable( 'preset', static fn(): bool => Presets::apply( $key ) ) ? 'preset_applied' : 'error' );
 	}
 
 	/**
-	 * Resets one settings group, or everything.
+	 * Resets the settings of one screen, or everything.
+	 *
+	 * A screen shows settings of more than one group, and not every setting of a group, so
+	 * exactly those on the screen are reset.
 	 *
 	 * @return void
 	 */
@@ -244,9 +350,45 @@ final class Tools {
 		$group  = isset( $_POST['kcp_group'] ) ? sanitize_key( wp_unslash( (string) $_POST['kcp_group'] ) ) : '';
 		$screen = isset( $_POST['kcp_return'] ) ? sanitize_key( wp_unslash( (string) $_POST['kcp_return'] ) ) : 'tools';
 
-		Settings::reset( '' !== $group && 'all' !== $group ? $group : null );
+		$paths = Settings_Layout::resettable( $group );
+
+		if ( 'all' !== $group && ! $paths ) {
+			$this->redirect( $screen, 'error' );
+		}
+
+		Settings::undoable(
+			'reset',
+			static function () use ( $group, $paths ): void {
+				if ( 'all' === $group ) {
+					Settings::reset();
+				} else {
+					Settings::reset_keys( $paths );
+				}
+			}
+		);
 
 		$this->redirect( $screen, 'settings_reset' );
+	}
+
+	/**
+	 * Puts the settings from before the last large change back.
+	 *
+	 * @return void
+	 */
+	public function undo_settings(): void {
+		$this->guard( 'kcp_undo_settings' );
+
+		$screen = isset( $_POST['kcp_return'] ) ? sanitize_key( wp_unslash( (string) $_POST['kcp_return'] ) ) : 'tools';
+		$asked  = isset( $_POST['kcp_copy'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['kcp_copy'] ) ) : '';
+		$done   = 'wizard' === sanitize_key( wp_unslash( (string) ( $_POST['kcp_reason'] ?? '' ) ) ) ? 'wizard_undone' : 'settings_undone';
+		$copy   = Settings::backup();
+
+		// The button belongs to one copy. After a second click, or in an old tab, there is another one.
+		if ( null !== $copy && $asked !== $copy['id'] ) {
+			$this->redirect( $screen, 'undo' === $copy['reason'] && time() - $copy['time'] < MINUTE_IN_SECONDS ? $done : 'undo_outdated' );
+		}
+
+		$this->redirect( $screen, Settings::undo() ? $done : 'nothing_to_undo' );
 	}
 
 	/**
@@ -320,7 +462,7 @@ final class Tools {
 			$this->redirect( 'tools', 'import_failed' );
 		}
 
-		$result = Settings::import( $contents );
+		$result = Settings::undoable( 'import', static fn(): bool|\WP_Error => Settings::import( $contents ) );
 
 		$this->redirect( 'tools', is_wp_error( $result ) ? 'import_failed' : 'settings_imported' );
 	}
