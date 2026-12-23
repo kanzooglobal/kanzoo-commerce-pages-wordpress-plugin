@@ -51,6 +51,8 @@ tried by hand with stand-ins for their servers; see `KNOWN-LIMITATIONS.md`, 2.
 | **Checkout layout suite — 85 checks (`php tests/checkout-layout-test.php`)** | **Passed** |
 | **Browser suite, WordPress 7.2 + WooCommerce 11.4.1 (`tests/e2e/`)** | **Passed** |
 | **Browser suite, WordPress 6.3 + WooCommerce 8.0, the oldest supported** | **Passed** — block themes are left out for three tests, because WooCommerce 8.0 shows its own checkout there |
+| For 1.5.2, which changes one message and one sentence of the wizard | The browser suites above ran in full for 1.5.1; repeated for 1.5.2: the page checks, the wizard, the Pages screen and both tests of all admin screens |
+| Setting up beside a cart and checkout made of a theme's own Elementor widgets: pages to look at first, a trial order there, switching over, an order, a builder template laid over the pages, going back | Passed for 1.5.2 — with stand-ins for the widgets and the template |
 | Update with the finished ZIP from 1.3.5 and 1.4.0 (replaced) and from 1.5.0 (replaced, and also deleted and uploaded again), with plain and with Elementor pages | Passed — settings and pages kept, an order placed after each, the look compared before and after |
 | Switching the plugin off and on again for real, after each of these updates | Passed — a working WooCommerce checkout while it is off, the same Kanzoo pages afterwards |
 | Cart, checkout, sign in and tracking in WebKit, the engine of Safari, at four widths | Passed for 1.4.0 — layout only, no orders; single steps repeated for 1.5.1: removing, delivery, coupon, errors, tracking |

@@ -119,6 +119,7 @@ defined( 'ABSPATH' ) || exit;
 			</label>
 		</p>
 		<p class="description"><?php esc_html_e( 'Your current WooCommerce page settings are saved first, so you can restore them with one click from the Pages screen.', 'kanzoo-commerce-pages' ); ?></p>
+		<p class="description"><?php esc_html_e( 'To look at the pages first, untick the box. Your shop then stays as it is until you choose “Use the Kanzoo pages in the shop” on the Pages screen.', 'kanzoo-commerce-pages' ); ?></p>
 
 		<p class="submit">
 			<button type="submit" class="button button-primary button-hero"><?php esc_html_e( 'Finish setup', 'kanzoo-commerce-pages' ); ?></button>

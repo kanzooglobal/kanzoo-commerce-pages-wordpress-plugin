@@ -179,3 +179,10 @@ sections change. Card fields that a payment provider shows in a frame are then l
 On a phone or a computer whose window keeps its size nothing moves. One shortcode in one section is the better
 choice: the pages fit every screen by themselves. While the plugin is switched off, only the first of the two
 sections shows WooCommerce's checkout.
+
+## 24. A builder template laid over the cart or checkout
+
+Some builders do not change the page itself but lay a template over every cart and checkout page. Customers then
+see the template, also where the page has the Kanzoo shortcode. Kanzoo reads what is on the page, so the dashboard
+says *Kanzoo pages active: Yes* in that case. After switching over, look at the cart and the checkout in a private
+window. Switch the template off in the builder, or put the shortcode into it.

@@ -4,7 +4,7 @@ Modern, premium **Cart**, **Checkout**, **My Account** and **Order Tracking** in
 WooCommerce — available as shortcodes, with optional page replacement.
 
 * **Requires** PHP 8.1 · WordPress 6.3 · WooCommerce 8.0
-* **Version** 1.5.1 · GPL-2.0-or-later
+* **Version** 1.5.2 · GPL-2.0-or-later
 * **Text domain** `kanzoo-commerce-pages`
 
 ## The idea
@@ -67,7 +67,9 @@ Choose under **Kanzoo Commerce → Checkout → Checkout design**.
 ## Quick start
 
 1. Install and activate. The setup wizard opens automatically.
-2. Create or pick a page for each interface, choose a preset, tick *use as WooCommerce pages*.
+2. Create or pick a page for each interface, choose a preset, tick *use as WooCommerce pages*. To look at the pages
+   first, leave the box unticked: the shop stays as it is until you choose *Use the Kanzoo pages in the shop* on the
+   Pages screen.
 3. Tune the design under **Kanzoo Commerce → Design** with the live preview open.
 
 Your original WooCommerce page settings are snapshotted first and restore with one click.

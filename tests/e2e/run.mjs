@@ -4747,6 +4747,10 @@ const tests = {
 				php( `update_option( 'woocommerce_checkout_page_id', ${ id } );` );
 				const [ mine, design ] = [ shop(), stored() ];
 				await openScreen( page, 'wizard' );
+				await page.uncheck( '[name="kcp_assign"]' );
+				await press( finish );
+				check( 'without the box the pages are ready to look at, and customers keep theirs', [ shop(), php( `echo (int) Kanzoo\\CommercePages\\Page_Manager::page_exists( Kanzoo\\CommercePages\\Page_Manager::page_id( 'checkout' ) );` ) ], [ mine, '1' ] );
+				await openScreen( page, 'wizard' );
 				await page.check( '[name="kcp_preset"]:not([value=""]) >> nth=1' );
 				await page.check( '[name="kcp_assign"]' );
 				await press( finish );

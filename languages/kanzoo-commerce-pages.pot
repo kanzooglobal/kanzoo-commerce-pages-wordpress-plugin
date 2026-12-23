@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later license.
 msgid ""
 msgstr ""
-"Project-Id-Version: Kanzoo Commerce Pages 1.5.1\n"
+"Project-Id-Version: Kanzoo Commerce Pages 1.5.2\n"
 "Report-Msgid-Bugs-To: https://kanzoo.global/support\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-23T13:19:21+00:00\n"
+"POT-Creation-Date: 2026-12-23T14:26:58+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: kanzoo-makepot 1.1\n"
@@ -1530,15 +1530,19 @@ msgstr ""
 msgid "Your current WooCommerce page settings are saved first, so you can restore them with one click from the Pages screen."
 msgstr ""
 
-#: admin/views/wizard.php:124
+#: admin/views/wizard.php:122
+msgid "To look at the pages first, untick the box. Your shop then stays as it is until you choose “Use the Kanzoo pages in the shop” on the Pages screen."
+msgstr ""
+
+#: admin/views/wizard.php:125
 msgid "Finish setup"
 msgstr ""
 
-#: admin/views/wizard.php:132
+#: admin/views/wizard.php:133
 msgid "Skip the wizard and configure everything manually"
 msgstr ""
 
-#: admin/views/wizard.php:138
+#: admin/views/wizard.php:139
 msgid "Back to the Kanzoo dashboard"
 msgstr ""
 
@@ -3793,35 +3797,39 @@ msgstr ""
 msgid "The %1$s page no longer contains the %2$s shortcode. Use Tools → Regenerate missing pages to restore it."
 msgstr ""
 
-#: includes/class-system-status.php:444
+#: includes/class-system-status.php:446
 msgid "Your shop does not use the Kanzoo pages at the moment, so customers see other cart and checkout pages. To change that, open the Pages screen and choose “Use the Kanzoo pages in the shop”."
 msgstr ""
 
+#: includes/class-system-status.php:449
+msgid "Customers do not see Kanzoo yet: the cart, checkout and account pages of your shop do not have it. Run the setup wizard to make or choose the pages. To look at them first, without a change for your customers, untick the box in step 3 of the wizard."
+msgstr ""
+
 #. translators: 1: page label, 2: names of menus.
-#: includes/class-system-status.php:450
+#: includes/class-system-status.php:455
 msgid "A menu of your shop still leads to the earlier %1$s page: %2$s. Customers who come that way see WooCommerce’s version. Open Appearance → Menus (with a block theme: Appearance → Editor → Navigation) and choose the Kanzoo page instead."
 msgstr ""
 
-#: includes/class-system-status.php:457
+#: includes/class-system-status.php:462
 msgid "The uploads directory is not writable, so the generated stylesheet is printed inline instead of being cached."
 msgstr ""
 
 #. translators: 1: number of templates, 2: WooCommerce version.
-#: includes/class-system-status.php:465
+#: includes/class-system-status.php:470
 msgid "WooCommerce %2$s has a newer version of %1$d template that Kanzoo restyles. The page keeps working, but a recent WooCommerce addition may be missing from it. The Templates section above lists it. Look out for a Kanzoo update."
 msgid_plural "WooCommerce %2$s has newer versions of %1$d templates that Kanzoo restyles. The pages keep working, but recent WooCommerce additions may be missing from them. The Templates section above lists them. Look out for a Kanzoo update."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-system-status.php:477
-msgid "No payment gateway is currently available. Customers will not be able to complete checkout."
-msgstr ""
-
 #: includes/class-system-status.php:48
 msgid "Environment"
 msgstr ""
 
-#: includes/class-system-status.php:481
+#: includes/class-system-status.php:482
+msgid "No payment gateway is currently available. Customers will not be able to complete checkout."
+msgstr ""
+
+#: includes/class-system-status.php:486
 msgid "Warnings"
 msgstr ""
 

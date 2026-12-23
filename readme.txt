@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.1
 WC requires at least: 8.0
 WC tested up to: 11.4
-Stable tag: 1.5.1
+Stable tag: 1.5.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -121,6 +121,10 @@ and customer data are never deleted in any case.
 5. The design screen with the live preview.
 
 == Changelog ==
+
+= 1.5.2 =
+* Fixed: the dashboard said that everything looks healthy when Kanzoo was on none of the shop's pages.
+* Changed: the setup wizard says how to look at the pages first, without a change for your customers.
 
 = 1.5.1 =
 * Fixed: when one answer of the shop got lost on a bad connection, the checkout totals stayed grey and the
@@ -290,6 +294,10 @@ and customer data are never deleted in any case.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.5.2 =
+The dashboard says when customers do not see Kanzoo yet. No setting changes by updating. If you come from a version
+before 1.5.1, clear your page cache afterwards, and export your settings again if you keep a copy of them.
 
 = 1.5.1 =
 Repairs for the checkout on bad connections, for themes that move the payment box or hide tick boxes, for quick

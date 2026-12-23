@@ -440,8 +440,13 @@ final class System_Status {
 
 		$chosen = array_filter( array( Page_Manager::chosen_page( 'cart' ), Page_Manager::chosen_page( 'checkout' ), Page_Manager::chosen_page( 'myaccount' ) ) );
 
-		if ( ( $chosen || array_filter( array_diff_key( $pages, array( 'tracking' => 0 ) ) ) ) && Requirements::woocommerce_active() && ! Page_Manager::shop_shows_kanzoo() ) {
+		$unseen = Requirements::woocommerce_active() && ! Page_Manager::shop_shows_kanzoo();
+
+		if ( $unseen && ( $chosen || array_filter( array_diff_key( $pages, array( 'tracking' => 0 ) ) ) ) ) {
 			$warnings[] = __( 'Your shop does not use the Kanzoo pages at the moment, so customers see other cart and checkout pages. To change that, open the Pages screen and choose “Use the Kanzoo pages in the shop”.', 'kanzoo-commerce-pages' );
+		} elseif ( $unseen && 0 === Page_Manager::chosen_page( 'tracking' ) ) {
+			// A shop with nothing but our tracking page has chosen that.
+			$warnings[] = __( 'Customers do not see Kanzoo yet: the cart, checkout and account pages of your shop do not have it. Run the setup wizard to make or choose the pages. To look at them first, without a change for your customers, untick the box in step 3 of the wizard.', 'kanzoo-commerce-pages' );
 		}
 
 		foreach ( Requirements::woocommerce_active() ? Page_Manager::menus_to_earlier_pages() : array() as $label => $menus ) {

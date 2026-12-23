@@ -71,6 +71,8 @@ has 147 files, including `includes/bootstrap.php`, `includes/class-legal.php` an
 3. Does your theme override the same WooCommerce templates? System Status lists theme
    overrides. Either remove them or, if you want the theme to win, enable Tools → Advanced →
    *Use the shop pages of my theme when it has its own* (which keeps the theme design, not the Kanzoo one).
+4. Does a builder lay a template of its own over the cart or checkout? Then System Status says that all is well,
+   and customers still see the template. Switch it off in the builder, or put the Kanzoo shortcode into it.
 
 ## The page shows the block based cart or checkout
 

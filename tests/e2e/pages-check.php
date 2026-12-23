@@ -421,6 +421,26 @@ try {
 		$GLOBALS['shortcode_tags'] = $kept;
 	};
 
+	// What the dashboard says before, during and after the setup, in a shop that has no other pages.
+	$told  = static fn(): array => array_map( static fn( string $words ): int => count( preg_grep( "/$words/", System_Status::warnings()['rows'] ) ), array( 'do not see Kanzoo yet', 'does not use the Kanzoo pages' ) );
+	$ids   = static fn(): array => $GLOBALS['wpdb']->get_col( "SELECT ID FROM {$GLOBALS['wpdb']->posts} WHERE post_type = 'page'" );
+	$known = $ids();
+	$hide  = static function ( $query ) use ( &$known ): void { $query->set( 'post__not_in', $known ); };
+	add_action( 'pre_get_posts', $hide, 11 );
+	$shop = $fresh();
+	$seen = array( $told() );
+	$save( array( 'cart' => 'create', 'checkout' => 'create', 'myaccount' => 'create', 'tracking' => 'create' ), false );
+	$seen[] = $told();
+	$say( 'nothing set up, then pages to look at: customers keep theirs', $used(), array_values( $shop ) );
+	Page_Manager::assign_to_woocommerce();
+	$seen[] = $told();
+	$known  = $ids();
+	$fresh();
+	$make( $sc( '[kanzoo_order_tracking]' ) );
+	$seen[] = $told();
+	$say( 'the dashboard says that customers see no Kanzoo, but not to a shop with only our tracking page', $seen, array( array( 1, 0 ), array( 0, 1 ), array( 0, 0 ), array( 0, 0 ) ) );
+	remove_action( 'pre_get_posts', $hide, 11 );
+
 	$shop = $fresh();
 	$say( 'form: new pages', $save( array( 'cart' => 'create', 'checkout' => 'create', 'myaccount' => 'create', 'tracking' => 'create' ), true ), 'pages_saved' );
 	$ours = $used();

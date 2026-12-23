@@ -4,6 +4,20 @@ All notable changes to Kanzoo Commerce Pages are documented here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.2] — 2026-12-23
+
+A small version, after a look at a shop where Kanzoo was not on any page. Updating changes no setting.
+
+### Fixed
+
+- **"Everything looks healthy" while customers saw nothing of Kanzoo.** When the plugin is active but none of the
+  shop's cart, checkout and account pages has it, *Things to check* and System Status now say so, and what to do.
+
+### Changed
+
+- The setup wizard says how to look at the Kanzoo pages first: without the box in step 3 they are made, and the shop
+  stays as it is.
+
 ## [1.5.1] — 2026-12-23
 
 A version of repairs, found by trying the plugin with the real SSLCommerz, Stripe and PayPal plugins (their
