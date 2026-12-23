@@ -109,17 +109,17 @@ final class Admin {
 		);
 
 		$pages = array(
-			self::MENU_SLUG              => __( 'Dashboard', 'kanzoo-commerce-pages' ),
-			self::MENU_SLUG . '-pages'   => __( 'Pages', 'kanzoo-commerce-pages' ),
-			self::MENU_SLUG . '-design'  => __( 'Design', 'kanzoo-commerce-pages' ),
+			self::MENU_SLUG               => __( 'Dashboard', 'kanzoo-commerce-pages' ),
+			self::MENU_SLUG . '-pages'    => __( 'Pages', 'kanzoo-commerce-pages' ),
+			self::MENU_SLUG . '-design'   => __( 'Design', 'kanzoo-commerce-pages' ),
 			self::MENU_SLUG . '-checkout' => __( 'Checkout', 'kanzoo-commerce-pages' ),
-			self::MENU_SLUG . '-cart'    => __( 'Cart', 'kanzoo-commerce-pages' ),
-			self::MENU_SLUG . '-account' => __( 'My Account', 'kanzoo-commerce-pages' ),
+			self::MENU_SLUG . '-cart'     => __( 'Cart', 'kanzoo-commerce-pages' ),
+			self::MENU_SLUG . '-account'  => __( 'My Account', 'kanzoo-commerce-pages' ),
 			self::MENU_SLUG . '-tracking' => __( 'Order Tracking', 'kanzoo-commerce-pages' ),
-			self::MENU_SLUG . '-legal'   => __( 'Legal & Policies', 'kanzoo-commerce-pages' ),
-			self::MENU_SLUG . '-presets' => __( 'Presets', 'kanzoo-commerce-pages' ),
-			self::MENU_SLUG . '-tools'   => __( 'Tools', 'kanzoo-commerce-pages' ),
-			self::MENU_SLUG . '-status'  => __( 'System Status', 'kanzoo-commerce-pages' ),
+			self::MENU_SLUG . '-legal'    => __( 'Legal & Policies', 'kanzoo-commerce-pages' ),
+			self::MENU_SLUG . '-presets'  => __( 'Presets', 'kanzoo-commerce-pages' ),
+			self::MENU_SLUG . '-tools'    => __( 'Tools', 'kanzoo-commerce-pages' ),
+			self::MENU_SLUG . '-status'   => __( 'System Status', 'kanzoo-commerce-pages' ),
 		);
 
 		foreach ( $pages as $slug => $title ) {
@@ -512,7 +512,7 @@ final class Admin {
 
 		// The form of a screen remembers the address it was opened with. After saving it, WordPress
 		// says so itself, and our message about something earlier would come back.
-		if ( isset( $_GET['kcp_message'] ) && ! isset( $_GET['settings-updated'] ) ) {
+		if ( isset( $_GET['kcp_message'] ) && is_scalar( $_GET['kcp_message'] ) && ! isset( $_GET['settings-updated'] ) ) {
 			$messages = $this->tools->messages();
 			$key      = sanitize_key( wp_unslash( (string) $_GET['kcp_message'] ) );
 
@@ -524,10 +524,12 @@ final class Admin {
 				);
 
 				$undoes = array(
-					'settings_reset'    => 'reset',
-					'preset_applied'    => 'preset',
-					'settings_imported' => 'import',
-					'wizard_done'       => 'wizard',
+					'settings_reset'              => 'reset',
+					'preset_applied'              => 'preset',
+					'settings_imported'           => 'import',
+					'settings_imported_elsewhere' => 'import',
+					'wizard_done'                 => 'wizard',
+					'wizard_done_menu'            => 'wizard',
 				);
 				$copy   = Settings::backup();
 

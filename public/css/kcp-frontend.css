@@ -199,6 +199,17 @@
 	display: none !important;
 }
 
+/* Without JavaScript nothing opens the second tab, so both forms are shown. */
+@media (scripting: none) {
+	.kcp-page:not(#kcp):not(#k) .kcp-auth .kcp-auth__panel[hidden] {
+		display: block !important;
+	}
+
+	.kcp-page:not(#kcp):not(#k) .kcp-auth__tabs {
+		display: none;
+	}
+}
+
 /* -------------------------------------------------------------------------
  * 2. Layout grids
  * ---------------------------------------------------------------------- */
@@ -359,8 +370,33 @@
 	background: none;
 }
 
-:where(.kcp-page :where(.kcp-auth form)):not(#kcp):not(#k) {
+/* Themes with a dark mode colour tables and labels. What lies behind them here is not the theme's. */
+:where(.kcp-page :where(.kcp-summary__table, .kcp-cart__table, .kcp-cart__totals-table, .kcp-orders, .kcp-order-details__table, .kcp-shipping-table)):not(#kcp):not(#k) {
+	background: none;
+}
+
+:where(.kcp-page :where(.kcp-summary__table, .kcp-cart__table, .kcp-cart__totals-table, .kcp-orders, .kcp-order-details__table, .kcp-shipping-table)):not(#kcp):not(#k),
+:where(.kcp-page :where(.kcp-summary__table, .kcp-cart__table, .kcp-cart__totals-table, .kcp-orders, .kcp-order-details__table, .kcp-shipping-table) :where(thead, tbody, tfoot, tr, th, td, strong)):not(#kcp):not(#k) {
+	color: inherit;
+}
+
+:where(.kcp-page .kcp-radio-card):not(#kcp):not(#k) {
+	color: var(--kcp-color-text);
+}
+
+/* Some themes put the cart in a grid of their own, products to the left and totals to the right. */
+:where(.kcp-cart__title, .kcp-cart__grid, .kcp-cart__cross-sells):not(#kcp):not(#k) {
+	grid-column: 1 / -1;
+}
+
+:where(.kcp-page :where(.kcp-auth form, .kcp-cart__form)):not(#kcp):not(#k) {
 	max-width: none;
+}
+
+/* Others let this form float beside the totals. */
+:where(.kcp-page .kcp-cart__form):not(#kcp):not(#k) {
+	float: none;
+	width: auto;
 }
 
 :where(.kcp-page :where(p[class*="kcp-"], .kcp-login-panel p, .kcp-cart-item__info p, .kcp-thankyou p)):not(#kcp):not(#k) {
@@ -848,6 +884,7 @@
 }
 
 .kcp-radio-card:not(#kcp):not(#k) {
+	color: var(--kcp-color-text);
 	display: flex;
 	align-items: center;
 	gap: 12px;
@@ -883,6 +920,23 @@
 	margin: 0;
 	display: inline-block;
 	min-height: 0;
+	max-width: none;
+	max-height: none;
+	clip-path: none;
+	filter: none;
+
+	/*
+	 * Many themes hide the real box, some of them with `!important`, and draw their own beside it.
+	 * That drawing is taken away below, so without these nobody could see or tick the box.
+	 * "inherit", so that a box in a closed window stays closed. Not "display": WooCommerce hides
+	 * the button of an only payment method with it. The shop's Custom CSS still wins, see
+	 * CSS_Generator::raise_custom_css().
+	 */
+	visibility: inherit !important;
+	opacity: 1 !important;
+	-webkit-appearance: auto !important;
+	appearance: auto !important;
+	pointer-events: inherit;
 }
 
 .kcp-page:not(#kcp):not(#k) .kcp-checkbox__input,
@@ -892,12 +946,9 @@
 	height: 18px;
 	flex: 0 0 auto;
 	accent-color: var(--kcp-color-accent);
-	-webkit-appearance: auto;
-	appearance: auto;
 	position: static;
 	min-width: 0;
 	padding: 0;
-	opacity: 1;
 	box-shadow: none;
 	transform: none;
 }
@@ -933,6 +984,14 @@
 	color: var(--kcp-color-text);
 }
 
+/* "Card/MobileBanking/NetBanking" is one word to a browser, and would run below the logo. */
+.kcp-page:not(#kcp):not(#k) .kcp-radio-card__title {
+	min-width: 0;
+	max-width: 100%;
+	overflow-wrap: break-word; /* Safari before 15.4 */
+	overflow-wrap: anywhere;
+}
+
 .kcp-radio-card__meta:not(#kcp):not(#k) {
 	display: flex;
 	flex-direction: column;
@@ -951,6 +1010,28 @@
 	width: auto;
 	display: inline-block;
 	vertical-align: middle;
+}
+
+/* Some gateways give their logo a width in percent and mean the whole row, not the box around it. */
+.kcp-page:not(#kcp):not(#k) .kcp-radio-card__icon:has(> img[style*="%"]) {
+	display: contents;
+}
+
+.kcp-page:not(#kcp):not(#k) .kcp-radio-card__icon > img[style*="%"] {
+	flex: 0 1 auto;
+	min-width: 0;
+	width: auto !important;
+}
+
+/* The name gives way to such a logo first, but keeps room of its own beside a wide one. */
+.kcp-page:not(#kcp):not(#k) .kcp-radio-card:has(> .kcp-radio-card__icon > img[style*="%"]) > .kcp-radio-card__body {
+	flex-shrink: 1000;
+	min-width: 45%;
+}
+
+/* A badge that a theme puts below the order button. Without any weight, so that every rule for it wins. */
+:where(.kcp-page #place_order + :is(div, figure, img)) {
+	margin-top: 14px;
 }
 
 /*
@@ -1105,7 +1186,9 @@
 	margin: 0 0 10px;
 }
 
-.kcp-page:not(#kcp):not(#k) .kcp-billing-own-fields {
+.kcp-page:not(#kcp):not(#k) .kcp-billing-own-fields,
+.kcp-page:not(#kcp):not(#k) .kcp-radio-group ~ .kcp-billing-fields,
+.kcp-page:not(#kcp):not(#k) .kcp-account-fields > div.create-account {
 	margin-top: var(--kcp-field-gap);
 }
 
@@ -1130,7 +1213,7 @@
  * this one is showing.
  */
 .kcp-legal:not(#kcp):not(#k) {
-	margin-block: 16px 4px;
+	margin-block: 16px 14px;
 	display: grid;
 	gap: 10px;
 }
@@ -1394,6 +1477,14 @@
 	gap: 6px;
 }
 
+/* Some themes stretch every svg to the full width, or fill it. */
+:where(.kcp-icon):not(#kcp):not(#k) {
+	width: var(--kcp-icon-size, 20px);
+	height: var(--kcp-icon-size, 20px);
+	max-width: none;
+	fill: none;
+}
+
 .kcp-icon:not(#kcp):not(#k) {
 	flex: 0 0 auto;
 	vertical-align: middle;
@@ -1413,7 +1504,7 @@
 
 .kcp-summary--sticky:not(#kcp):not(#k) {
 	position: sticky;
-	top: min(24px, calc(100vh - var(--kcp-panel-height, 0px) - 24px));
+	top: min(calc(24px + var(--kcp-header-height, 0px)), calc(100vh - var(--kcp-panel-height, 0px) - 24px));
 }
 
 /*
@@ -1482,9 +1573,17 @@
 }
 
 .kcp-summary__toggle-label:not(#kcp):not(#k) {
+	min-width: 0;
+	overflow-wrap: anywhere;
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
+}
+
+.kcp-summary__toggle-text:not(#kcp):not(#k) {
+	min-width: 0;
+	overflow-wrap: anywhere;
+	hyphens: auto;
 }
 
 :where(.kcp-page .kcp-summary__toggle-total):not(#kcp):not(#k) {
@@ -1494,6 +1593,7 @@
 }
 
 .kcp-page:not(#kcp):not(#k) .kcp-summary__toggle-total {
+	min-width: 0;
 	white-space: nowrap;
 }
 
@@ -1593,6 +1693,7 @@
 
 .kcp-page:not(#kcp):not(#k) .kcp-summary__total th,
 .kcp-page:not(#kcp):not(#k) .kcp-summary__total td {
+	vertical-align: baseline;
 	padding-top: 16px;
 	border-top: 1px solid var(--kcp-color-border);
 	font-size: 15px;
@@ -1876,7 +1977,7 @@
 .kcp-badge--success:not(#kcp):not(#k) { background: var(--kcp-color-success-soft); color: var(--kcp-color-success); }
 .kcp-badge--warning:not(#kcp):not(#k) { background: var(--kcp-color-warning-soft); color: var(--kcp-color-warning); }
 .kcp-badge--error:not(#kcp):not(#k) { background: var(--kcp-color-error-soft); color: var(--kcp-color-error); }
-.kcp-badge--muted:not(#kcp):not(#k) { background: var(--kcp-color-border-soft); color: var(--kcp-color-muted); }
+.kcp-badge--muted:not(#kcp):not(#k) { background: var(--kcp-color-border-soft); color: var(--kcp-color-text); }
 
 .kcp-badge:not(#kcp):not(#k)::before {
 	content: "";
@@ -2153,6 +2254,16 @@
 	color: var(--kcp-color-text);
 }
 
+/* The box around them cuts off what lies outside it. */
+.kcp-page:not(#kcp):not(#k) .kcp-qty :is(button, input):focus-visible {
+	outline-offset: -2px;
+}
+
+/* Themes put their own plus and minus around the number, beside those of this page. */
+.kcp-page:not(#kcp):not(#k) .kcp-qty:not(.kcp-qty--plain) .quantity > :is(.plus, .minus) {
+	display: none;
+}
+
 .kcp-page:not(#kcp):not(#k) .kcp-qty .quantity,
 .kcp-page:not(#kcp):not(#k) .kcp-qty .qty {
 	margin: 0;
@@ -2270,7 +2381,7 @@
 
 .kcp-cart__totals--sticky:not(#kcp):not(#k) {
 	position: sticky;
-	top: min(24px, calc(100vh - var(--kcp-panel-height, 0px) - 24px));
+	top: min(calc(24px + var(--kcp-header-height, 0px)), calc(100vh - var(--kcp-panel-height, 0px) - 24px));
 }
 
 .kcp-cart__totals-title:not(#kcp):not(#k) {
@@ -2349,8 +2460,31 @@
 	font-size: 16px;
 }
 
-.kcp-shipping-calc__actions:not(#kcp):not(#k) {
+.kcp-page:not(#kcp):not(#k) .kcp-shipping__destination {
 	margin: 12px 0 0;
+	font-size: 13px;
+	color: var(--kcp-color-summary-muted);
+}
+
+.kcp-shipping-calc:not(#kcp):not(#k) {
+	margin-top: 8px;
+}
+
+.kcp-shipping-calc__fields:not(#kcp):not(#k) {
+	display: grid;
+	gap: var(--kcp-field-gap);
+	margin-top: 10px;
+}
+
+.kcp-page:not(#kcp):not(#k) .kcp-shipping-calc__fields .form-row,
+.kcp-shipping-calc__actions:not(#kcp):not(#k) {
+	margin: 0;
+	padding: 0;
+}
+
+.kcp-page:not(#kcp):not(#k) .kcp-shipping-calc__fields .select2-selection__rendered {
+	padding: 0;
+	line-height: 1.3;
 }
 
 .kcp-cross-sells:not(#kcp):not(#k) {
@@ -2410,12 +2544,29 @@
 	color: inherit;
 }
 
+/* The picture keeps its size beside a long name. */
+.kcp-mini-cart__media:not(#kcp):not(#k) {
+	flex: 0 0 auto;
+}
+
 .kcp-mini-cart__media:not(#kcp):not(#k) img {
+	display: block;
+	float: none;
 	width: 48px;
+	min-width: 0;
+	max-width: none;
 	height: 48px;
+	margin: 0;
 	object-fit: cover;
 	border-radius: 6px;
 	border: 1px solid var(--kcp-color-border);
+}
+
+/* WooCommerce's placeholder brings a size of its own in the tag. */
+.kcp-mini-cart__media:not(#kcp):not(#k) img[style] {
+	width: 48px !important;
+	max-width: none !important;
+	height: 48px !important;
 }
 
 .kcp-mini-cart__info:not(#kcp):not(#k) {
@@ -2640,7 +2791,7 @@
 	background: none;
 }
 
-.kcp-page:not(#kcp):not(#k) .edit-account .form-row > span:not(.password-input) {
+.kcp-page:not(#kcp):not(#k) .edit-account .form-row > span:not(.password-input):not(.kcp-password) {
 	display: block;
 	margin-top: 4px;
 	font-size: 13px;
@@ -2730,6 +2881,7 @@
 :where(.kcp-page .kcp-orders th):not(#kcp):not(#k),
 :where(.kcp-page .kcp-orders td):not(#kcp):not(#k) {
 	border: 0;
+	color: var(--kcp-color-text);
 }
 
 .kcp-page:not(#kcp):not(#k) .kcp-orders th,
@@ -3036,6 +3188,7 @@
 :where(.kcp-page .kcp-order-details__table th):not(#kcp):not(#k),
 :where(.kcp-page .kcp-order-details__table td):not(#kcp):not(#k) {
 	border: 0;
+	color: var(--kcp-color-text);
 }
 
 .kcp-page:not(#kcp):not(#k) .kcp-order-details__table th,
@@ -3326,6 +3479,12 @@
 
 .kcp-admin-warning:not(#kcp):not(#k) { margin: 16px 0; }
 
+/* The narrow layout shows this copy, next to the button, and hides the one in the summary. */
+.kcp-secure-narrow:not(#kcp):not(#k) { display: none; }
+
+/* It gets the focus only so that a screen reader starts here. */
+.kcp-tracking__result:not(#kcp):not(#k):focus { outline: 0; }
+
 .kcp-live-region:not(#kcp):not(#k) {
 	position: absolute !important;
 	width: 1px;
@@ -3361,6 +3520,7 @@
 	background: var(--kcp-color-summary-bg);
 	padding: clamp(20px, calc(var(--kcp-cq) * 2.6), 30px);
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 22px;
 }
 
@@ -3456,6 +3616,50 @@
 }
 
 /* -------------------------------------------------------------------------
+ * 15e. The button that shows a password
+ * ---------------------------------------------------------------------- */
+
+.kcp-password:not(#kcp):not(#k) {
+	display: block;
+	position: relative;
+}
+
+/* Heavier than the space inside the other fields, or a long password would run below the button. */
+.kcp-page:not(#kcp):not(#k) .kcp-password.kcp-password.kcp-password > input[type] {
+	padding-inline-end: 48px;
+}
+
+.kcp-page:not(#kcp):not(#k) .kcp-password__toggle {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	position: absolute;
+	top: 0;
+	inset-inline-end: 0;
+	width: 44px;
+	min-width: 0;
+	height: var(--kcp-input-height);
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--kcp-color-muted);
+	cursor: pointer;
+}
+
+.kcp-page:not(#kcp):not(#k) .kcp-password__toggle:is(:hover, :focus) {
+	background: none;
+	color: var(--kcp-color-text);
+}
+
+/* Browsers that have such a button themselves would show two. */
+.kcp-password:not(#kcp):not(#k) > input::-ms-reveal {
+	display: none;
+}
+
+/* -------------------------------------------------------------------------
  * 15d. Paying for an existing order
  *
  * WooCommerce prints this page itself, from the "Pay" link in an email or in My Account.
@@ -3507,6 +3711,20 @@
 	width: auto;
 	border-bottom: 1px solid var(--kcp-color-border);
 	vertical-align: top;
+}
+
+/*
+ * Names of payment methods can be one long word, and the amounts beside them must stay on the page.
+ * With a limit for the cell, and not with "anywhere", amounts are never broken.
+ */
+.kcp-page:not(#kcp):not(#k) .kcp-order-details__table tfoot td {
+	max-width: calc(var(--kcp-cq) * 60);
+	overflow-wrap: break-word;
+}
+
+.kcp-page:not(#kcp):not(#k) .kcp-checkout__inner > #order_review > .shop_table tfoot td {
+	max-width: calc(var(--kcp-cq) * 50);
+	overflow-wrap: break-word;
 }
 
 .kcp-page:not(#kcp):not(#k) .kcp-checkout__inner > #order_review > .shop_table .product-name {
@@ -3653,7 +3871,7 @@
 	.kcp-page:not(#kcp):not(#k) .kcp-orders__number,
 	.kcp-page:not(#kcp):not(#k) .kcp-auth__lost a,
 	.kcp-page:not(#kcp):not(#k) .kcp-breadcrumb__item a,
-	.kcp-page:not(#kcp):not(#k) .kcp-remove,
+	.kcp-page:not(#kcp):not(#k) .kcp-cart__table .kcp-remove,
 	.kcp-page:not(#kcp):not(#k) .kcp-coupon__remove {
 		position: relative;
 		overflow: visible;

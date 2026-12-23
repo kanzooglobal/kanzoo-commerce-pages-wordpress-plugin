@@ -11,7 +11,7 @@
  * collected the billing fieldset and this section only fires the extension hooks.
  *
  * @package Kanzoo\CommercePages
- * @version 1.1.0
+ * @version 1.5.1
  *
  * @var WC_Checkout                                 $checkout   Checkout instance.
  * @var Kanzoo\CommercePages\Checkout\Checkout|null $controller Checkout controller.
@@ -74,7 +74,6 @@ do_action( 'kcp_before_billing_section' );
 					value="1"
 					data-kcp-billing-same
 					aria-controls="kcp-billing-fields"
-					aria-expanded="<?php echo $kcp_separate ? 'false' : 'true'; ?>"
 					<?php checked( ! $kcp_separate ); ?> />
 				<span class="kcp-radio-card__body">
 					<span class="kcp-radio-card__title"><?php echo esc_html( Settings::text( 'checkout', 'billing_same_label' ) ); ?></span>
@@ -89,7 +88,6 @@ do_action( 'kcp_before_billing_section' );
 					value="0"
 					data-kcp-billing-same
 					aria-controls="kcp-billing-fields"
-					aria-expanded="<?php echo $kcp_separate ? 'true' : 'false'; ?>"
 					<?php checked( $kcp_separate ); ?> />
 				<span class="kcp-radio-card__body">
 					<span class="kcp-radio-card__title"><?php echo esc_html( Settings::text( 'checkout', 'billing_different_label' ) ); ?></span>

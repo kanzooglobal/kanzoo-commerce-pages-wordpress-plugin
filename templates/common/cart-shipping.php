@@ -7,7 +7,7 @@
  * action so the stock checkout and cart scripts, and shipping extensions, keep working.
  *
  * @package Kanzoo\CommercePages
- * @version 1.4.0
+ * @version 1.5.1
  *
  * @var array               $package                  Shipping package.
  * @var bool                $show_package_details     Whether to show the package contents.
@@ -162,8 +162,31 @@ $kcp_format_cost = static function ( WC_Shipping_Rate $rate ): string {
 		<?php endif; ?>
 
 		<?php
+		$kcp_calculated = ! empty( $has_calculated_shipping ) && ! empty( $formatted_destination );
+
+		if ( $kcp_available && $kcp_calculated && is_cart() ) {
+			// On the checkout page the address is right there.
+			printf(
+				'<p class="woocommerce-shipping-destination kcp-shipping__destination">%s</p>',
+				wp_kses_post(
+					sprintf(
+						/* translators: %s: the place the delivery price is for. */
+						esc_html__( 'Shipping to %s.', 'kanzoo-commerce-pages' ),
+						'<strong>' . esc_html( (string) $formatted_destination ) . '</strong>'
+					)
+				)
+			);
+		} elseif ( $kcp_available && is_cart() ) {
+			/** This filter is documented in WooCommerce: templates/cart/cart-shipping.php. */
+			$kcp_estimate = (string) apply_filters( 'woocommerce_shipping_estimate_html', '' );
+
+			if ( '' !== $kcp_estimate ) {
+				echo '<p class="woocommerce-shipping-destination kcp-shipping__destination">' . wp_kses_post( $kcp_estimate ) . '</p>';
+			}
+		}
+
 		if ( ! empty( $show_shipping_calculator ) ) {
-			woocommerce_shipping_calculator();
+			woocommerce_shipping_calculator( $kcp_calculated ? __( 'Change address', 'kanzoo-commerce-pages' ) : '' );
 		}
 		?>
 	</td>

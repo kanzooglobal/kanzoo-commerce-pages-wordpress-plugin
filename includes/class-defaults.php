@@ -446,6 +446,16 @@ final class Defaults {
 				'help'    => __( 'Modern Checkout and cart only. On most pages it stops growing at about 70.', 'kanzoo-commerce-pages' ),
 				'css_var' => '--kcp-column-gap',
 			),
+			'header_height'                 => array(
+				'type'    => 'int',
+				'default' => 0,
+				'min'     => 0,
+				'max'     => 300,
+				'unit'    => 'px',
+				'label'   => __( 'Height of a header that stays in view', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'For themes whose header stays at the top while scrolling. The order summary and the cart totals then stop below it. Leave it at 0 when nothing is covered.', 'kanzoo-commerce-pages' ),
+				'css_var' => '--kcp-header-height',
+			),
 			'section_spacing'    => array(
 				'type'    => 'int',
 				'default' => 32,
@@ -1231,7 +1241,7 @@ final class Defaults {
 				'type'    => 'bool',
 				'default' => false,
 				'label'   => __( 'Show a panel with your payment logos', 'kanzoo-commerce-pages' ),
-				'help'    => __( 'A title, a picture and one sentence. Modern Checkout shows it in the order summary, Classic Checkout under the payment methods.', 'kanzoo-commerce-pages' ),
+				'help'    => __( 'A title, a picture and one sentence. Modern Checkout shows it in the order summary, and on phones under the order button. Classic Checkout shows it under the payment methods.', 'kanzoo-commerce-pages' ),
 			),
 			'secure_heading'      => array(
 				'type'    => 'text',

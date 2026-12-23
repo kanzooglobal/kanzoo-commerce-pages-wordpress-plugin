@@ -56,87 +56,95 @@ final class Tools {
 	 */
 	public function messages(): array {
 		return array(
-			'pages_saved'      => array(
+			'pages_saved'                 => array(
 				'type' => 'success',
 				'text' => __( 'Your pages were saved.', 'kanzoo-commerce-pages' ),
 			),
-			'pages_refused'    => array(
+			'pages_refused'               => array(
 				'type' => 'error',
 				'text' => __( 'At least one page was not saved, because WordPress does not allow you to make or edit it. Ask an administrator of this site.', 'kanzoo-commerce-pages' ),
 			),
-			'pages_not_public' => array(
+			'pages_not_public'            => array(
 				'type' => 'warning',
 				'text' => __( 'At least one of these pages is not published, so customers cannot open it, and your shop does not start using it. Publish the page, and then save here again.', 'kanzoo-commerce-pages' ),
 			),
-			'pages_unfinished' => array(
+			'pages_unfinished'            => array(
 				'type' => 'warning',
 				'text' => __( 'At least one of these pages was made with a page builder and does not have the Kanzoo shortcode yet, so customers do not get Kanzoo there. Put the shortcode in the page, and then save here again.', 'kanzoo-commerce-pages' ),
 			),
-			'pages_none'       => array(
+			'pages_none'                  => array(
 				'type' => 'warning',
 				'text' => __( 'Your shop uses the same pages as before, because no page is chosen yet. Choose the pages in the list, tick the box below it and save.', 'kanzoo-commerce-pages' ),
 			),
-			'pages_assigned'   => array(
+			'pages_assigned'              => array(
 				'type' => 'success',
 				'text' => __( 'Your shop now uses the Kanzoo pages. The earlier pages were kept, and you can go back at any time.', 'kanzoo-commerce-pages' ),
 			),
-			'pages_restored'   => array(
+			'pages_restored'              => array(
 				'type' => 'success',
 				'text' => __( 'Your shop uses the earlier pages again.', 'kanzoo-commerce-pages' ),
 			),
-			'pages_still_ours' => array(
+			'pages_still_ours'            => array(
 				'type' => 'warning',
 				'text' => __( 'Your shop uses the earlier pages again, as far as it still has them. At least one page is still a Kanzoo page. Look under “Your earlier pages” for the reason.', 'kanzoo-commerce-pages' ),
 			),
-			'no_snapshot'      => array(
+			'no_snapshot'                 => array(
 				'type' => 'warning',
 				'text' => __( 'Kanzoo has not noted which pages the shop used before, so nothing was changed.', 'kanzoo-commerce-pages' ),
 			),
-			'regenerated'      => array(
+			'regenerated'                 => array(
 				'type' => 'success',
 				'text' => __( 'Missing pages and shortcodes have been regenerated.', 'kanzoo-commerce-pages' ),
 			),
-			'preset_applied'   => array(
+			'preset_applied'              => array(
 				'type' => 'success',
 				'text' => __( 'Design preset applied. Your pages and your own words were left as they are.', 'kanzoo-commerce-pages' ),
 			),
-			'settings_reset'   => array(
+			'settings_reset'              => array(
 				'type' => 'success',
 				'text' => __( 'The settings are back to their standard values.', 'kanzoo-commerce-pages' ),
 			),
-			'settings_undone'  => array(
+			'settings_undone'             => array(
 				'type' => 'success',
 				'text' => __( 'Done: your settings are as they were before.', 'kanzoo-commerce-pages' ),
 			),
-			'wizard_undone'    => array(
+			'wizard_undone'               => array(
 				'type' => 'success',
 				'text' => __( 'Done: your design is as it was before. Undo does not change which pages your shop uses. To go back to the earlier pages, open the Pages screen.', 'kanzoo-commerce-pages' ),
 			),
-			'nothing_to_undo'  => array(
+			'nothing_to_undo'             => array(
 				'type' => 'warning',
 				'text' => __( 'There is no copy of earlier settings, so nothing was changed.', 'kanzoo-commerce-pages' ),
 			),
-			'undo_outdated'    => array(
+			'undo_outdated'               => array(
 				'type' => 'warning',
 				'text' => __( 'The settings were changed again in the meantime, so nothing was undone. On the Tools screen you see what can be undone now.', 'kanzoo-commerce-pages' ),
 			),
-			'wizard_done'      => array(
+			'wizard_done'                 => array(
 				'type' => 'success',
 				'text' => __( 'Setup finished: your pages were saved and the chosen design was applied.', 'kanzoo-commerce-pages' ),
 			),
-			'css_cleared'      => array(
+			'wizard_done_menu'            => array(
+				'type' => 'warning',
+				'text' => __( 'Setup finished: your pages were saved and the chosen design was applied. One thing is left: a menu of your shop still leads to the earlier pages. You find it below, under the warnings.', 'kanzoo-commerce-pages' ),
+			),
+			'css_cleared'                 => array(
 				'type' => 'success',
 				'text' => __( 'Generated CSS cache cleared.', 'kanzoo-commerce-pages' ),
 			),
-			'settings_imported' => array(
+			'settings_imported'           => array(
 				'type' => 'success',
 				'text' => __( 'Settings imported.', 'kanzoo-commerce-pages' ),
 			),
-			'import_failed'    => array(
+			'settings_imported_elsewhere' => array(
+				'type' => 'success',
+				'text' => __( 'Settings imported. The file comes from another shop or an earlier version, so its logo, pictures and policy pages may not be the ones of this shop. Where your shop had chosen its own, they were kept. Please look at them on the Checkout, Design and Policies screens.', 'kanzoo-commerce-pages' ),
+			),
+			'import_failed'               => array(
 				'type' => 'error',
 				'text' => __( 'The settings file could not be imported. Check that it is a Kanzoo export file.', 'kanzoo-commerce-pages' ),
 			),
-			'error'            => array(
+			'error'                       => array(
 				'type' => 'error',
 				'text' => __( 'That action could not be completed.', 'kanzoo-commerce-pages' ),
 			),
@@ -449,22 +457,26 @@ final class Tools {
 			$this->redirect( 'tools', 'import_failed' );
 		}
 
-		global $wp_filesystem;
-		if ( ! $wp_filesystem ) {
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-			WP_Filesystem();
-		}
-
 		$path     = sanitize_text_field( (string) $_FILES['kcp_import_file']['tmp_name'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated with is_uploaded_file above.
-		$contents = $wp_filesystem ? $wp_filesystem->get_contents( $path ) : false;
+		$contents = file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- the uploaded file itself. WP_Filesystem() asks for FTP details where the files of WordPress belong to another user.
 
 		if ( ! is_string( $contents ) ) {
 			$this->redirect( 'tools', 'import_failed' );
 		}
 
-		$result = Settings::undoable( 'import', static fn(): bool|\WP_Error => Settings::import( $contents ) );
+		$check  = array();
+		$result = Settings::undoable(
+			'import',
+			static function () use ( $contents, &$check ): bool|\WP_Error {
+				return Settings::import( $contents, $check );
+			}
+		);
 
-		$this->redirect( 'tools', is_wp_error( $result ) ? 'import_failed' : 'settings_imported' );
+		if ( is_wp_error( $result ) ) {
+			$this->redirect( 'tools', 'import_failed' );
+		}
+
+		$this->redirect( 'tools', $check ? 'settings_imported_elsewhere' : 'settings_imported' );
 	}
 
 	/**

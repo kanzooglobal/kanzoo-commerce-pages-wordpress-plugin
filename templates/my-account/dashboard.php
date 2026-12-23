@@ -5,7 +5,7 @@
  * Overrides WooCommerce `myaccount/dashboard.php`.
  *
  * @package Kanzoo\CommercePages
- * @version 1.0.0
+ * @version 1.5.1
  *
  * @var string $current_user Current user display name supplied by WooCommerce.
  */
@@ -19,6 +19,9 @@ $kcp_cards   = Settings::flag( 'account', 'show_dashboard_cards' );
 $kcp_recent  = (int) Settings::get( 'account', 'recent_orders', 3 );
 $kcp_orders  = $kcp_account instanceof \Kanzoo\CommercePages\Account\Account ? $kcp_account->recent_orders( $kcp_recent ) : array();
 $kcp_customer = new WC_Customer( get_current_user_id() );
+
+// A page that the shop switched off in WooCommerce has no address to link to.
+$kcp_has_page = static fn( string $name ): bool => '' !== (string) get_option( 'woocommerce_myaccount_' . $name . '_endpoint', 'on' );
 ?>
 <div class="woocommerce-MyAccount-dashboard kcp-dashboard">
 
@@ -35,20 +38,25 @@ $kcp_customer = new WC_Customer( get_current_user_id() );
 
 	<?php if ( $kcp_cards && $kcp_account instanceof \Kanzoo\CommercePages\Account\Account ) : ?>
 		<div class="kcp-dashboard__cards">
+			<?php if ( $kcp_has_page( 'orders' ) ) : ?>
 			<div class="kcp-card kcp-card--stat">
 				<span class="kcp-card__icon"><?php echo kcp_icon( 'bag', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static inline SVG. ?></span>
 				<span class="kcp-card__value"><?php echo esc_html( (string) $kcp_account->order_count() ); ?></span>
 				<span class="kcp-card__label"><?php esc_html_e( 'Orders placed', 'kanzoo-commerce-pages' ); ?></span>
 				<a class="kcp-card__link" href="<?php echo esc_url( wc_get_account_endpoint_url( 'orders' ) ); ?>"><?php esc_html_e( 'View orders', 'kanzoo-commerce-pages' ); ?></a>
 			</div>
+			<?php endif; ?>
 
+			<?php if ( $kcp_has_page( 'downloads' ) ) : ?>
 			<div class="kcp-card kcp-card--stat">
 				<span class="kcp-card__icon"><?php echo kcp_icon( 'download', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static inline SVG. ?></span>
 				<span class="kcp-card__value"><?php echo esc_html( (string) $kcp_account->download_count() ); ?></span>
 				<span class="kcp-card__label"><?php esc_html_e( 'Downloads available', 'kanzoo-commerce-pages' ); ?></span>
 				<a class="kcp-card__link" href="<?php echo esc_url( wc_get_account_endpoint_url( 'downloads' ) ); ?>"><?php esc_html_e( 'View downloads', 'kanzoo-commerce-pages' ); ?></a>
 			</div>
+			<?php endif; ?>
 
+			<?php if ( $kcp_has_page( 'edit_address' ) ) : ?>
 			<div class="kcp-card kcp-card--address">
 				<span class="kcp-card__icon"><?php echo kcp_icon( 'pin', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static inline SVG. ?></span>
 				<span class="kcp-card__label"><?php esc_html_e( 'Shipping address', 'kanzoo-commerce-pages' ); ?></span>
@@ -61,13 +69,16 @@ $kcp_customer = new WC_Customer( get_current_user_id() );
 				</address>
 				<a class="kcp-card__link" href="<?php echo esc_url( wc_get_endpoint_url( 'edit-address', 'shipping' ) ); ?>"><?php esc_html_e( 'Edit address', 'kanzoo-commerce-pages' ); ?></a>
 			</div>
+			<?php endif; ?>
 
+			<?php if ( $kcp_has_page( 'edit_account' ) ) : ?>
 			<div class="kcp-card kcp-card--account">
 				<span class="kcp-card__icon"><?php echo kcp_icon( 'user', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static inline SVG. ?></span>
 				<span class="kcp-card__label"><?php esc_html_e( 'Account details', 'kanzoo-commerce-pages' ); ?></span>
 				<span class="kcp-card__text"><?php echo esc_html( wp_get_current_user()->user_email ); ?></span>
 				<a class="kcp-card__link" href="<?php echo esc_url( wc_get_account_endpoint_url( 'edit-account' ) ); ?>"><?php esc_html_e( 'Edit details', 'kanzoo-commerce-pages' ); ?></a>
 			</div>
+			<?php endif; ?>
 		</div>
 	<?php endif; ?>
 

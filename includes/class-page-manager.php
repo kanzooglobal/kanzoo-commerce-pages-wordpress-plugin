@@ -665,33 +665,45 @@ final class Page_Manager {
 	}
 
 	/**
-	 * Lets the pages that WooCommerce uses work while the plugin is switched off.
+	 * Lets our pages work while the plugin is switched off.
 	 *
-	 * A Kanzoo page stays in use when the shop has no earlier page to go back to. It gets the
-	 * shortcode of WooCommerce until {@see self::take_over_contents()}. A page made with a page
-	 * builder cannot be helped like this.
+	 * A Kanzoo page stays in use when the shop has no earlier page to go back to. Also one that goes
+	 * out of use is still in menus, and in the links to pay or view an order that customers have in
+	 * their emails. They get the shortcode of WooCommerce until {@see self::take_over_contents()}. A
+	 * page made with a page builder cannot be helped like this.
 	 *
+	 * @param array<string,array<string,int>> $left   Context => page that the shop used until now.
+	 * @param array<string,int>               $chosen Context => page that was chosen, or that the owner made.
 	 * @return void
 	 */
-	private static function lend_contents(): void {
+	private static function lend_contents( array $left, array $chosen ): void {
 		foreach ( self::contexts() as $context => $config ) {
-			$page_id = '' !== $config['wc_option'] ? absint( get_option( $config['wc_option'], 0 ) ) : 0;
+			$pages = array(
+				'' !== $config['wc_option'] ? absint( get_option( $config['wc_option'], 0 ) ) : 0,
+				self::page_id( $context ),
+				absint( $left[ $context ]['page'] ?? 0 ),
+				absint( $chosen[ $context ] ?? 0 ),
+			);
 
-			if ( ! self::page_exists( $page_id ) || Assets::uses_builder( $page_id ) ) {
-				continue;
-			}
+			foreach ( array_unique( $pages ) as $page_id ) {
+				if ( ! self::page_exists( $page_id ) || Assets::uses_builder( $page_id ) ) {
+					continue;
+				}
 
-			$ours    = (string) get_post( $page_id )->post_content;
-			$content = self::shows_both( $page_id, $context )
-				? self::without_added( $page_id, $context )[0]
-				: self::swap_back( $ours, $context, '[' . self::WOOCOMMERCE_SHORTCODES[ $context ] . ']' );
+				$ours    = (string) get_post( $page_id )->post_content;
+				$content = self::shows_both( $page_id, $context )
+					? self::without_added( $page_id, $context )[0]
+					: self::swap_back( $ours, $context, '[' . self::WOOCOMMERCE_SHORTCODES[ $context ] . ']' );
 
-			if ( $content !== $ours && self::write_content( $page_id, $content ) ) {
-				$kept = array(
-					'ours'  => $ours,
-					'after' => (string) get_post( $page_id )->post_content,
-				);
-				update_post_meta( $page_id, self::META_LENT, wp_slash( $kept ) );
+				if ( $content !== $ours && self::write_content( $page_id, $content ) ) {
+					// One page can be two, for example account and tracking. Then it was lent already,
+					// and what it held before that is what it gets back.
+					$kept          = get_post_meta( $page_id, self::META_LENT, true );
+					$kept          = is_array( $kept ) && isset( $kept['ours'], $kept['after'] ) && $kept['after'] === $ours ? $kept : array( 'ours' => $ours );
+					$kept['after'] = (string) get_post( $page_id )->post_content;
+
+					update_post_meta( $page_id, self::META_LENT, wp_slash( $kept ) );
+				}
 			}
 		}
 	}
@@ -699,20 +711,35 @@ final class Page_Manager {
 	/**
 	 * Gives the pages that work without the plugin for now our shortcode again.
 	 *
-	 * A page that was edited in the meantime stays as it is.
+	 * One that was edited in the meantime keeps the changes, and only gets the shortcode back.
 	 *
 	 * @return void
 	 */
 	private static function take_over_contents(): void {
 		foreach ( self::pages_with( self::META_LENT ) as $page_id ) {
 			$kept = get_post_meta( $page_id, self::META_LENT, true );
+			$kept = is_array( $kept ) ? $kept : array();
+			$now  = (string) get_post( $page_id )->post_content;
 
-			if ( is_array( $kept ) && isset( $kept['ours'], $kept['after'] ) && (string) get_post( $page_id )->post_content === $kept['after'] ) {
+			if ( isset( $kept['ours'], $kept['after'] ) && $now === $kept['after'] ) {
 				if ( isset( $kept['before'] ) ) {
 					update_post_meta( $page_id, self::META_BEFORE, wp_slash( $kept['before'] ) );
 				}
 
 				self::write_content( $page_id, (string) $kept['ours'] );
+			} elseif ( isset( $kept['ours'] ) && ! isset( $kept['before'] ) ) {
+				$content = $now;
+
+				foreach ( self::contexts() as $context => $config ) {
+					// With the attributes it had. Only where the plain shortcode we put there still stands.
+					if ( 1 === preg_match( '#(?<!\[)\[' . $config['shortcode'] . '(?:\s[^\]]*)?\]#', (string) $kept['ours'], $ours ) && ! Assets::holds_shortcode( $content, $config['shortcode'] ) ) {
+						$content = self::swap( $content, self::WOOCOMMERCE_SHORTCODES[ $context ], $ours[0] );
+					}
+				}
+
+				if ( $content !== $now ) {
+					self::write_content( $page_id, $content );
+				}
 			}
 
 			delete_post_meta( $page_id, self::META_LENT );
@@ -729,6 +756,7 @@ final class Page_Manager {
 	public static function leave_shop(): void {
 		$left     = array();
 		$assigned = get_option( 'kcp_pages_assigned' );
+		$chosen   = array_map( array( self::class, 'chosen_page' ), array_combine( array_keys( self::contexts() ), array_keys( self::contexts() ) ) );
 
 		foreach ( self::contexts() as $context => $config ) {
 			$page_id = '' !== $config['wc_option'] ? absint( get_option( $config['wc_option'], 0 ) ) : 0;
@@ -739,7 +767,7 @@ final class Page_Manager {
 		}
 
 		$left ? self::go_back( true ) : self::put_back_contents( true );
-		self::lend_contents();
+		self::lend_contents( $left, $chosen );
 
 		if ( ! $left ) {
 			delete_option( self::OPTION_LEFT );
@@ -826,7 +854,19 @@ final class Page_Manager {
 	 * @return string
 	 */
 	private static function swap_back( string $content, string $context, string $part ): string {
-		$ours   = '#(?<!\[)\[' . self::contexts()[ $context ]['shortcode'] . '(?:\s[^\]]*)?\]#';
+		return self::swap( $content, self::contexts()[ $context ]['shortcode'], $part );
+	}
+
+	/**
+	 * Puts something else in the place of the first shortcode of that name.
+	 *
+	 * @param string $content   Page content.
+	 * @param string $shortcode Name of the shortcode.
+	 * @param string $part      The block or shortcode to put there.
+	 * @return string
+	 */
+	private static function swap( string $content, string $shortcode, string $part ): string {
+		$ours   = '#(?<!\[)\[' . $shortcode . '(?:\s[^\]]*)?\]#';
 		$pieces = self::pieces( $content );
 
 		foreach ( $pieces as $index => $text ) {
@@ -1183,6 +1223,82 @@ final class Page_Manager {
 		}
 
 		return self::go_back( false ) || 'content' === self::mode();
+	}
+
+	/**
+	 * Finds links in the menus of the shop that still lead to the pages from before Kanzoo.
+	 *
+	 * Customers who come that way see WooCommerce's version.
+	 *
+	 * @since 1.5.1
+	 *
+	 * @return array<string,array<int,string>> Label of the page => names of the menus.
+	 */
+	public static function menus_to_earlier_pages(): array {
+		$snapshot = self::original_pages();
+		$earlier  = array();
+
+		foreach ( self::contexts() as $context => $config ) {
+			$used = '' !== $config['wc_option'] ? absint( get_option( $config['wc_option'], 0 ) ) : 0;
+
+			if ( $used < 1 || ! self::shows_kanzoo( $used, $context ) ) {
+				continue;
+			}
+
+			foreach ( array( absint( $snapshot[ $context ] ?? 0 ), absint( $snapshot['_without'][ $context ] ?? 0 ) ) as $page_id ) {
+				if ( $page_id > 0 && $page_id !== $used && 'publish' === get_post_status( $page_id ) && ! self::shows_kanzoo( $page_id, $context ) ) {
+					$earlier[ $page_id ] = array(
+						'label' => $config['label'],
+						'url'   => untrailingslashit( (string) get_permalink( $page_id ) ),
+					);
+				}
+			}
+		}
+
+		$found = array();
+
+		if ( ! $earlier ) {
+			return $found;
+		}
+
+		// A shop that changed its theme can have menus of the other kind, which nobody sees.
+		$has_blocks = wp_is_block_theme();
+
+		foreach ( $has_blocks ? array() : wp_get_nav_menus() as $menu ) {
+			foreach ( (array) wp_get_nav_menu_items( $menu->term_id, array( 'update_post_term_cache' => false ) ) as $item ) {
+				foreach ( $earlier as $page_id => $page ) {
+					$same = 'page' === ( $item->object ?? '' )
+						? absint( $item->object_id ?? 0 ) === $page_id
+						: untrailingslashit( (string) ( $item->url ?? '' ) ) === $page['url'];
+
+					if ( $same ) {
+						$found[ $page['label'] ][] = $menu->name;
+					}
+				}
+			}
+		}
+
+		$blocks = ! $has_blocks ? array() : get_posts(
+			array(
+				'post_type'     => 'wp_navigation',
+				'post_status'   => 'publish',
+				'numberposts'   => 20,
+				'no_found_rows' => true,
+			)
+		);
+
+		foreach ( $blocks as $menu ) {
+			foreach ( $earlier as $page_id => $page ) {
+				$list = str_contains( $menu->post_content, '<!-- wp:page-list' );
+				$link = 1 === preg_match( '#<!-- wp:navigation-(?:link|submenu) \{[^\n]*(?:"id":' . $page_id . '[,}]|"url":"' . preg_quote( $page['url'], '#' ) . '/?")#', $menu->post_content );
+
+				if ( $list || $link ) {
+					$found[ $page['label'] ][] = '' !== $menu->post_title ? $menu->post_title : __( 'Navigation', 'kanzoo-commerce-pages' );
+				}
+			}
+		}
+
+		return array_map( static fn( array $names ): array => array_values( array_unique( $names ) ), $found );
 	}
 
 	/**

@@ -31,14 +31,19 @@ does not count is hidden and says why; undo, reset, pictures, colors, numbers ou
 screen with pages of several kinds. `tests/e2e/pages-check.php` goes through choosing pages, going back,
 regenerating, the wizard, and switching off and on, and looks at what customers get after each step.
 
-It does not cover real payment gateways or commercial themes.
+Since 1.5.1 it also plays a bad connection, a shop that answers late or not at all, quick changes one after the
+other, customers who come back from a payment provider, themes that move or hide parts of the checkout, a page cache,
+WordPress's privacy tools, and a settings file from another shop.
+
+It does not cover real payment gateways or commercial themes. Before 1.5.1, the plugins of SSLCommerz, Stripe and PayPal were
+tried by hand with stand-ins for their servers; see `KNOWN-LIMITATIONS.md`, 2.
 
 | Check | Status |
 | --- | --- |
 | PHP syntax (`php -l`) on all PHP files, PHP 8.3 | Passed |
-| JavaScript syntax (`node --check`) on all 6 source scripts | Passed |
-| Production asset build (esbuild) for 11 CSS/JS files | Passed |
-| **Smoke test — 103 checks (`php tests/smoke-test.php`)** | **Passed** |
+| JavaScript syntax (`node --check`) on all 9 source scripts | Passed |
+| Production asset build (esbuild) for 13 CSS/JS files | Passed |
+| **Smoke test — 104 checks (`php tests/smoke-test.php`)** | **Passed** |
 | **Activation suite — 28 checks (`php tests/activation-test.php`)** | **Passed** |
 | **Frontend suite — 53 checks (`php tests/frontend-test.php`)** | **Passed** |
 | **Settings suite — 36 checks (`php tests/settings-test.php`)** | **Passed** |
@@ -46,11 +51,11 @@ It does not cover real payment gateways or commercial themes.
 | **Checkout layout suite — 85 checks (`php tests/checkout-layout-test.php`)** | **Passed** |
 | **Browser suite, WordPress 7.2 + WooCommerce 11.4.1 (`tests/e2e/`)** | **Passed** |
 | **Browser suite, WordPress 6.3 + WooCommerce 8.0, the oldest supported** | **Passed** — block themes are left out for three tests, because WooCommerce 8.0 shows its own checkout there |
-| Update with the finished ZIP from 1.3.5 (replaced) and from 1.4.0 (replaced, and also deleted and uploaded again), with plain and with Elementor pages | Passed — settings and pages kept, an order placed after each, the look compared before and after |
+| Update with the finished ZIP from 1.3.5 and 1.4.0 (replaced) and from 1.5.0 (replaced, and also deleted and uploaded again), with plain and with Elementor pages | Passed — settings and pages kept, an order placed after each, the look compared before and after |
 | Switching the plugin off and on again for real, after each of these updates | Passed — a working WooCommerce checkout while it is off, the same Kanzoo pages afterwards |
-| Cart, checkout, sign in and tracking in WebKit, the engine of Safari, at four widths | Passed for 1.4.0 — layout only, no orders; not repeated for 1.5.0 |
+| Cart, checkout, sign in and tracking in WebKit, the engine of Safari, at four widths | Passed for 1.4.0 — layout only, no orders; single steps repeated for 1.5.1: removing, delivery, coupon, errors, tracking |
 | **Upgrade safety suite — 65 checks (`php tests/upgrade-test.php`)** | **Passed** |
-| **Stylesheet suite — 134 checks (`php tests/stylesheet-test.php`)** | **Passed** |
+| **Stylesheet suite — 137 checks (`php tests/stylesheet-test.php`)** | **Passed** |
 | ESLint + Stylelint (`npm run lint`) | Passed |
 | WordPress Coding Standards (`composer lint`) | Run, not clean — the remaining messages are about notation and known false alarms; none about PHP 8.1 |
 | PHPStan level 5 as PHP 8.1, `includes/` and `admin/` without the screens | Run, not clean — the messages left are about checks that the stand-ins for WooCommerce call needless |

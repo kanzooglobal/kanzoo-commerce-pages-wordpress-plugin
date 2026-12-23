@@ -242,6 +242,7 @@ final class CSS_Generator {
 		$out    = '';
 		$buffer = '';
 		$stack  = array();
+		$boxes  = 0; // How deep the rule for tick boxes that is being read is, or 0.
 
 		foreach ( $parts as $part ) {
 			if ( '{' === $part ) {
@@ -253,12 +254,17 @@ final class CSS_Generator {
 				$out    .= ( $as_is ? $buffer : self::raise_selectors( $prelude ) ) . '{';
 				$stack[] = $at_rule ? trim( $prelude ) : 'rule';
 				$buffer  = '';
+
+				if ( ! $as_is && self::is_for_boxes( $prelude ) ) {
+					$boxes = count( $stack );
+				}
 			} elseif ( '}' === $part ) {
-				$out   .= $buffer . '}';
+				$out   .= ( $boxes ? self::raise_look( $buffer ) : $buffer ) . '}';
 				$buffer = '';
+				$boxes  = count( $stack ) === $boxes ? 0 : $boxes;
 				array_pop( $stack );
 			} elseif ( ';' === $part ) {
-				$out   .= $buffer . ';';
+				$out   .= ( $boxes ? self::raise_look( $buffer ) : $buffer ) . ';';
 				$buffer = '';
 			} else {
 				$buffer .= $part;
@@ -266,6 +272,34 @@ final class CSS_Generator {
 		}
 
 		return $out . $buffer;
+	}
+
+	/**
+	 * Whether a rule is about the tick boxes and round buttons of the Kanzoo pages.
+	 *
+	 * @param string $list Selector list.
+	 * @return bool
+	 */
+	private static function is_for_boxes( string $list ): bool {
+		return 1 === preg_match( '#checkbox|radio#i', $list ) && 1 !== preg_match( '#(?:^|,)(?![^,]*\.kcp-)#', $list );
+	}
+
+	/**
+	 * Lets the shop's own look of a tick box win.
+	 *
+	 * The plugin shows the real boxes with `!important`, because many themes hide them that way.
+	 *
+	 * @param string $declaration One declaration.
+	 * @return string
+	 */
+	private static function raise_look( string $declaration ): string {
+		$text = trim( (string) preg_replace( '#' . self::CSS_COMMENT . '#s', '', $declaration ) );
+
+		if ( 1 !== preg_match( '#^(?:-webkit-appearance|appearance|opacity|visibility)\s*:#i', $text ) || 1 === preg_match( '#!\s*important$#i', $text ) ) {
+			return $declaration;
+		}
+
+		return rtrim( $declaration ) . ' !important';
 	}
 
 	/**
@@ -665,9 +699,13 @@ final class CSS_Generator {
 			return null;
 		}
 
+		$url = trailingslashit( $uploads['baseurl'] ) . self::CACHE_DIR;
+
 		return array(
 			'path' => trailingslashit( $uploads['basedir'] ) . self::CACHE_DIR,
-			'url'  => trailingslashit( $uploads['baseurl'] ) . self::CACHE_DIR,
+			// The address comes from the settings of the site. Behind a proxy that adds https it can
+			// still say http, and a browser refuses such a file on an https page.
+			'url'  => is_ssl() ? set_url_scheme( $url, 'https' ) : $url,
 		);
 	}
 
@@ -715,17 +753,47 @@ final class CSS_Generator {
 
 		self::protect_directory( $dir['path'] );
 
-		global $wp_filesystem;
-		if ( ! $wp_filesystem ) {
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-			WP_Filesystem();
-		}
-
-		if ( ! $wp_filesystem || ! $wp_filesystem->put_contents( $path, self::build(), FS_CHMOD_FILE ) ) {
+		if ( ! self::write( $path, self::build() ) ) {
 			return '';
 		}
 
 		return trailingslashit( $dir['url'] ) . $file;
+	}
+
+	/**
+	 * Writes a file in the cache directory.
+	 *
+	 * Directly, as WordPress stores uploads. WP_Filesystem() is made for plugin files: where those
+	 * belong to another user than the uploads it asks for FTP details, and nobody is there to
+	 * answer while a page is being shown.
+	 *
+	 * @param string $path     File path.
+	 * @param string $contents File contents.
+	 * @return bool
+	 */
+	private static function write( string $path, string $contents ): bool {
+		// Under another name first: a visitor must never be given half a stylesheet.
+		$draft = $path . '.' . wp_generate_password( 8, false ) . '.tmp';
+
+		// phpcs:disable WordPress.WP.AlternativeFunctions, WordPress.PHP.NoSilencedErrors.Discouraged -- see above. A full or read-only disk is no reason for a warning in the page: the design is then printed in it.
+		if ( strlen( $contents ) !== @file_put_contents( $draft, $contents ) ) {
+			@unlink( $draft );
+			return false;
+		}
+
+		$folder = @stat( dirname( $path ) );
+
+		if ( $folder ) {
+			@chmod( $draft, $folder['mode'] & 0000666 );
+		}
+
+		if ( ! @rename( $draft, $path ) ) {
+			@unlink( $draft );
+			return false;
+		}
+		// phpcs:enable WordPress.WP.AlternativeFunctions, WordPress.PHP.NoSilencedErrors.Discouraged
+
+		return true;
 	}
 
 	/**
@@ -738,42 +806,63 @@ final class CSS_Generator {
 		$index = trailingslashit( $path ) . 'index.html';
 
 		if ( ! file_exists( $index ) ) {
-			global $wp_filesystem;
-			if ( $wp_filesystem ) {
-				$wp_filesystem->put_contents( $index, '', FS_CHMOD_FILE );
-			}
+			self::write( $index, '' );
 		}
 	}
 
 	/**
-	 * Removes every generated stylesheet.
+	 * Keeps the stylesheet in use for another 30 days, and removes those whose time is over.
 	 *
+	 * @since 1.5.1
+	 *
+	 * @return void
+	 */
+	public static function retire(): void {
+		$dir = self::cache_dir();
+
+		if ( null === $dir ) {
+			return;
+		}
+
+		$path = trailingslashit( $dir['path'] ) . 'kcp-design-' . sanitize_file_name( Settings::css_version() ) . '.css';
+
+		if ( file_exists( $path ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions, WordPress.PHP.NoSilencedErrors.Discouraged -- see write().
+			@touch( $path );
+		}
+
+		self::clear_cache( 30 );
+	}
+
+	/**
+	 * Removes generated stylesheets.
+	 *
+	 * @param int $keep_days Keep those that are younger than this, for pages in a page cache that
+	 *                       still ask for them. 0 removes all.
 	 * @return int Number of files removed.
 	 */
-	public static function clear_cache(): int {
+	public static function clear_cache( int $keep_days = 0 ): int {
 		$dir = self::cache_dir();
 
 		if ( null === $dir || ! is_dir( $dir['path'] ) ) {
 			return 0;
 		}
 
-		$files = glob( trailingslashit( $dir['path'] ) . 'kcp-design-*.css' );
+		$files = glob( trailingslashit( $dir['path'] ) . 'kcp-design-*' );
 
 		if ( ! is_array( $files ) ) {
 			return 0;
 		}
 
-		global $wp_filesystem;
-		if ( ! $wp_filesystem ) {
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-			WP_Filesystem();
-		}
-
 		$removed = 0;
+
 		foreach ( $files as $file ) {
-			if ( $wp_filesystem && $wp_filesystem->delete( $file ) ) {
-				++$removed;
+			if ( $keep_days > 0 && (int) filemtime( $file ) > time() - $keep_days * DAY_IN_SECONDS ) {
+				continue;
 			}
+
+			wp_delete_file( $file );
+			$removed += file_exists( $file ) ? 0 : 1;
 		}
 
 		return $removed;

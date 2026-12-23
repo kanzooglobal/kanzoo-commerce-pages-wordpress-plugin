@@ -375,6 +375,7 @@ final class Preview {
 
 		// Printed in the page, never cached: the public stylesheet must not hold unsaved settings.
 		$inline_css = CSS_Generator::build();
+		$font_url   = Assets::google_font_url();
 
 		?>
 <!DOCTYPE html>
@@ -385,8 +386,11 @@ final class Preview {
 	<meta name="robots" content="noindex, nofollow">
 	<title><?php esc_html_e( 'Kanzoo preview', 'kanzoo-commerce-pages' ); ?></title>
 	<link rel="stylesheet" href="<?php echo esc_url( KCP_PLUGIN_URL . 'public/css/kcp-frontend.css?ver=' . KCP_VERSION ); ?>">
-	<?php if ( is_rtl() ) : ?>
+		<?php if ( is_rtl() ) : ?>
 		<link rel="stylesheet" href="<?php echo esc_url( KCP_PLUGIN_URL . 'public/css/kcp-frontend-rtl.css?ver=' . KCP_VERSION ); ?>">
+	<?php endif; ?>
+		<?php if ( '' !== $font_url ) : ?>
+		<link rel="stylesheet" id="kcp-webfont-css" href="<?php echo esc_url( $font_url ); ?>"><?php // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedStylesheet -- this document has no wp_head(). ?>
 	<?php endif; ?>
 	<style id="kcp-design-inline"><?php echo wp_strip_all_tags( $inline_css ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- generated stylesheet, sanitised on save. ?></style>
 	<style id="kcp-preview-live"></style>

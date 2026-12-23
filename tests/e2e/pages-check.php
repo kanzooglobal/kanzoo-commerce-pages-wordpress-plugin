@@ -229,15 +229,35 @@ try {
 	Page_Manager::assign_to_woocommerce();
 	Kanzoo\CommercePages\Deactivator::deactivate();
 	$say( 'switched off: nobody is left without a checkout', array( $used(), $read( $ours['checkout'] ), $read( $ours['myaccount'] ) ), array( array( $earlier, $ours['checkout'], $ours['myaccount'] ), '<p>Hello</p>' . $sc( '[woocommerce_checkout]' ), $sc( '[woocommerce_my_account]' ) ) );
-	$say( 'and the page that is not in use is left alone', $read( $ours['cart'] ), $sc( '[kanzoo_cart]' ) );
+	// Menus and emails still lead to it.
+	$say( 'and the page that is not in use works as well', $read( $ours['cart'] ), $sc( '[woocommerce_cart]' ) );
 	Kanzoo\CommercePages\Activator::activate();
 	$say( 'switched on again: the shop uses our pages', $used(), array_values( $ours ) );
-	$say( 'switched on again: as it was', array( $read( $ours['checkout'] ), $read( $ours['myaccount'] ), get_post_meta( $ours['checkout'], Page_Manager::META_LENT, true ) ), array( '<p>Hello</p>' . $sc( '[kanzoo_checkout layout="single"]' ), $sc( '[kanzoo_my_account]' ), '' ) );
+	$say( 'switched on again: as it was', array( $read( $ours['cart'] ), $read( $ours['checkout'] ), $read( $ours['myaccount'] ), get_post_meta( $ours['cart'], Page_Manager::META_LENT, true ), get_post_meta( $ours['checkout'], Page_Manager::META_LENT, true ) ), array( $sc( '[kanzoo_cart]' ), '<p>Hello</p>' . $sc( '[kanzoo_checkout layout="single"]' ), $sc( '[kanzoo_my_account]' ), '', '' ) );
 
 	Kanzoo\CommercePages\Deactivator::deactivate();
 	wp_update_post( array( 'ID' => $ours['checkout'], 'post_content' => '[woocommerce_checkout] and more' ) );
 	Kanzoo\CommercePages\Activator::activate();
-	$say( 'edited while it was off: stays', $read( $ours['checkout'] ), '[woocommerce_checkout] and more' );
+	$say( 'edited while it was off: the change stays, the shortcode is ours again', $read( $ours['checkout'] ), '[kanzoo_checkout layout="single"] and more' );
+	Kanzoo\CommercePages\Deactivator::deactivate();
+	wp_update_post( array( 'ID' => $ours['checkout'], 'post_content' => 'Read [[woocommerce_checkout]] first' ) );
+	Kanzoo\CommercePages\Activator::activate();
+	$say( 'taken off while it was off: stays off', $read( $ours['checkout'] ), 'Read [[woocommerce_checkout]] first' );
+	wp_update_post( array( 'ID' => $ours['checkout'], 'post_content' => '[kanzoo_checkout layout="single"] and more' ) );
+
+	// One page for two.
+	$two = array( $sc( '[kanzoo_my_account]' ) . 'x' . $sc( '[kanzoo_order_tracking]' ), 'a' . $sc( '[kanzoo_cart]' ) . 'b' . $sc( '[kanzoo_checkout]' ) );
+	$ids = array_map( $make, $two );
+	$was = Page_Manager::pages();
+	Page_Manager::set_pages( array( 'cart' => $ids[1], 'checkout' => $ids[1], 'myaccount' => $ids[0], 'tracking' => $ids[0] ) );
+	Page_Manager::assign_to_woocommerce();
+	Kanzoo\CommercePages\Deactivator::deactivate();
+	$say( 'one page for two: both work while it is off', array( $read( $ids[0] ), $read( $ids[1] ) ), array( $sc( '[woocommerce_my_account]' ) . 'x' . $sc( '[woocommerce_order_tracking]' ), 'a' . $sc( '[woocommerce_cart]' ) . 'b' . $sc( '[woocommerce_checkout]' ) ) );
+	Kanzoo\CommercePages\Activator::activate();
+	$say( 'one page for two: both are ours again', array( $read( $ids[0] ), $read( $ids[1] ), $used() ), array( $two[0], $two[1], array( $ids[1], $ids[1], $ids[0] ) ) );
+	Page_Manager::set_pages( $was );
+	array_map( static fn( $id ) => wp_delete_post( $id, true ), $ids );
+	$start();
 	Kanzoo\CommercePages\Deactivator::deactivate();
 	update_option( 'woocommerce_cart_page_id', $trashed );
 	Kanzoo\CommercePages\Activator::activate();

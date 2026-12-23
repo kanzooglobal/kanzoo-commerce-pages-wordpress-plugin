@@ -7,7 +7,7 @@
  * hook `woocommerce_login_form_start` and friends keep working.
  *
  * @package Kanzoo\CommercePages
- * @version 1.0.0
+ * @version 1.5.1
  */
 
 use Kanzoo\CommercePages\Settings;
@@ -17,17 +17,19 @@ defined( 'ABSPATH' ) || exit;
 $kcp_layout       = (string) Settings::get( 'account', 'auth_layout', 'split' );
 $kcp_registration = 'yes' === get_option( 'woocommerce_enable_myaccount_registration' );
 $kcp_generate_pw  = 'yes' === get_option( 'woocommerce_registration_generate_password' );
+$kcp_tabs         = $kcp_registration && 'tabs' === $kcp_layout;
+$kcp_registering  = $kcp_tabs && isset( $_POST['register'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- only decides which of the two forms is in front after a failed attempt.
 
 do_action( 'woocommerce_before_customer_login_form' );
 ?>
 <div class="kcp-auth kcp-auth--<?php echo esc_attr( $kcp_registration ? $kcp_layout : 'single' ); ?>">
 
-	<?php if ( $kcp_registration && 'tabs' === $kcp_layout ) : ?>
+	<?php if ( $kcp_tabs ) : ?>
 		<div class="kcp-auth__tabs" role="tablist" aria-label="<?php esc_attr_e( 'Account access', 'kanzoo-commerce-pages' ); ?>">
-			<button type="button" class="kcp-auth__tab is-active" role="tab" id="kcp-tab-login" aria-selected="true" aria-controls="kcp-panel-login" data-kcp-auth-tab="login">
+			<button type="button" class="kcp-auth__tab<?php echo $kcp_registering ? '' : ' is-active'; ?>" role="tab" id="kcp-tab-login" aria-selected="<?php echo $kcp_registering ? 'false' : 'true'; ?>" aria-controls="kcp-panel-login"<?php echo $kcp_registering ? ' tabindex="-1"' : ''; ?> data-kcp-auth-tab="login">
 				<?php echo esc_html( Settings::text( 'account', 'login_heading' ) ); ?>
 			</button>
-			<button type="button" class="kcp-auth__tab" role="tab" id="kcp-tab-register" aria-selected="false" aria-controls="kcp-panel-register" tabindex="-1" data-kcp-auth-tab="register">
+			<button type="button" class="kcp-auth__tab<?php echo $kcp_registering ? ' is-active' : ''; ?>" role="tab" id="kcp-tab-register" aria-selected="<?php echo $kcp_registering ? 'true' : 'false'; ?>" aria-controls="kcp-panel-register"<?php echo $kcp_registering ? '' : ' tabindex="-1"'; ?> data-kcp-auth-tab="register">
 				<?php echo esc_html( Settings::text( 'account', 'register_heading' ) ); ?>
 			</button>
 		</div>
@@ -35,7 +37,8 @@ do_action( 'woocommerce_before_customer_login_form' );
 
 	<div class="kcp-auth__panel u-column1 col-1"
 		id="kcp-panel-login"
-		<?php echo ( $kcp_registration && 'tabs' === $kcp_layout ) ? 'role="tabpanel" aria-labelledby="kcp-tab-login"' : ''; ?>>
+		<?php echo $kcp_tabs ? 'role="tabpanel" aria-labelledby="kcp-tab-login"' : ''; ?>
+		<?php echo $kcp_registering ? 'hidden' : ''; ?>>
 
 		<h2 class="kcp-auth__title"><?php echo esc_html( Settings::text( 'account', 'login_heading' ) ); ?></h2>
 
@@ -78,7 +81,8 @@ do_action( 'woocommerce_before_customer_login_form' );
 	<?php if ( $kcp_registration ) : ?>
 		<div class="kcp-auth__panel u-column2 col-2"
 			id="kcp-panel-register"
-			<?php echo ( 'tabs' === $kcp_layout ) ? 'role="tabpanel" aria-labelledby="kcp-tab-register" hidden' : ''; ?>>
+			<?php echo $kcp_tabs ? 'role="tabpanel" aria-labelledby="kcp-tab-register"' : ''; ?>
+			<?php echo $kcp_tabs && ! $kcp_registering ? 'hidden' : ''; ?>>
 
 			<h2 class="kcp-auth__title"><?php echo esc_html( Settings::text( 'account', 'register_heading' ) ); ?></h2>
 
@@ -95,7 +99,7 @@ do_action( 'woocommerce_before_customer_login_form' );
 
 				<p class="woocommerce-form-row woocommerce-form-row--wide form-row form-row-wide kcp-field">
 					<label for="reg_email"><?php esc_html_e( 'Email address', 'kanzoo-commerce-pages' ); ?>&nbsp;<span class="required" aria-hidden="true">*</span></label>
-					<input type="email" class="woocommerce-Input woocommerce-Input--text input-text" name="email" id="reg_email" autocomplete="email" value="<?php echo ( ! empty( $_POST['email'] ) ) ? esc_attr( wp_unslash( $_POST['email'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- repopulating the field after a failed attempt, escaped on output. ?>" required aria-required="true" />
+					<input type="email" class="woocommerce-Input woocommerce-Input--text input-text" name="email" id="reg_email" autocomplete="email" value="<?php echo ( ! empty( $_POST['email'] ) && is_string( $_POST['email'] ) ) ? esc_attr( wp_unslash( $_POST['email'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- repopulating the field after a failed attempt, escaped on output. ?>" required aria-required="true" />
 				</p>
 
 				<?php if ( ! $kcp_generate_pw ) : ?>

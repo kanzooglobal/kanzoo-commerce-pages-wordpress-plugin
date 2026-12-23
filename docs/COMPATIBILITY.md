@@ -13,7 +13,7 @@
 | Custom My Account endpoints | Navigation is built from `wc_get_account_menu_items()`, content from `woocommerce_account_content` |
 | Product variations, virtual, downloadable, backorders, sold individually | Supported |
 | Multicurrency plugins using standard WooCommerce APIs | Supported (prices are always rendered through WooCommerce formatters) |
-| WordPress multisite | Works per site; the uninstall routine iterates sites |
+| WordPress multisite | Works per site. Switching on, switching off and deleting for the whole network reaches every site |
 | RTL | Supported (logical CSS properties plus an RTL sheet) |
 
 ## What is not supported
@@ -65,8 +65,9 @@ WooCommerce templates and warns when WooCommerce ships a newer one.
 
 ### WooCommerce callbacks that are swapped
 
-To achieve the split layout, four stock presentation callbacks are detached **only while the
-Kanzoo checkout renders**, and re-attached immediately afterwards. The actions themselves keep
+To achieve the split layout, five stock presentation callbacks are detached **only while the
+Kanzoo checkout renders**, and re-attached immediately afterwards. Since 1.5.1 they are found wherever a theme has
+moved them, and put back in that place. The actions themselves keep
 firing, so third-party callbacks are untouched:
 
 | Detached | Replaced by | Why |
@@ -120,10 +121,18 @@ Two honest caveats:
 
 1. **No gateway has been exercised against a live payment.** See `KNOWN-LIMITATIONS.md`. The
    markup contract is preserved deliberately and is covered by tests; an actual transaction is
-   not something this project has been able to run.
+   not something this project has been able to run. For 1.5.1 the real plugins of SSLCommerz, Stripe and PayPal
+   ran on these pages with stand-ins for the providers' servers.
 2. **Gateways that only support the Checkout *block* will not appear**, because Kanzoo renders
    the classic checkout. That is a platform-level limitation, not a Kanzoo one — the same
    gateway is missing from any classic checkout.
+
+### SSLCommerz: what customers see after a failed or cancelled payment
+
+Found with version 6.3.1 of its plugin, and the same with WooCommerce's own checkout. In its settings, choose the
+**checkout page** as *Fail / Cancel Page*: customers then come back to their filled-in form. SSLCommerz sends them
+back with a form from its own website, and browsers leave out the shop's cookies there after two minutes. The cart
+then looks empty for a moment; since 1.5.1 a Kanzoo page asks again by itself and shows the products.
 
 ## Page builders
 

@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace Kanzoo\CommercePages\Cart;
 
+use Kanzoo\CommercePages\Compatibility;
+use Kanzoo\CommercePages\Preview;
 use Kanzoo\CommercePages\Settings;
 use Kanzoo\CommercePages\Template_Loader;
 
@@ -28,6 +30,8 @@ final class Cart {
 		add_filter( 'woocommerce_add_to_cart_fragments', array( $this, 'add_mini_cart_fragment' ) );
 		add_filter( 'woocommerce_cart_item_remove_link', array( $this, 'filter_remove_link' ), 20, 2 );
 		add_action( 'woocommerce_before_cart_totals', array( $this, 'resume_calculator' ), 0 );
+		add_action( 'kcp_before_cart', array( $this, 'mention_unpaid_order' ) );
+		add_action( 'kcp_before_checkout', array( $this, 'mention_unpaid_order' ) );
 	}
 
 	/**
@@ -178,6 +182,11 @@ final class Cart {
 			update_option( self::MINI_CART_USED, 'yes' );
 		}
 
+		// This visitor's products are in the page. An empty mini cart is the same for everybody.
+		if ( ! \WC()->cart->is_empty() ) {
+			Compatibility::keep_out_of_page_cache();
+		}
+
 		// Refreshes the mini cart on cached pages and in other tabs, as WooCommerce's own does.
 		wp_enqueue_script( 'wc-cart-fragments' );
 
@@ -238,6 +247,53 @@ final class Cart {
 		}
 
 		return $fragments;
+	}
+
+	/**
+	 * Says on the page that an order is waiting for its money.
+	 *
+	 * Many payment providers send a customer whose payment failed back to the cart without a word.
+	 *
+	 * @since 1.5.1
+	 *
+	 * @return void
+	 */
+	public function mention_unpaid_order(): void {
+		$cart     = \WC()->cart;
+		$order_id = \WC()->session ? absint( \WC()->session->get( 'order_awaiting_payment' ) ) : 0;
+
+		if ( ! $order_id || ! $cart || $cart->is_empty() || wc_notice_count() > 0 || is_wc_endpoint_url() || Preview::is_preview() ) {
+			return;
+		}
+
+		$order = wc_get_order( $order_id );
+
+		// With other products in the cart it would be a new order, and this sentence would confuse.
+		if ( ! $order instanceof \WC_Order || ! $order->needs_payment() || ! $order->has_cart_hash( $cart->get_cart_hash() ) ) {
+			return;
+		}
+
+		/**
+		 * Filters the sentence about an order that has not been paid. An empty text leaves it out.
+		 *
+		 * @since 1.5.1
+		 *
+		 * @param string    $message Message.
+		 * @param \WC_Order $order   Order.
+		 */
+		$message = (string) apply_filters(
+			'kcp_unpaid_order_message',
+			sprintf(
+				/* translators: %s: order number. */
+				__( 'We have not received a payment for order #%s yet. If you have already paid, please wait a moment before you try again.', 'kanzoo-commerce-pages' ),
+				$order->get_order_number()
+			),
+			$order
+		);
+
+		if ( '' !== $message ) {
+			echo kcp_notice( $message, 'info' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- kcp_notice() escapes it.
+		}
 	}
 
 	/**

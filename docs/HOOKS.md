@@ -61,7 +61,7 @@ add_action( 'kcp_before_checkout', function () {
 | `kcp_checkout_button_text` | `string $text` | Change the place order button label |
 | `kcp_checkout_contact_fields` | `array $keys` | Choose which billing fields sit in the contact section |
 | `kcp_checkout_delivery_extra_fields` | `array $keys`, `WC_Checkout $checkout` | Move extra billing fields into the delivery section |
-| `kcp_order_tracking_timeline_events` | `array $events`, `WC_Order $order` | Add or reorder timeline steps |
+| `kcp_order_tracking_timeline_events` | `array $events`, `WC_Order $order` | Add or reorder timeline steps. While something is hooked here, an order status of the shop's own is not added to the steps by itself |
 | `kcp_order_tracking_details` | `array $rows`, `WC_Order $order` | Supply shipment tracking rows |
 | `kcp_account_endpoint_icon` | `string $icon`, `string $endpoint` | Set the icon for an account endpoint |
 | `kcp_design_presets` | `array $presets` | Register your own preset |
@@ -81,6 +81,7 @@ add_action( 'kcp_before_checkout', function () {
 | `kcp_legal_consent_required` | `bool $required`, `Legal $legal` | Require or waive consent conditionally |
 | `kcp_legal_suppress_woocommerce_privacy_text` | `bool $suppress`, `string $text` | Keep WooCommerce's privacy paragraph as well |
 | `kcp_marketing_optin` | `bool $opted_in`, `WC_Order $order` | Adjust the captured marketing consent |
+| `kcp_unpaid_order_message` | `string $message`, `WC_Order $order` | The sentence in the cart and at the checkout about a payment that has not arrived. An empty text leaves it out. Since 1.5.1 |
 
 ### Examples
 

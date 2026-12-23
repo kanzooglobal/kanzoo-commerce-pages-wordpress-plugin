@@ -10,8 +10,9 @@
  */
 
 import { execFileSync, spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { request as httpRequest } from 'node:http';
+import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -189,6 +190,9 @@ async function toCheckout( options ) {
 	await page.goto( `${ base }/k-checkout/`, { waitUntil: 'networkidle' } );
 	return page;
 }
+
+/** Waits until the server has answered every change in the cart. */
+const cartSettled = ( page ) => page.waitForFunction( () => ! window.KanzooCommercePages.cartApi.open && ! Object.keys( window.KanzooCommercePages.cartApi.waiting ).length && ! document.querySelector( '.woocommerce-cart-form.processing' ) );
 
 /** Waits until WooCommerce has finished refreshing the totals. */
 async function settled( page ) {
@@ -632,11 +636,12 @@ const tests = {
 		const page = await visitor();
 		php( `wc_update_product_stock( ${ scarce }, 1 );` );
 		await page.goto( `${ base }/?add-to-cart=${ scarce }` );
+		// This page uses up the message that the product was added, which names it too.
+		await page.goto( `${ base }/k-cart/` );
 		php( `wc_update_product_stock( ${ scarce }, 0 );` );
 		await page.goto( `${ base }/k-checkout/`, { waitUntil: 'networkidle' } );
 		php( `wc_update_product_stock( ${ scarce }, 1 );` );
-		const text = await page.evaluate( () => document.body.innerText );
-		check( 'says which product', /Last One/.test( text ), true );
+		check( 'says once which product, and why', await page.locator( '.woocommerce-notices-wrapper' ).getByText( /Last One.*(is not in stock|enough)/ ).filter( { visible: true } ).count(), 1 );
 		check( 'offers a way back', await page.locator( 'a[href*="k-cart"]' ).count() > 0, true );
 	},
 
@@ -980,6 +985,37 @@ const tests = {
 		configure( { design: { custom_css: '.kcp-page .kcp-button { background: rgb(1, 2, 3); }\n@media (min-width: 1px) { .kcp-section__title, h2.kcp-none { color: rgb(4, 5, 6) } }' } } );
 		const page = await toCheckout();
 		check( 'button and title', await page.evaluate( () => [ getComputedStyle( document.querySelector( '#place_order' ) ).backgroundColor, getComputedStyle( document.querySelector( '.kcp-section__title' ) ).color ] ), [ 'rgb(1, 2, 3)', 'rgb(4, 5, 6)' ] );
+		await page.context().close();
+
+		// The parts that the plugin protects from the rules of themes.
+		// Not picture(): WooCommerce's placeholder brings a size of its own in the tag.
+		const image = php( "$file = wp_upload_bits( 'kcp-e2e-own.png', null, base64_decode( 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' ) )['file']; echo wp_insert_attachment( array( 'post_mime_type' => 'image/png', 'post_title' => 'KCP E2E own' ), $file );" );
+		const pictured = php( `$p = new WC_Product_Simple(); $p->set_name( 'E2E pictured' ); $p->set_regular_price( '30' ); $p->set_image_id( ${ image } ); echo $p->save();` );
+		configure( { design: { custom_css: `
+			.kcp-page input[type="checkbox"], .kcp-page input[type="radio"] { appearance: none; border: 2px solid #0f766e; border-radius: 6px }
+			.kcp-cart__table { background: rgb(1, 2, 3); }
+			.kcp-orders td { color: rgb(4, 5, 6); }
+			.kcp-mini-cart__media img { width: 72px; height: 72px; }` } } );
+
+		try {
+			const shop = await signIn( await visitor(), 'shopper', 'shopperpass' );
+			const style = ( selector, name ) => shop.locator( selector ).first().evaluate( ( node, key ) => getComputedStyle( node )[ key ], name );
+			php( `$o = wc_create_order( array( 'customer_id' => get_user_by( 'login', 'shopper' )->ID ) ); $o->add_product( wc_get_product( ${ product } ) ); $o->calculate_totals(); $o->save();` );
+			await shop.goto( `${ base }/?add-to-cart=${ pictured }` );
+			await shop.goto( `${ base }/k-cart/`, { waitUntil: 'networkidle' } );
+			check( 'the table of the cart', await style( '.kcp-cart__table', 'backgroundColor' ), 'rgb(1, 2, 3)' );
+			await shop.goto( `${ base }/k-checkout/`, { waitUntil: 'networkidle' } );
+			check( 'round buttons', [ await style( '#payment input[type=radio]', 'appearance' ), await style( '#payment input[type=radio]', 'borderTopWidth' ) ], [ 'none', '2px' ] );
+			await shop.goto( `${ base }/k-myaccount/orders/`, { waitUntil: 'networkidle' } );
+			check( 'the list of orders', await style( '.kcp-orders td', 'color' ), 'rgb(4, 5, 6)' );
+			await withPage( '[kanzoo_mini_cart]', async ( url ) => {
+				await shop.goto( url, { waitUntil: 'networkidle' } );
+				check( 'pictures in the mini cart', [ await style( '.kcp-mini-cart__media img:not([style])', 'width' ), await style( '.kcp-mini-cart__media img:not([style])', 'height' ) ], [ '72px', '72px' ] );
+			} );
+		} finally {
+			// Out of the cart too: a product that is gone makes WooCommerce write the cart again at the next login.
+			php( `$user = get_user_by( 'login', 'shopper' )->ID; delete_user_meta( $user, '_woocommerce_persistent_cart_1' ); $GLOBALS['wpdb']->delete( $GLOBALS['wpdb']->prefix . 'woocommerce_sessions', array( 'session_key' => $user ) ); wp_delete_post( ${ pictured }, true ); wp_delete_attachment( ${ image }, true );` );
+		}
 	},
 
 	async 'checkout: a discount code being typed survives a refresh of the totals'() {
@@ -1166,6 +1202,7 @@ const tests = {
 			for ( const layout_mode of [ 'modern', 'classic' ] ) {
 				configure( { checkout: { layout_mode } } );
 				const phone = await toCheckout( { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } );
+				await settled( phone );
 				check( `${ layout_mode }: with a finger, on the box and on the text`, [ await press( phone, '#terms', true ), await press( phone, text, true ) ], [ true, false ] );
 
 				const page = await toCheckout();
@@ -1544,9 +1581,9 @@ const tests = {
 			echo wp_json_encode( $urls );` ) );
 		const page = await visitor();
 
-		for ( const [ status, expected ] of Object.entries( { pending: [ false, true ], cancelled: [ false, false ], processing: [ true, false ], 'on-hold': [ true, false ] } ) ) {
+		for ( const [ status, expected ] of Object.entries( { pending: [ false, true ], cancelled: [ false, false ], processing: [ true, false ], 'on-hold': [ false, false ] } ) ) {
 			await page.goto( urls[ status ], { waitUntil: 'networkidle' } );
-			check( `${ status }: called confirmed, and can be paid`, await page.evaluate( () => [ /confirm/.test( document.querySelector( '.kcp-thankyou__head' ).innerText ), !! document.querySelector( '.order-actions-button.pay' ) ] ), expected );
+			check( `${ status }: called confirmed, and can be paid`, await page.evaluate( () => [ /is confirmed/.test( document.querySelector( '.kcp-thankyou__head' ).innerText ), !! document.querySelector( '.order-actions-button.pay' ) ] ), expected );
 		}
 
 		await page.goto( urls.pending, { waitUntil: 'networkidle' } );
@@ -2447,6 +2484,10 @@ const tests = {
 		configure( { design: { font_family: 'webfont', google_font_enable: true, google_font_family: 'Open Sans', google_font_weights: '700;400' } } );
 		const screen = await settingsScreen( 'design' );
 		check( 'preview', await inPreview( screen, () => [ ...document.querySelectorAll( 'link[href*="fonts.googleapis.com/css2"]' ) ].map( ( link ) => new URL( link.href ).searchParams.get( 'family' ) ) ), [ 'Open Sans:wght@400;700' ] );
+		check( 'the sample, for pages that cannot be shown', await screen.evaluate( async ( address ) => {
+			const text = await ( await fetch( address, { credentials: 'same-origin' } ) ).text();
+			return [ ...new DOMParser().parseFromString( text, 'text/html' ).querySelectorAll( 'link[href*="fonts.googleapis.com/css2"]' ) ].map( ( link ) => new URL( link.href ).searchParams.get( 'family' ) );
+		}, await screen.evaluate( () => Object.values( JSON.parse( document.querySelector( '[data-kcp-preview]' ).dataset.kcpPreview ).views )[ 0 ].sample ) ), [ 'Open Sans:wght@400;700' ] );
 
 		configure();
 		asked.length = 0;
@@ -2497,6 +2538,1036 @@ const tests = {
 		}
 	},
 
+	async 'cart: a new quantity follows the rules of the shop and of other plugins'() {
+		configure();
+		const other = php( "$p = new WC_Product_Simple(); $p->set_name( 'E2E second' ); $p->set_regular_price( '30' ); echo $p->save();" );
+		const coupon = php( "$c = new WC_Coupon( 'e2emin' ); $c->set_discount_type( 'fixed_cart' ); $c->set_amount( 500 ); $c->set_minimum_amount( 20000 ); echo $c->save();" );
+		const state = ( page ) => page.evaluate( () => ( {
+			quantity: [ ...document.querySelectorAll( '.kcp-cart input.qty' ) ].map( ( node ) => node.value ),
+			price: [ ...document.querySelectorAll( '[data-kcp-item-price]' ) ].map( ( node ) => node.innerText.replace( /[^\d.]/g, '' ) ),
+			subtotal: [ ...document.querySelectorAll( '[data-kcp-item-subtotal]' ) ].map( ( node ) => node.innerText.replace( /[^\d.]/g, '' ) ),
+			notices: [ ...document.querySelectorAll( '.kcp-cart :is(.woocommerce-error, .woocommerce-message, .is-error, .is-success)' ) ].map( ( node ) => node.innerText.trim() ),
+			coupons: document.querySelectorAll( '.cart-discount' ).length,
+		} ) );
+		const type = async ( page, text, key = 'Tab' ) => {
+			await page.locator( '.kcp-cart input.qty' ).first().fill( text );
+			await page.keyboard.press( key );
+			await cartSettled( page );
+		};
+
+		try {
+			// Nothing here may load the page again: the customer would lose the place.
+			await withPlugin( `
+				add_filter( 'woocommerce_update_cart_validation', function ( $ok, $key, $item, $quantity ) {
+					if ( 7 !== (int) $quantity ) { return $ok; }
+					wc_add_notice( 'Never seven of these.', 'error' );
+					return false;
+				}, 10, 4 );
+				add_action( 'woocommerce_before_calculate_totals', function ( $cart ) {
+					foreach ( $cart->get_cart() as $item ) { $item['data']->set_price( (float) $item['data']->get_regular_price( 'edit' ) * ( $cart->get_cart_contents_count() > 5 ? 0.8 : 1 ) ); }
+				} );`, async () => {
+				const page = await visitor( { viewport: { width: 390, height: 700 } } );
+				await page.goto( `${ base }/?add-to-cart=${ product }` );
+				await page.goto( `${ base }/?add-to-cart=${ other }` );
+				await page.goto( `${ base }/k-cart/` );
+				await page.goto( `${ base }/k-cart/`, { waitUntil: 'networkidle' } );
+				await page.evaluate( () => { window.kcpSame = true; } );
+
+				await type( page, '' );
+				check( 'an emptied box gets its quantity back', ( await state( page ) ).quantity, [ '1', '1' ] );
+				await type( page, '-3' );
+				const below = await state( page );
+				check( 'a quantity below zero too, and says why', [ below.quantity, below.notices.length ], [ [ '1', '1' ], 1 ] );
+				await type( page, '2.7' );
+				check( 'and a part of a piece', ( await state( page ) ).quantity, [ '1', '1' ] );
+				await type( page, '7' );
+				check( 'a rule of another plugin counts', await state( page ), { quantity: [ '1', '1' ], price: [ '8285.00', '30.00' ], subtotal: [ '8285.00', '30.00' ], notices: [ 'Never seven of these.' ], coupons: 0 } );
+				check( 'the reason can be seen', await page.locator( '.kcp-cart :is(.woocommerce-error, .is-error)' ).evaluate( ( node ) => { const box = node.getBoundingClientRect(); return box.top >= 0 && box.bottom <= innerHeight; } ), true );
+				await type( page, '3' );
+				check( 'an allowed one is taken and the message goes', await state( page ), { quantity: [ '3', '1' ], price: [ '8285.00', '30.00' ], subtotal: [ '24855.00', '30.00' ], notices: [], coupons: 0 } );
+				await type( page, '5' );
+				check( 'a discount for many shows at every product', await state( page ), { quantity: [ '5', '1' ], price: [ '6628.00', '24.00' ], subtotal: [ '33140.00', '24.00' ], notices: [], coupons: 0 } );
+
+				await page.fill( '#coupon_code', 'e2emin' );
+				await page.click( '[name=apply_coupon]' );
+				await page.waitForSelector( '.cart-discount' );
+				await page.waitForLoadState( 'networkidle' );
+				await type( page, '2' );
+				const without = await state( page );
+				check( 'a coupon that no longer counts is taken out, with the reason', [ without.quantity[ 0 ], without.coupons, without.notices.length, /e2emin/i.test( without.notices[ 0 ] ) ], [ '2', 0, 1, true ] );
+				await type( page, '0' );
+				const rest = await state( page );
+				check( 'zero takes the product out', [ rest.quantity, rest.subtotal ], [ [ '1' ], [ '30.00' ] ] );
+				check( 'all on the same page', await page.evaluate( () => window.kcpSame ), true );
+
+				await page.goto( `${ base }/k-checkout/`, { waitUntil: 'networkidle' } );
+				check( 'the checkout opens at once', await page.locator( '#place_order' ).count(), 1 );
+				check( 'no script errors', page.errors, [] );
+			} );
+
+			// By weight, a tenth at a time.
+			await withPlugin( `
+				add_action( 'plugins_loaded', function () { remove_filter( 'woocommerce_stock_amount', 'intval' ); add_filter( 'woocommerce_stock_amount', 'floatval' ); } );
+				add_filter( 'woocommerce_quantity_input_args', function ( $args ) { return array( 'step' => 0.1, 'min_value' => 0 ) + $args; } );`, async () => {
+				const page = await visitor();
+				await page.goto( `${ base }/?add-to-cart=${ other }&quantity=0.1` );
+				await page.goto( `${ base }/k-cart/`, { waitUntil: 'networkidle' } );
+				const seen = [];
+
+				for ( let press = 0; press < 3; press++ ) {
+					await page.click( '[data-kcp-qty-step="1"]' );
+					seen.push( await page.inputValue( '.kcp-cart input.qty' ) );
+				}
+
+				await cartSettled( page );
+				const after = await state( page );
+				check( 'the buttons count in tenths', [ seen, after.quantity, after.subtotal, after.notices.length ], [ [ '0.2', '0.3', '0.4' ], [ '0.4' ], [ '12.00' ], 1 ] );
+			} );
+		} finally {
+			php( `wp_delete_post( ${ other }, true ); wp_delete_post( ${ coupon }, true );` );
+		}
+	},
+
+	async 'cart: no change is lost, however quickly the customer goes on'() {
+		configure();
+		const other = php( "$p = new WC_Product_Simple(); $p->set_name( 'E2E second' ); $p->set_regular_price( '30' ); echo $p->save();" );
+		const slow = "add_action( 'wp_ajax_nopriv_kcp_update_quantity', function () { usleep( 700000 ); }, 0 );";
+		const inCart = async ( page ) => {
+			await page.goto( `${ base }/k-cart/`, { waitUntil: 'networkidle' } );
+			return page.evaluate( () => [ ...document.querySelectorAll( '.kcp-cart input.qty' ) ].map( ( node ) => node.value ) );
+		};
+
+		try {
+			await withPlugin( slow, async () => {
+				const page = await visitor();
+				await page.goto( `${ base }/?add-to-cart=${ product }` );
+				await page.goto( `${ base }/?add-to-cart=${ other }` );
+				await page.goto( `${ base }/k-cart/`, { waitUntil: 'networkidle' } );
+				const boxes = page.locator( '.kcp-cart input.qty' );
+
+				await boxes.nth( 0 ).fill( '3' );
+				await boxes.nth( 1 ).fill( '4' );
+				await page.keyboard.press( 'Tab' );
+				await page.waitForFunction( () => window.KanzooCommercePages.cartApi.open );
+				await boxes.nth( 0 ).fill( '6' );
+				await cartSettled( page );
+				check( 'an answer does not touch a box that is being filled in', await boxes.nth( 0 ).inputValue(), '6' );
+				await page.keyboard.press( 'Tab' );
+				await cartSettled( page );
+				check( 'both products', await inCart( page ), [ '6', '4' ] );
+
+				await boxes.nth( 0 ).fill( '2' );
+				await page.click( '.checkout-button' );
+				await page.waitForURL( /k-checkout/ );
+				check( 'straight on to the checkout', await page.locator( '.kcp-summary__table .product-quantity, .kcp-line__qty' ).first().innerText().then( ( text ) => text.replace( /\D/g, '' ) ), '2' );
+				check( 'and in the cart', await inCart( page ), [ '2', '4' ] );
+
+				check( 'no script errors', page.errors, [] );
+			} );
+		} finally {
+			php( `wp_delete_post( ${ other }, true );` );
+		}
+
+		if ( 'yes' === php( "echo function_exists( 'wp_get_speculation_rules' ) ? 'yes' : 'no';" ) ) {
+			const text = await ( await fetch( `${ base }/k-cart/` ) ).text();
+			const rules = text.match( /<script type="speculationrules">([\s\S]*?)<\/script>/ )?.[ 1 ] || '';
+			check( 'browsers do not load the shop pages ahead', [ 'k-cart', 'k-checkout' ].map( ( page ) => rules.includes( `"/${ page }/*"` ) || rules.includes( `"\\/${ page }\\/*"` ) ), [ true, true ] );
+		}
+	},
+
+	async 'cart: a change together with a coupon, a cross or another way of delivery'() {
+		configure();
+		const made = JSON.parse( php( `
+			$ids = array();
+			foreach ( array( 30, 40 ) as $price ) { $p = new WC_Product_Simple(); $p->set_name( 'E2E ' . $price ); $p->set_regular_price( $price ); $ids[] = $p->save(); }
+			$c = new WC_Coupon(); $c->set_code( 'e2e-together' ); $c->set_discount_type( 'fixed_cart' ); $c->set_amount( 5 ); $ids[] = $c->save();
+			echo wp_json_encode( $ids );` ) );
+		// Every request holds the cart for a while after reading it, and there are two ways of delivery.
+		const code = `
+			add_action( 'woocommerce_cart_loaded_from_session', static function () { if ( isset( $_GET['remove_item'] ) || isset( $_GET['wc-ajax'] ) || wp_doing_ajax() ) { usleep( 500000 ); } } );
+			add_filter( 'woocommerce_package_rates', static fn() => array( 'e2e:1' => new WC_Shipping_Rate( 'e2e:1', 'Slow', 10, array(), 'e2e' ), 'e2e:2' => new WC_Shipping_Rate( 'e2e:2', 'Fast', 20, array(), 'e2e' ) ), 99 );
+			add_filter( 'option_woocommerce_shipping_debug_mode', static fn() => 'yes' );
+			add_filter( 'woocommerce_cart_shipping_packages', static function ( $p ) { return $p ?: array(); } );
+			add_filter( 'option_woocommerce_shipping_cost_requires_address', static fn() => 'no' );`;
+		const [ one, two ] = made;
+
+		try {
+			await withPlugin( code, async () => {
+				const page = await visitor();
+				for ( const id of [ product, one, two ] ) {
+					await page.goto( `${ base }/?add-to-cart=${ id }` );
+				}
+				await page.goto( `${ base }/k-cart/`, { waitUntil: 'networkidle' } );
+				const boxes = page.locator( '.kcp-cart input.qty' );
+				const crosses = page.locator( '.kcp-cart .product-remove > a' );
+				const changes = [];
+				page.on( 'request', ( request ) => /kcp_update_quantity/.test( request.url() + ( request.postData() || '' ) ) && changes.push( 1 ) );
+				const shown = () => page.evaluate( () => [ ...document.querySelectorAll( '.kcp-cart input.qty' ) ].map( ( node ) => node.value ) );
+				const inCart = async () => {
+					const tab = await page.context().newPage();
+					await tab.goto( `${ base }/k-cart/`, { waitUntil: 'networkidle' } );
+					const found = await tab.evaluate( () => [ [ ...document.querySelectorAll( '.kcp-cart input.qty' ) ].map( ( node ) => node.value ), document.querySelectorAll( '.kcp-cart .cart-discount' ).length, document.querySelector( '.kcp-cart [name^=shipping_method]:checked' )?.value ] );
+					await tab.close();
+					return found;
+				};
+				const done = async () => {
+					await cartSettled( page );
+					await page.waitForLoadState( 'networkidle' );
+				};
+				const problems = () => page.locator( '.kcp-cart .woocommerce-error, .kcp-cart .is-error' ).count();
+
+				await page.fill( '#coupon_code', 'e2e-together' );
+				await boxes.nth( 0 ).fill( '3' );
+				await page.click( '[name=apply_coupon]' );
+				await page.waitForSelector( '.kcp-cart .cart-discount' );
+				await done();
+				check( 'a number, and the coupon straight after it', [ await shown(), await inCart() ], [ [ '3', '1', '1' ], [ [ '3', '1', '1' ], 1, 'e2e:1' ] ] );
+
+				await boxes.nth( 0 ).fill( '4' );
+				await page.keyboard.press( 'Tab' );
+				await page.waitForFunction( () => window.KanzooCommercePages.cartApi.open );
+				await page.check( '.kcp-cart [name^=shipping_method][value="e2e:2"]' );
+				await done();
+				check( 'another way of delivery while a number is on its way', [ await shown(), await inCart() ], [ [ '4', '1', '1' ], [ [ '4', '1', '1' ], 1, 'e2e:2' ] ] );
+
+				await boxes.nth( 0 ).fill( '5' );
+				await page.keyboard.press( 'Tab' );
+				await page.waitForFunction( () => window.KanzooCommercePages.cartApi.open );
+				await page.click( 'a.woocommerce-remove-coupon' );
+				await done();
+				await page.waitForFunction( () => ! document.querySelector( '.kcp-cart .cart-discount' ) );
+				check( 'the coupon taken off while a number is on its way', await inCart(), [ [ '5', '1', '1' ], 0, 'e2e:2' ] );
+
+				changes.length = 0;
+				await page.locator( '[data-kcp-qty-step="1"]' ).nth( 1 ).click();
+				await page.waitForTimeout( 100 );
+				await crosses.nth( 1 ).click();
+				await page.waitForFunction( () => 2 === document.querySelectorAll( '.kcp-cart input.qty' ).length );
+				await page.waitForTimeout( 700 );
+				await done();
+				check( 'plus, and then the cross of the same product', [ changes.length, await problems(), await page.locator( '.restore-item' ).count(), await inCart() ], [ 0, 0, 1, [ [ '5', '1' ], 0, 'e2e:2' ] ] );
+
+				await page.goto( `${ base }/?add-to-cart=${ one }` );
+				await page.goto( `${ base }/k-cart/`, { waitUntil: 'networkidle' } );
+				await boxes.nth( 0 ).fill( '6' );
+				await page.keyboard.press( 'Tab' );
+				await page.waitForFunction( () => window.KanzooCommercePages.cartApi.open );
+				await crosses.nth( 1 ).click();
+				await crosses.nth( 2 ).click();
+				await page.waitForFunction( () => 1 === document.querySelectorAll( '.kcp-cart input.qty' ).length );
+				await done();
+				check( 'two crosses while the number of another is on its way', [ await shown(), await problems(), await inCart() ], [ [ '6' ], 0, [ [ '6' ], 0, 'e2e:2' ] ] );
+				check( 'no script errors', page.errors, [] );
+			} );
+		} finally {
+			php( `foreach ( array( ${ made } ) as $id ) { wp_delete_post( $id, true ); }` );
+		}
+	},
+
+	async 'checkout: a sentence at the total does not widen the page on a phone'() {
+		configure( { checkout: { layout: 'modern' } } );
+		await withPlugin( "add_filter( 'woocommerce_cart_totals_order_total_html', function ( $html ) { return $html . '<br><small>You will be charged in another currency: 9,240.00 at the rate of today</small>'; } );", async () => {
+			const page = await toCheckout( { viewport: { width: 360, height: 740 } } );
+			await settled( page );
+			check( 'bar, note and width', await page.evaluate( () => [
+				document.querySelector( '[data-kcp-summary-total]' ).innerText.replace( /[^\d.]/g, '' ) === document.querySelector( '.kcp-summary__total .woocommerce-Price-amount' ).innerText.replace( /[^\d.]/g, '' ),
+				/rate of today/.test( document.querySelector( '.kcp-summary__total' ).textContent ),
+				document.documentElement.scrollWidth,
+			] ), [ true, true, 360 ] );
+		} );
+	},
+
+	async 'mini cart: pictures keep their size beside a long name'() {
+		configure();
+		const long = php( `$p = new WC_Product_Simple(); $p->set_name( 'Handwoven Jamdani Cotton Saree with Blouse Piece, Midnight Blue, Free Size, Festival Collection' ); $p->set_regular_price( '30' ); $p->set_image_id( ${ picture() } ); echo $p->save();` );
+
+		try {
+			await withPage( '<div style="width:300px">[kanzoo_mini_cart]</div>', async ( address ) => {
+				for ( const theme of usable( 'twentytwentyone', 'storefront', 'hello-elementor' ) ) {
+					wp( 'theme', 'activate', theme );
+					const page = await visitor( { viewport: { width: 360, height: 740 } } );
+					await page.goto( `${ base }/?add-to-cart=${ product }` );
+					await page.goto( `${ base }/?add-to-cart=${ long }` );
+					await page.goto( address, { waitUntil: 'networkidle' } );
+					check( theme, await page.evaluate( () => [ ...document.querySelectorAll( '.kcp-mini-cart__media img' ) ].map( ( node ) => `${ node.offsetWidth }x${ node.offsetHeight }` ) ), [ '48x48', '48x48' ] );
+				}
+			} );
+		} finally {
+			wp( 'theme', 'activate', 'twentytwentyone' );
+			php( `wp_delete_post( ${ long }, true );` );
+		}
+	},
+
+	async 'checkout: payment plugins that look at the checkout early, or from a request of their own'() {
+		// Stripe reads the list of fields before the page is printed. PayPal checks the form in a
+		// request of its own, and draws its button again when the cart says that it has changed.
+		const code = `
+			add_action( 'wp_enqueue_scripts', static function () { if ( is_checkout() ) { WC()->checkout()->get_checkout_fields(); } }, 5 );
+			add_action( 'wc_ajax_kcp_e2e_fields', static function () { wp_send_json( array_keys( WC()->checkout()->get_checkout_fields( 'shipping' ) ) ); } );
+			add_action( 'woocommerce_proceed_to_checkout', static function () { echo '<div class="e2e-express" data-from="' . ( wp_doing_ajax() ? 'request' : 'page' ) . '"></div>'; }, 30 );
+			add_action( 'wp_footer', static function () { echo '<script>jQuery( function ( $ ) { var draw = function () { $( ".e2e-express" ).html( "<button type=button>Express</button>" ); }; draw(); $( document.body ).on( "updated_cart_totals", draw ); } );</script>'; }, 99 );`;
+
+		await withPlugin( code, async () => {
+			configure( { checkout: { layout_mode: 'modern', name_mode: 'full' } } );
+			const page = await toCheckout();
+			check( 'full name: one field for the name', [ await page.locator( '[name=shipping_full_name]' ).count(), await page.locator( '[name=shipping_first_name]' ).count() ], [ 1, 0 ] );
+			const asked = await page.evaluate( async () => {
+				const form = new FormData( document.querySelector( 'form.checkout' ) );
+				return ( await fetch( '/?wc-ajax=kcp_e2e_fields', { method: 'POST', body: form } ) ).json();
+			} );
+			check( 'a request with the form finds the same fields', [ asked.includes( 'shipping_full_name' ), asked.includes( 'shipping_first_name' ) ], [ true, false ] );
+			await type( page, 'shipping_full_name', 'Ada Rahman' );
+			await address( page, 'shipping', DHAKA );
+			await type( page, 'billing_email', 'ada@example.com' );
+			const result = await placeOrder( page );
+			check( 'the order goes through', [ result.problems, result.placed ], [ [], true ] );
+
+			await page.goto( `${ base }/?add-to-cart=${ product }` );
+			await page.goto( `${ base }/k-cart/`, { waitUntil: 'networkidle' } );
+			check( 'cart: the express button', await page.locator( '.e2e-express button' ).count(), 1 );
+			await page.click( '[data-kcp-qty-step="1"]' );
+			await page.waitForFunction( () => window.KanzooCommercePages.cartApi.open || Object.keys( window.KanzooCommercePages.cartApi.waiting ).length );
+			await cartSettled( page );
+			check( 'and after a new quantity', [ await page.locator( '.e2e-express' ).getAttribute( 'data-from' ), await page.locator( '.e2e-express button' ).count() ], [ 'request', 1 ] );
+			check( 'no script errors', page.errors, [] );
+		} );
+	},
+
+	async 'checkout: the fields are asked for before the checkout is known'() {
+		// A shop that hides its delivery prices, and something that adds up the cart in every request.
+		const early = "add_action( 'wp_loaded', static function () { if ( WC()->cart ) { WC()->cart->calculate_totals(); } }, 1 );";
+		const old = "add_action( 'woocommerce_checkout_init', static function ( $checkout ) { $fields = $checkout->checkout_fields; $fields['billing']['billing_e2e'] = array( 'type' => 'text', 'label' => 'E2E old' ); $checkout->checkout_fields = $fields; } );";
+
+		await withOptions( { woocommerce_shipping_cost_requires_address: 'yes' }, async () => {
+			for ( const code of [ '', early ] ) {
+				for ( const layout_mode of [ 'modern', 'classic' ] ) {
+					await withPlugin( code, async () => {
+						configure( { checkout: { layout_mode, name_mode: 'full' } } );
+						const page = await visitor();
+						const main = 'modern' === layout_mode ? 'shipping' : 'billing';
+						await page.goto( `${ base }/k-checkout/?add-to-cart=${ product }`, { waitUntil: 'networkidle' } );
+						const word = `${ layout_mode }${ code ? ', totals in every request' : ', buy now link' }`;
+						check( `${ word }: one field for the name`, [ await page.locator( `[name=${ main }_full_name]` ).count(), await page.locator( `[name=${ main }_first_name]` ).count() ], [ 1, 0 ] );
+						await type( page, `${ main }_full_name`, 'Ada Rahman' );
+						await address( page, main, DHAKA );
+						await type( page, 'billing_email', 'ada@example.com' );
+						const result = await placeOrder( page );
+						check( `${ word }: the order`, [ result.problems, result.placed ], [ [], true ] );
+						await page.context().close();
+					} );
+				}
+			}
+		} );
+
+		await withPlugin( old, async () => {
+			configure( { checkout: { layout_mode: 'classic' } } );
+			const page = await toCheckout();
+			check( 'fields that an old plugin writes into the list itself', await page.locator( '[name=billing_e2e]' ).count(), 1 );
+		} );
+
+		// Stripe asks for the checkout while the head is printed, and with it comes the old plugin.
+		const both = `${ old.replace( "'label' => 'E2E old'", "'label' => 'E2E old', 'required' => true" ) } add_action( 'wp_enqueue_scripts', static function () { if ( is_checkout() ) { WC()->checkout(); } }, 1 );
+			add_action( 'woocommerce_checkout_create_order', static function ( $order, $data ) { $order->update_meta_data( '_e2e_old', $data['billing_e2e'] ?? '' ); }, 10, 2 );`;
+
+		await withPlugin( both, async () => {
+			for ( const name_mode of [ 'full', 'split' ] ) {
+				configure( { checkout: { name_mode } } );
+				const page = await toCheckout();
+				check( `written into the list, and read early, ${ name_mode }`, [ await page.locator( '[name=billing_e2e]' ).count(), await page.locator( '[name=shipping_full_name]' ).count() ], [ 1, 'full' === name_mode ? 1 : 0 ] );
+				await address( page, 'shipping', DHAKA );
+				await type( page, 'full' === name_mode ? 'shipping_full_name' : 'shipping_first_name', 'Ada Rahman' );
+				await type( page, 'billing_email', 'ada@example.com' );
+				await type( page, 'billing_e2e', 'V1' );
+				const result = await placeOrder( page );
+				check( 'it is in the order', [ result.problems, result.placed, php( "echo wc_get_orders( array( 'limit' => 1 ) )[0]->get_meta( '_e2e_old' );" ) ], [ [], true, 'V1' ] );
+				await page.context().close();
+			}
+		} );
+	},
+
+	async 'checkout: the consent box is asked for before a payment window opens'() {
+		const code = `add_action( 'wc_ajax_kcp_e2e_check', static function () {
+			// As PayPal's plugin does it.
+			$form = new class() extends WC_Checkout { public function __construct() {} public function look() { $errors = new WP_Error(); $data = $this->get_posted_data(); $this->validate_checkout( $data, $errors ); return $errors->get_error_messages(); } };
+			wp_send_json( $form->look() );
+		} );`;
+		const page_id = Number( php( "echo wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'E2E returns' ) );" ) );
+
+		try {
+			await withPlugin( code, async () => {
+				configure( { legal: { require_consent: true, returns_page: page_id } } );
+				const page = await toCheckout();
+				await address( page, 'shipping', DHAKA );
+				await type( page, 'billing_email', 'ada@example.com' );
+				const look = () => page.evaluate( async () => ( await fetch( '/?wc-ajax=kcp_e2e_check', { method: 'POST', body: new FormData( document.querySelector( 'form.checkout' ) ) } ) ).json() );
+				const missing = await look();
+				check( 'not ticked: the payment plugin is told', missing.length, 1 );
+				const refused = await placeOrder( page );
+				check( 'and the customer, once', [ refused.placed, refused.problems.filter( ( text ) => missing.includes( text ) ).length ], [ false, 1 ] );
+				await page.locator( '[name=kcp_legal_consent]' ).check( { force: true } );
+				check( 'ticked: nothing in the way', await look(), [] );
+				check( 'and the order goes through', ( await placeOrder( page ) ).placed, true );
+			} );
+		} finally {
+			php( `wp_delete_post( ${ page_id }, true );` );
+		}
+	},
+
+	async 'checkout: one payment box, wherever the theme puts it'() {
+		for ( const [ hook, priority ] of [ [ 'woocommerce_checkout_after_customer_details', 20 ], [ 'woocommerce_checkout_order_review', 30 ], [ 'woocommerce_checkout_after_order_review', 10 ], [ 'e2e_place_of_theme', 10 ] ] ) {
+			await withPlugin( `add_action( 'woocommerce_checkout_after_order_review', static fn() => do_action( 'e2e_place_of_theme' ) );
+			add_action( 'wp', static function () {
+				remove_action( 'woocommerce_checkout_order_review', 'woocommerce_checkout_payment', 20 );
+				add_action( '${ hook }', 'woocommerce_checkout_payment', ${ priority } );
+				remove_action( 'woocommerce_before_checkout_form', 'woocommerce_checkout_coupon_form', 10 );
+				add_action( 'woocommerce_after_checkout_form', 'woocommerce_checkout_coupon_form', 5 );
+				remove_action( 'woocommerce_before_checkout_form', 'woocommerce_checkout_login_form', 10 );
+				add_action( 'woocommerce_before_checkout_form', 'woocommerce_checkout_login_form', 5 );
+			} );
+			add_action( 'wp_footer', static function () { echo '<i class="e2e-after" data-priority="' . (int) has_action( '${ hook }', 'woocommerce_checkout_payment' ) . '" hidden></i>'; } );`, async () => {
+				for ( const layout_mode of [ 'modern', 'classic' ] ) {
+					configure( { checkout: { layout_mode } } );
+					const page = await toCheckout();
+					check( `${ hook } ${ priority }, ${ layout_mode }`, await contents( page ), COMPLETE );
+					check( 'one field for a code, one form to log in', [ await page.locator( '[name=coupon_code], .kcp-coupon__input' ).count(), await page.locator( 'form.login' ).count() ], [ 1, 1 ] );
+					check( 'the theme has its box back', await page.locator( '.e2e-after' ).getAttribute( 'data-priority' ), String( priority ) );
+					await page.context().close();
+				}
+			} );
+		}
+
+		// Billing and delivery in one column, and a form for a code where the theme wants it.
+		await withPlugin( `add_action( 'wp', static function () {
+			remove_action( 'woocommerce_checkout_shipping', array( WC()->checkout(), 'checkout_form_shipping' ) );
+			add_action( 'woocommerce_checkout_billing', array( WC()->checkout(), 'checkout_form_shipping' ) );
+			remove_action( 'woocommerce_before_checkout_form', 'woocommerce_checkout_coupon_form', 10 );
+			add_action( 'woocommerce_after_checkout_form', 'woocommerce_checkout_coupon_form', 5 );
+		} );`, async () => {
+			for ( const layout_mode of [ 'modern', 'classic' ] ) {
+				configure( { checkout: { layout_mode, show_coupon: false } } );
+				const page = await toCheckout();
+				check( `the delivery address elsewhere, ${ layout_mode }: once`, [ await page.locator( '[name=shipping_first_name]' ).count(), await page.locator( '[name=order_comments]' ).count() ], [ 1, 1 ] );
+				check( 'without a field of Kanzoo, the form for a code of the theme stays', await page.locator( 'form.checkout_coupon [name=coupon_code]' ).count(), 1 );
+				await address( page, 'modern' === layout_mode ? 'shipping' : 'billing', DHAKA );
+				await type( page, 'billing_email', 'ada@example.com' );
+				const result = await placeOrder( page );
+				check( 'and the order goes through', [ result.problems, result.placed ], [ [], true ] );
+				await page.context().close();
+			}
+		} );
+	},
+
+	async 'layout: a strip of logos as wide as the row, and a long name for the delivery'() {
+		const strip = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27620%27 height=%2750%27/%3E";
+
+		for ( const name of [ 'Cards and wallets', 'Pay Online(Credit/Debit Card/MobileBanking/NetBanking/bKash)' ] ) {
+			await withPlugin( `
+				add_filter( 'woocommerce_gateway_title', static fn( $text, $id ) => 'cod' === $id ? '${ name }' : $text, 99, 2 );
+				add_filter( 'woocommerce_gateway_icon', static fn( $icon, $id ) => 'cod' === $id ? '<img style="width: 100%;" src="${ strip }" alt="Cards">' : $icon, 99, 2 );
+				add_filter( 'woocommerce_shipping_rate_label', static fn() => 'Courier(Pathao/Steadfast/RedX/Paperfly/eCourier/Sundarban)', 99 );
+				add_action( 'wp_head', static function () { echo '<style>* { overflow-wrap: normal; word-break: normal; }</style>'; } );`, async () => {
+				for ( const layout_mode of [ 'modern', 'classic' ] ) {
+					configure( { checkout: { layout_mode } } );
+					const page = await toCheckout( { viewport: { width: 390, height: 800 } } );
+					await address( page, 'modern' === layout_mode ? 'shipping' : 'billing', DHAKA );
+					await settled( page );
+					const found = await page.evaluate( () => {
+						const at = ( node ) => node.getBoundingClientRect();
+						const logo = at( document.querySelector( '.payment_method_cod .kcp-radio-card__icon img' ) );
+						const title = document.querySelector( '.payment_method_cod .kcp-radio-card__title' );
+						const range = document.createRange();
+						range.selectNodeContents( title );
+						const lines = [ ...range.getClientRects() ];
+						return {
+							covered: lines.filter( ( line ) => line.right > logo.left + 1 && line.left < logo.right - 1 && line.bottom > logo.top + 1 && line.top < logo.bottom - 1 ).length,
+							words: Math.max( ...lines.map( ( line ) => line.width ) ) > 90,
+							logo: logo.width > 60,
+							page: document.documentElement.scrollWidth,
+						};
+					} );
+					check( `${ name.slice( 0, 17 ) }, ${ layout_mode }: name and logo side by side, and the page fits`, found, { covered: 0, words: true, logo: true, page: 390 } );
+
+					if ( 'modern' === layout_mode ) {
+						await page.goto( `${ base }/k-cart/`, { waitUntil: 'networkidle' } );
+						check( 'the cart fits too', await page.evaluate( () => [ document.documentElement.scrollWidth, /Courier/.test( document.body.innerText ) ] ), [ 390, true ] );
+					}
+
+					await page.context().close();
+				}
+			} );
+		}
+	},
+
+	async 'pages: a theme that reads the page before it shows it'() {
+		const early = {
+			'in the head': "add_action( 'wp_head', static function () { if ( is_page() ) { echo '<meta name=\"description\" content=\"' . esc_attr( wp_trim_words( do_shortcode( get_post()->post_content ) ) ) . '\">'; } } );",
+			'before the page': "add_action( 'template_redirect', static function () { if ( is_page() ) { do_shortcode( get_post()->post_content ); do_shortcode( get_post()->post_content ); } } );",
+			'as content in the head': "add_action( 'wp_head', static function () { if ( is_page() ) { apply_filters( 'the_content', get_post()->post_content ); } } );",
+		};
+		configure();
+
+		for ( const [ name, code ] of Object.entries( early ) ) {
+			await withPlugin( `${ code } add_action( 'template_redirect', static function () { if ( is_checkout() ) { wc_add_notice( 'E2E word to the customer', 'notice' ); } }, 5 );`, async () => {
+				const page = await toCheckout();
+				check( `${ name }: the checkout, once`, await contents( page ), COMPLETE );
+				check( `${ name }: and what WooCommerce has to say`, await page.evaluate( () => document.body.innerText.split( 'E2E word to the customer' ).length - 1 ), 1 );
+				await page.goto( `${ base }/k-cart/`, { waitUntil: 'networkidle' } );
+				check( `${ name }: the cart, once`, await page.locator( '.kcp-cart__form' ).count(), 1 );
+				await page.goto( `${ base }/k-myaccount/`, { waitUntil: 'networkidle' } );
+				check( `${ name }: the account, once`, await page.locator( '.kcp-auth form.login' ).count(), 1 );
+				await page.context().close();
+			} );
+		}
+
+		// Block themes make the whole page before the head.
+		for ( const theme of usable( 'twentytwentytwo' ) ) {
+			wp( 'theme', 'activate', theme );
+
+			try {
+				await withPlugin( early[ 'before the page' ], async () => {
+					const page = await toCheckout();
+					check( `${ theme }: the checkout, once`, await page.locator( 'form.checkout #place_order' ).count(), 1 );
+					await page.goto( `${ base }/k-cart/`, { waitUntil: 'networkidle' } );
+					check( `${ theme }: the cart, once`, await page.locator( '.kcp-cart__form' ).count(), 1 );
+				} );
+			} finally {
+				wp( 'theme', 'activate', 'twentytwentyone' );
+			}
+		}
+	},
+
+	async 'pages: the page is made before the head'() {
+		// As WordPress does it for a template of the block editor in a classic theme.
+		const code = `
+			add_filter( 'template_include', static function () {
+				$file = get_temp_dir() . 'kcp-e2e-template.php';
+				file_put_contents( $file, '<?php the_post(); ob_start(); the_content(); $page = ob_get_clean(); ?><!doctype html><html><head><?php wp_head(); ?></head><body <?php body_class(); ?>><?php echo $page; wp_footer(); ?></body></html>' );
+				return $file;
+			} );
+			add_action( 'wp_head', static function () { echo '<style>@media (max-width:767px){.e2e-wide{display:none}}@media (min-width:768px){.e2e-small{display:none}}</style>'; } );`;
+		configure();
+
+		await withPlugin( code, async () => {
+			const once = await toCheckout();
+			check( 'the shortcode once', await once.locator( 'form.checkout' ).count(), 1 );
+
+			await withPage( '<div class="e2e-small">[kanzoo_checkout]</div><div class="e2e-wide">[kanzoo_checkout]</div>', async ( url ) => {
+				const page = await visitor();
+				await page.goto( `${ base }/?add-to-cart=${ product }` );
+				await page.goto( url, { waitUntil: 'networkidle' } );
+				check( 'twice: one form, where it is seen', [ await page.locator( 'form.checkout' ).count(), await page.locator( '.e2e-wide #place_order' ).isVisible() ], [ 1, true ] );
+				await address( page, 'shipping', DHAKA );
+				await type( page, 'billing_email', 'ada@example.com' );
+				const result = await placeOrder( page );
+				check( 'and the order goes through', [ result.problems, result.placed ], [ [], true ] );
+			} );
+		} );
+	},
+
+	async 'pages: one place for phones and one for computers'() {
+		configure();
+		const styles = "add_action( 'wp_head', static function () { echo '<style>@media (max-width:767px){.e2e-wide{display:none}}@media (min-width:768px){.e2e-small{display:none}}</style>'; } );";
+
+		for ( const [ code, selector ] of [ [ 'kanzoo_checkout', '#place_order' ], [ 'kanzoo_cart', '.checkout-button' ], [ 'kanzoo_my_account', '#username' ], [ 'kanzoo_order_tracking', '[name=orderid]' ] ] ) {
+			await withPlugin( styles, () => withPage( `<div class="e2e-small">[${ code }]</div><div class="e2e-wide">[${ code }]</div>`, async ( url ) => {
+				const page = await visitor();
+				await page.goto( `${ base }/?add-to-cart=${ product }` );
+				await page.goto( url, { waitUntil: 'networkidle' } );
+				const state = async () => [ await page.locator( selector ).count(), await page.locator( selector ).first().isVisible(), await page.evaluate( ( target ) => Boolean( document.querySelector( target ).closest( '.e2e-wide' ) ), selector ) ];
+				check( `${ code }: on a computer`, await state(), [ 1, true, true ] );
+
+				if ( 'kanzoo_checkout' === code ) {
+					await address( page, 'shipping', DHAKA );
+					await type( page, 'billing_email', 'ada@example.com' );
+				}
+
+				await page.setViewportSize( { width: 390, height: 800 } );
+				await page.waitForTimeout( 1200 );
+				await page.waitForLoadState( 'networkidle' );
+				check( `${ code }: on a phone`, await state(), [ 1, true, false ] );
+
+				if ( 'kanzoo_checkout' === code ) {
+					const result = await placeOrder( page );
+					check( 'an order from the place that was moved', [ result.problems, result.placed ], [ [], true ] );
+				}
+
+				check( `${ code }: no script errors`, page.errors, [] );
+			} ) );
+		}
+	},
+
+	async 'layout: a payment method with a long name and a logo with a width in percent'() {
+		const title = 'Pay Online(Credit/Debit Card/MobileBanking/NetBanking/bKash)';
+		const logo = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27130%27 height=%2742%27/%3E";
+
+		await withPlugin( `
+			add_filter( 'woocommerce_gateway_title', static fn( $text, $id ) => 'cod' === $id ? '${ title }' : $text, 99, 2 );
+			add_filter( 'woocommerce_gateway_icon', static fn( $icon, $id ) => 'cod' === $id ? '<img style="max-width: 25%;" src="${ logo }" alt="Checked">' : $icon, 99, 2 );`, async () => {
+			const order = JSON.parse( php( `
+				$o = wc_create_order();
+				$o->add_product( wc_get_product( ${ product } ), 12 );
+				$o->set_address( array( 'first_name' => 'Ada', 'country' => 'BD', 'email' => 'e2e-long@example.com' ), 'billing' );
+				$o->set_payment_method( 'cod' );
+				$o->set_payment_method_title( '${ title }' );
+				$o->calculate_totals();
+				$o->save();
+				echo wp_json_encode( array( 'id' => $o->get_id(), 'thanks' => $o->get_checkout_order_received_url(), 'pay' => $o->get_checkout_payment_url() ) );` ) );
+
+			// Many themes do not break long words, and WordPress's own do.
+			await withPlugin( "add_action( 'wp_head', static function () { echo '<style>* { overflow-wrap: normal; word-break: normal; }</style>'; } );", async () => {
+				for ( const layout_mode of [ 'modern', 'classic' ] ) {
+					configure( { checkout: { layout_mode } } );
+					for ( const width of [ 320, 360, 412 ] ) {
+						const page = await toCheckout( { viewport: { width, height: 800 } } );
+						await settled( page );
+						check( `${ layout_mode }, a theme that does not break words, ${ width }: nothing covers the name`, await page.evaluate( () => {
+							const logo = document.querySelector( '.payment_method_cod .kcp-radio-card__icon img' ).getBoundingClientRect();
+							const range = document.createRange();
+							range.selectNodeContents( document.querySelector( '.payment_method_cod .kcp-radio-card__title' ) );
+							return [ ...range.getClientRects() ].filter( ( line ) => line.right > logo.left + 1 && line.left < logo.right - 1 && line.bottom > logo.top + 1 && line.top < logo.bottom - 1 ).length;
+						} ), 0 );
+						await page.context().close();
+					}
+				}
+			} );
+
+			for ( const width of [ 320, 390 ] ) {
+				const screen = { viewport: { width, height: 800 } };
+				// How far something reaches past the page, and how wide the narrowest name of a product is.
+				const measure = ( page ) => page.evaluate( () => {
+					const fit = document.querySelector( '.kcp-fit' ).getBoundingClientRect();
+					const inside = [ ...document.querySelectorAll( '.kcp-fit :is(table, td, th, label, button, input)' ) ].filter( ( node ) => node.offsetWidth > 1 && node.getBoundingClientRect().right > fit.right + 1 );
+					return [ inside.length, document.documentElement.scrollWidth - window.innerWidth ];
+				} );
+
+				for ( const layout_mode of [ 'modern', 'classic' ] ) {
+					configure( { checkout: { layout_mode } } );
+					const page = await toCheckout( screen );
+					await settled( page );
+					check( `${ layout_mode } checkout at ${ width }`, await measure( page ), [ 0, 0 ] );
+					const size = await page.locator( '.payment_method_cod .kcp-radio-card__icon img' ).boundingBox();
+					check( 'the logo can be read', [ size.height > 14, size.height < 25, size.width > 45 ], [ true, true, true ] );
+					await page.context().close();
+				}
+
+				const page = await visitor( screen );
+
+				for ( const [ name, url ] of Object.entries( { 'order received': order.thanks, 'paying later': order.pay } ) ) {
+					await page.goto( url, { waitUntil: 'networkidle' } );
+					check( `${ name } at ${ width }`, await measure( page ), [ 0, 0 ] );
+				}
+
+				await page.goto( `${ base }/k-track/` );
+				await page.fill( '[name=orderid]', String( order.id ) );
+				await page.fill( '[name=order_email]', 'e2e-long@example.com' );
+				await Promise.all( [ page.waitForNavigation(), page.click( '[name=track]' ) ] );
+				check( `tracking at ${ width }`, await measure( page ), [ 0, 0 ] );
+				await page.context().close();
+			}
+
+			php( `wc_get_order( ${ order.id } )->delete( true );` );
+		} );
+
+		// Amounts stay in one piece, whatever stands in the other rows.
+		const plain = php( `$o = wc_create_order(); $o->add_product( wc_get_product( ${ product } ), 120 ); $o->set_payment_method_title( 'Cash on delivery' ); $o->calculate_totals(); $o->save(); echo $o->get_checkout_payment_url();` );
+		configure();
+		const page = await visitor( { viewport: { width: 320, height: 800 } } );
+		await page.goto( plain, { waitUntil: 'networkidle' } );
+		check( 'no amount is broken in two', await page.evaluate( () => [ ...document.querySelectorAll( '.shop_table .woocommerce-Price-amount' ) ].filter( ( node ) => new Set( [ ...node.getClientRects() ].map( ( line ) => Math.round( line.top ) ) ).size > 1 ).length ), 0 );
+	},
+
+	async 'tracking: says what happened, and nothing else'() {
+		configure();
+		const order = ( status, extra = '' ) => JSON.parse( php( `
+			$o = wc_create_order();
+			$o->add_product( wc_get_product( ${ product } ) );
+			$o->set_address( array( 'first_name' => 'Ada', 'country' => 'BD', 'email' => 'e2e-steps@example.com' ), 'billing' );
+			$o->set_payment_method( 'cod' );
+			$o->calculate_totals();
+			$o->set_status( '${ status }' );
+			$o->save();
+			${ extra }
+			$o->save();
+			echo wp_json_encode( array( 'id' => $o->get_id(), 'thanks' => $o->get_checkout_order_received_url() ) );` ) );
+		const page = await visitor();
+		const steps = async ( id ) => {
+			await page.goto( `${ base }/k-track/` );
+			await page.fill( '[name=orderid]', String( id ) );
+			await page.fill( '[name=order_email]', 'e2e-steps@example.com' );
+			await Promise.all( [ page.waitForNavigation(), page.click( '[name=track]' ) ] );
+			return page.evaluate( () => [ ...document.querySelectorAll( '.kcp-timeline__item' ) ].map( ( item ) => `${ item.querySelector( '.kcp-timeline__label' ).innerText } ${ item.className.match( /--(\w+)$/ )[ 1 ] }` ) );
+		};
+
+		await withPlugin( `
+			add_action( 'init', static fn() => register_post_status( 'wc-e2e-sent', array( 'public' => true, 'exclude_from_search' => false, 'show_in_admin_all_list' => true ) ) );
+			add_filter( 'wc_order_statuses', static fn( $all ) => $all + array( 'wc-e2e-sent' => 'Handed to the courier' ) );`, async () => {
+			const made = [];
+			const see = async ( label, status, extra, expected ) => {
+				const one = order( status, extra );
+				made.push( one.id );
+				check( label, await steps( one.id ), expected );
+				return one;
+			};
+			await see( 'paid on delivery, on its way through the shop', 'processing', '$o->set_date_paid( null );', [ 'Order placed done', 'Order confirmed done', 'Preparing your order current', 'On the way pending', 'Completed pending' ] );
+			await see( 'paid', 'processing', '$o->set_date_paid( time() );', [ 'Order placed done', 'Payment confirmed done', 'Preparing your order current', 'On the way pending', 'Completed pending' ] );
+			await see( 'waiting for the money', 'on-hold', '', [ 'Order placed current', 'Payment confirmed pending', 'Preparing your order pending', 'On the way pending', 'Completed pending' ] );
+			await see( 'a status of the shop itself', 'e2e-sent', '$o->set_date_paid( null );', [ 'Order placed done', 'Order confirmed done', 'Handed to the courier current', 'Completed pending' ] );
+			const done = await see( 'completed', 'completed', "$o->set_date_paid( '2026-03-02' ); $o->set_date_completed( '2026-03-04 12:00:00' ); $o->add_order_note( 'E2E note', 1 );", [ 'Order placed done', 'Payment confirmed done', 'Preparing your order done', 'On the way done', 'Completed current' ] );
+			check( 'the day it was completed, not the day somebody edited it', await page.locator( '.kcp-timeline__item--current .kcp-timeline__date' ).innerText(), php( `echo wc_format_datetime( wc_get_order( ${ done.id } )->get_date_completed() );` ) );
+			check( 'no frame around the result', await page.evaluate( () => [ document.activeElement.className, getComputedStyle( document.activeElement ).outlineStyle ] ), [ 'kcp-tracking__result', 'none' ] );
+
+			await withOptions( { timezone_string: 'Asia/Dhaka' }, async () => {
+				await steps( done.id );
+				const time = php( `$n = wc_get_order_notes( array( 'order_id' => ${ done.id }, 'type' => 'customer' ) )[0]; echo wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $n->date_created->getTimestamp() );` );
+				check( 'notes in the time of the shop', await page.locator( '.kcp-notes__date' ).innerText(), time );
+			} );
+
+			for ( const [ status, words ] of [ [ 'on-hold', /has been received[\s\S]*confirmation email/ ], [ 'refunded', /has been received[\s\S]*has been refunded/ ] ] ) {
+				const one = order( status );
+				made.push( one.id );
+				await page.goto( one.thanks, { waitUntil: 'networkidle' } );
+				check( `order received, ${ status }`, words.test( await page.locator( '.kcp-thankyou__head' ).innerText() ), true );
+			}
+
+			php( `foreach ( array( ${ made.join() } ) as $id ) { wc_get_order( $id )->delete( true ); }` );
+		} );
+	},
+
+	async 'passwords: can be looked at while typing'() {
+		await withOptions( { woocommerce_registration_generate_password: 'no', woocommerce_enable_signup_and_login_from_checkout: 'yes', woocommerce_enable_myaccount_registration: 'yes' }, async () => {
+			configure( { account: { auth_layout: 'tabs' } } );
+			const page = await visitor( { viewport: { width: 390, height: 800 } } );
+			await page.goto( `${ base }/k-myaccount/`, { waitUntil: 'networkidle' } );
+			const look = async ( id ) => {
+				const button = page.locator( `#${ id } ~ .kcp-password__toggle` );
+				await page.fill( `#${ id }`, 'Sesame-opens-4821-doors' );
+				const before = [ await page.locator( `#${ id }` ).getAttribute( 'type' ), await button.getAttribute( 'aria-label' ) ];
+				await button.click();
+				const box = await button.boundingBox();
+				return [ await button.count(), Math.round( box.width ) >= 44, ...before, await page.locator( `#${ id }` ).getAttribute( 'type' ), await button.getAttribute( 'aria-label' ) ];
+			};
+			const good = [ 1, true, 'password', 'Show password', 'text', 'Hide password' ];
+			check( 'logging in', await look( 'password' ), good );
+			await page.click( '#kcp-tab-register' );
+			check( 'registering', await look( 'reg_password' ), good );
+			await page.fill( '#reg_email', 'shopper@example.com' );
+			await Promise.all( [ page.waitForNavigation(), page.click( '[name=register]' ) ] );
+			const noScript = await ( await browser.newContext( { javaScriptEnabled: false } ) ).newPage();
+			await noScript.goto( `${ base }/k-myaccount/` );
+			check( 'without JavaScript both forms are there, without tabs', [ await noScript.locator( '#username' ).isVisible(), await noScript.locator( '#reg_email' ).isVisible(), await noScript.locator( '#kcp-tab-login' ).isVisible() ], [ true, true, false ] );
+			await noScript.context().close();
+			check( 'after a mistake that form is still in front', [ await page.locator( '#reg_email' ).isVisible(), await page.locator( '#password' ).isVisible(), await page.locator( '#kcp-tab-register' ).getAttribute( 'aria-selected' ) ], [ true, false, 'true' ] );
+			check( 'with the reason', await page.locator( '.woocommerce-error' ).count(), 1 );
+
+			const checkout = await toCheckout();
+			await checkout.check( '#createaccount' );
+			await checkout.waitForTimeout( 500 );
+			check( 'at the checkout', await checkout.locator( '#account_password ~ .kcp-password__toggle' ).count(), 1 );
+			check( 'with room above it', await checkout.evaluate( () => document.getElementById( 'account_password' ).getBoundingClientRect().top - document.querySelector( '.create-account label' ).getBoundingClientRect().bottom >= 10 ), true );
+			check( 'no script errors', [ ...page.errors, ...checkout.errors ], [] );
+		} );
+	},
+
+	async 'cart: taking out the last product, and bringing it back'() {
+		for ( const ajax_updates of [ true, false ] ) {
+			configure( { cart: { ajax_updates } } );
+			const page = await visitor();
+			// The address that added it: going there again would add another one.
+			await page.goto( `${ base }/k-cart/?add-to-cart=${ product }`, { waitUntil: 'networkidle' } );
+			const state = () => page.evaluate( () => [ document.querySelectorAll( '[data-kcp-cart-item]' ).length, document.querySelectorAll( '.kcp-empty--cart' ).length, document.querySelectorAll( '.kcp-cart__title' ).length, /removed/.test( document.querySelector( '.woocommerce-notices-wrapper' )?.innerText ), Boolean( document.querySelector( '.woocommerce-notices-wrapper .restore-item' ) ) ] );
+			const word = ajax_updates ? 'updates by themselves' : 'updates with the button';
+			await page.click( '.product-remove a' );
+			await page.waitForSelector( '.kcp-empty--cart' );
+			check( `${ word }: the empty cart, with the way back`, await state(), [ 0, 1, 0, true, true ] );
+			await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle' } ), page.click( '.restore-item' ) ] );
+			check( `${ word }: and back, one and not two`, [ ...( await state() ).slice( 0, 2 ), await page.locator( 'input.qty' ).inputValue() ], [ 1, 0, '1' ] );
+
+			if ( ajax_updates ) {
+				await page.click( '[data-kcp-qty-step="-1"]' );
+				await page.waitForSelector( '.kcp-empty--cart' );
+				check( 'minus at one does the same', await state(), [ 0, 1, 0, true, true ] );
+			}
+			check( 'no script errors', page.errors, [] );
+		}
+	},
+
+	async 'cart: no connection, and a server that does not answer'() {
+		configure();
+		const page = await visitor();
+		await page.goto( `${ base }/?add-to-cart=${ product }` );
+		await page.goto( `${ base }/k-cart/`, { waitUntil: 'networkidle' } );
+		const state = () => page.evaluate( () => [ document.querySelector( '.kcp-cart input.qty' ).value, [ ...document.querySelectorAll( '.kcp-cart .woocommerce-error li' ) ].map( ( node ) => node.innerText.trim() ) ] );
+		const sorry = [ '1', [ 'Something went wrong. Please try again.' ] ];
+
+		await page.evaluate( () => {
+			window.kcpSame = true;
+		} );
+		await page.context().setOffline( true );
+		await page.click( '[data-kcp-qty-step="1"]' );
+		await page.waitForFunction( () => window.KanzooCommercePages.cartApi.open || document.querySelector( '.kcp-cart .woocommerce-error' ) );
+		await cartSettled( page );
+		check( 'the cart stays, with the old number and a word about it', await state(), sorry );
+		await page.context().setOffline( false );
+		await page.click( '[data-kcp-qty-step="1"]' );
+		await page.waitForFunction( () => window.KanzooCommercePages.cartApi.open );
+		await cartSettled( page );
+		check( 'then it works', await state(), [ '2', [] ] );
+		check( 'on the same page', await page.evaluate( () => window.kcpSame ), true );
+		await page.click( '[data-kcp-qty-step="-1"]' );
+		await page.waitForFunction( () => window.KanzooCommercePages.cartApi.open );
+		await cartSettled( page );
+
+		await page.route( /wc-ajax=kcp_update_quantity/, ( route ) => route.fulfill( { status: 503, contentType: 'text/html', body: '<h1>Service Unavailable</h1>' } ) );
+		await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle' } ), page.click( '[data-kcp-qty-step="1"]' ) ] );
+		check( 'a useless answer: the cart of the shop, and why', await state(), sorry );
+		await page.unroute( /wc-ajax=kcp_update_quantity/ );
+		await page.reload( { waitUntil: 'networkidle' } );
+		check( 'said once', await state(), [ '1', [] ] );
+
+		// Nothing comes back at all, and the customer goes on.
+		await page.route( /wc-ajax=kcp_update_quantity/, () => {} );
+		await page.click( '[data-kcp-qty-step="1"]' );
+		await Promise.all( [ page.waitForNavigation( { waitUntil: 'networkidle', timeout: 20000 } ), page.click( '.checkout-button' ) ] );
+		check( 'no answer: the checkout opens all the same', await page.locator( '#place_order' ).count(), 1 );
+	},
+
+	async 'checkout: totals that got lost are asked for again'() {
+		configure();
+		const page = await toCheckout();
+		let lost = 0;
+		await page.route( /wc-ajax=update_order_review/, ( route ) => {
+			lost++;
+			return lost <= 2 ? route.fulfill( { status: 500, body: 'no' } ) : route.continue();
+		} );
+		await page.evaluate( () => window.jQuery( document.body ).trigger( 'update_checkout' ) );
+		await page.waitForFunction( () => document.querySelector( '.kcp-section--payment .woocommerce-error, .woocommerce-error' ), null, { timeout: 10000 } );
+		check( 'after the second time the customer is told', /could not be updated/.test( await page.locator( '.woocommerce-error' ).innerText() ), true );
+		await page.waitForFunction( () => ! document.querySelector( '.woocommerce-error' ), null, { timeout: 15000 } );
+		await settled( page );
+		check( 'then it goes on by itself', [ lost, await page.locator( '.blockOverlay' ).count(), await page.locator( '.woocommerce-error' ).count() ], [ 3, 0, 0 ] );
+	},
+
+	async 'cart: a customer who comes back from the payment provider'() {
+		configure();
+		const page = await toCheckout();
+		await address( page, 'shipping', DHAKA );
+		await type( page, 'billing_email', 'ada@example.com' );
+
+		// A provider that sends the customer away and says nothing when the payment has failed.
+		await withPlugin( `add_filter( 'woocommerce_cod_process_payment_order_status', static fn() => 'pending' );
+			add_action( 'woocommerce_checkout_order_processed', static function ( $id ) { WC()->session->set( 'order_awaiting_payment', $id ); wp_send_json( array( 'result' => 'success', 'redirect' => home_url( '/k-cart/?from=provider' ) ) ); } );`, async () => {
+			await page.click( 'label[for=payment_method_cod]' );
+			await settled( page );
+			await Promise.all( [ page.waitForURL( /from=provider/ ), page.click( '#place_order' ) ] );
+			await page.waitForLoadState( 'networkidle' );
+		} );
+		const order = lastOrder();
+		const said = () => page.evaluate( () => [ ...document.querySelectorAll( '.kcp-notice' ) ].map( ( node ) => node.innerText.trim() ).filter( ( text ) => /not received a payment/.test( text ) ) );
+		check( 'the cart says that the order is not paid', ( await said() ).map( ( text ) => text.includes( `#${ order.id }` ) ), [ true ] );
+		await page.goto( `${ base }/k-checkout/`, { waitUntil: 'networkidle' } );
+		check( 'so does the checkout', ( await said() ).length, 1 );
+		await page.goto( `${ base }/?add-to-cart=${ product }` );
+		await page.goto( `${ base }/k-cart/`, { waitUntil: 'networkidle' } );
+		check( 'with another cart it would be another order', await said(), [] );
+
+		// Browsers leave out the cookies when another website sends a form.
+		const cookies = ( await page.context().cookies() ).map( ( one ) => `${ one.name }=${ one.value }` ).join( '; ' );
+		const post = ( path, headers ) => new Promise( ( resolve, reject ) => {
+			const sent = httpRequest( base + path, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...headers } }, ( answer ) => {
+				answer.resume();
+				resolve( [ answer.statusCode, String( answer.headers.location || '' ).replace( base, '' ) ] );
+			} );
+			sent.on( 'error', reject );
+			sent.end( 'status=FAILED' );
+		} );
+		const away = { 'Sec-Fetch-Site': 'cross-site' };
+		check( 'without them the browser is asked to come again, with them', await post( '/k-cart/?cancel_order=true&x=1', away ), [ 303, '/k-cart/?cancel_order=true&x=1' ] );
+		check( 'also at the checkout', ( await post( '/k-checkout/', away ) )[ 0 ], 303 );
+		check( 'not when the customer is known', ( await post( '/k-cart/', { ...away, Cookie: cookies } ) )[ 0 ], 200 );
+		check( 'not from the shop itself', ( await post( '/k-cart/', { 'Sec-Fetch-Site': 'same-origin' } ) )[ 0 ], 200 );
+		check( 'not where the gateway reads the answer', ( await post( `/k-checkout/order-received/${ order.id }/?key=x`, away ) )[ 0 ], 200 );
+		php( `wc_get_order( ${ order.id } )->delete( true );` );
+	},
+
+	async 'speed: page caches do not keep the cart of one visitor for the next'() {
+		configure();
+		const page = await visitor();
+		const kept = async ( path ) => ( await page.goto( base + path ) ).headers()[ 'cache-control' ]?.includes( 'no-cache' ) ? 'not kept' : 'kept';
+
+		await withPage( '[kanzoo_mini_cart]', async ( url ) => {
+			check( 'the tracking page', await kept( '/k-track/' ), 'not kept' );
+			check( 'an empty mini cart', await kept( url.replace( base, '' ) ), 'kept' );
+			await page.goto( `${ base }/?add-to-cart=${ product }` );
+			await withPlugin( "add_action( 'wp_footer', static function () { echo '<i class=\"e2e-cache\">' . ( defined( 'DONOTCACHEPAGE' ) ? 'not kept' : 'kept' ) . '</i>'; } );", async () => {
+				await page.goto( url );
+				check( 'a mini cart with products', await page.locator( '.e2e-cache' ).innerText(), 'not kept' );
+			} );
+		} );
+	},
+
+	async 'design: the file of the shop\'s colours'() {
+		const sheet = () => php( "echo Kanzoo\\CommercePages\\CSS_Generator::cached_url();" );
+		configure();
+
+		// Files of WordPress that belong to somebody else: it would ask for FTP details.
+		await withPlugin( "add_filter( 'filesystem_method', static fn() => 'ftpext' );", async () => {
+			php( 'Kanzoo\\CommercePages\\CSS_Generator::clear_cache();' );
+			const page = await visitor();
+			const answer = await page.goto( `${ base }/k-track/`, { waitUntil: 'networkidle' } );
+			const href = await page.locator( 'link#kcp-design-css' ).getAttribute( 'href' );
+			check( 'the page opens and has its file', [ answer.status(), ( await fetch( href ) ).status ], [ 200, 200 ] );
+			php( "Kanzoo\\CommercePages\\Settings::save( array( 'design' => array( 'color_accent' => '#0f766e' ) ) + Kanzoo\\CommercePages\\Settings::all() );" );
+			check( 'pages in a page cache still find the earlier file', ( await fetch( href ) ).status, 200 );
+			check( 'and new pages have a new one', sheet() === href.split( '?' )[ 0 ], false );
+		} );
+
+		check( 'a design of three months ago stays too, for pages in a page cache; an old one goes', JSON.parse( php( `$is = Kanzoo\\CommercePages\\CSS_Generator::cache_dir()['path'] . '/' . basename( strtok( Kanzoo\\CommercePages\\CSS_Generator::cached_url(), '?' ) ); $was = dirname( $is ) . '/kcp-design-1.css'; copy( $is, $was ); touch( $is, time() - 90 * DAY_IN_SECONDS ); touch( $was, time() - 40 * DAY_IN_SECONDS ); Kanzoo\\CommercePages\\Settings::flush(); clearstatcache(); echo wp_json_encode( array( file_exists( $is ), file_exists( $was ) ) );` ) ), [ true, false ] );
+		check( 'two changes in one second are two files', JSON.parse( php( 'Kanzoo\\CommercePages\\Settings::flush(); $a = Kanzoo\\CommercePages\\CSS_Generator::cached_url(); Kanzoo\\CommercePages\\Settings::flush(); echo wp_json_encode( $a !== Kanzoo\\CommercePages\\CSS_Generator::cached_url() );' ) ), true );
+		check( 'behind a proxy that adds https', php( "$_SERVER['HTTPS'] = 'on'; echo strtok( Kanzoo\\CommercePages\\CSS_Generator::cached_url(), ':' );" ), 'https' );
+		check( 'no drafts are left behind', php( "echo count( glob( Kanzoo\\CommercePages\\CSS_Generator::cache_dir()['path'] . '/*.tmp' ) );" ), '0' );
+	},
+
+	async 'checkout: every field and message has the name that is on the page'() {
+		configure();
+		const phone = { viewport: { width: 320, height: 740 } };
+		const page = await toCheckout( phone );
+		const errors = async () => {
+			await page.click( 'label[for=payment_method_cod]' );
+			await settled( page );
+			await page.click( '#place_order' );
+			await page.waitForSelector( '.woocommerce-NoticeGroup-checkout li' );
+			// The page moves to the messages.
+			await page.waitForTimeout( 1200 );
+			return page.evaluate( () => [ ...document.querySelectorAll( '.woocommerce-NoticeGroup-checkout li' ) ].map( ( node ) => node.innerText.trim() ) );
+		};
+		const same = await errors();
+		check( 'one address: no word about billing or shipping', [ same.length > 3, same.filter( ( text ) => /^(Billing|Shipping) /.test( text ) ) ], [ true, [] ] );
+		await page.locator( '[data-kcp-billing-same][value="0"]' ).check( { force: true } );
+		await settled( page );
+		check( 'the fields for the bill do not touch the choice above them', await page.evaluate( () => document.getElementById( 'kcp-billing-fields' ).getBoundingClientRect().top - document.querySelector( '.kcp-radio-group--billing' ).getBoundingClientRect().bottom >= 10 ), true );
+		await page.waitForTimeout( 300 );
+		const two = await errors();
+		check( 'two addresses: which one it is', two.some( ( text ) => /^Billing /.test( text ) ), true );
+		check( 'at 320 the page does not scroll sideways', await page.evaluate( () => document.documentElement.scrollWidth ), 320 );
+		check( 'room between the small print and the button', await page.evaluate( () => {
+			const text = document.querySelector( '.kcp-legal, .woocommerce-terms-and-conditions-wrapper' );
+			return ! text || document.getElementById( 'place_order' ).getBoundingClientRect().top - text.getBoundingClientRect().bottom >= 10;
+		} ), true );
+	},
+
+	async 'checkout: what reassures customers stands at the button on a phone'() {
+		configure( { legal: { secure_enable: true, secure_caption: 'E2E safe', secure_image_id: picture() }, checkout: { mobile_summary: 'collapsed' } } );
+		const seen = ( page ) => page.evaluate( () => [ ...document.querySelectorAll( '.kcp-secure' ) ].filter( ( node ) => node.getClientRects().length ).map( ( node ) => node.getBoundingClientRect().top > document.getElementById( 'place_order' ).getBoundingClientRect().bottom ? 'below the button' : 'in the summary' ) );
+		check( 'phone', await seen( await toCheckout( { viewport: { width: 390, height: 800 } } ) ), [ 'below the button' ] );
+		check( 'computer', ( await seen( await toCheckout() ) ).length, 1 );
+		configure( { legal: { secure_enable: true, secure_caption: 'E2E safe' }, checkout: { mobile_summary: 'static' } } );
+		check( 'phone, summary at the end', ( await seen( await toCheckout( { viewport: { width: 390, height: 800 } } ) ) ).length, 1 );
+	},
+
+	async 'checkout: the terms are asked for once'() {
+		const page = php( "echo wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'E2E terms' ) );" );
+		const privacy = php( "echo wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'E2E privacy' ) );" );
+		const words = ( shop ) => shop.evaluate( () => [ 'terms', 'privacy' ].map( ( word ) => ( document.querySelector( '#payment' ).innerText.match( new RegExp( word, 'gi' ) ) || [] ).length ) );
+
+		try {
+			await withOptions( { woocommerce_terms_page_id: page, wp_page_for_privacy_policy: privacy }, async () => {
+				configure();
+				const shop = await toCheckout();
+				check( 'WooCommerce asks for the terms, the sentence names the rest', [ await shop.locator( '#terms' ).count(), await words( shop ) ], [ 1, [ 1, 1 ] ] );
+			} );
+			await withOptions( { woocommerce_terms_page_id: '0', wp_page_for_privacy_policy: privacy }, async () => {
+				configure( { legal: { terms_source: 'custom', terms_page: Number( page ) } } );
+				const shop = await toCheckout();
+				check( 'without that box the sentence names both', [ await shop.locator( '#terms' ).count(), await words( shop ) ], [ 0, [ 1, 1 ] ] );
+			} );
+
+			// WordPress leaves its privacy page a draft, and WooCommerce's sentence would link to it.
+			const links = ( shop ) => shop.evaluate( () => [ ...document.querySelectorAll( '#payment a[href]' ) ].filter( ( link ) => /privacy/i.test( link.innerText ) ).length );
+			const reason = () => JSON.parse( php( "echo wp_json_encode( ( new Kanzoo\\CommercePages\\Legal() )->status() );" ) );
+			await withOptions( { woocommerce_terms_page_id: page, wp_page_for_privacy_policy: privacy }, async () => {
+				php( `wp_update_post( array( 'ID' => ${ privacy }, 'post_status' => 'draft' ) );` );
+				configure();
+				const shop = await toCheckout();
+				check( 'nothing is left to name: no link to a page that is not there', [ await shop.locator( '#terms' ).count(), await links( shop ) ], [ 1, 0 ] );
+				check( 'and the owner reads why', [ reason().shows, /own box already links/.test( reason().reason ), reason().instead ], [ false, true, '' ] );
+				php( `wp_update_post( array( 'ID' => ${ privacy }, 'post_status' => 'publish' ) );` );
+				configure( { legal: { show_message: false } } );
+				check( 'without the sentence of Kanzoo there is that of WooCommerce', await links( await toCheckout() ), 1 );
+			} );
+		} finally {
+			php( `wp_delete_post( ${ page }, true ); wp_delete_post( ${ privacy }, true );` );
+		}
+	},
+
+	async 'layout: themes that hide tick boxes, add plus and minus or stretch icons'() {
+		await withPlugin( `
+			add_action( 'wp_footer', static function () { echo '<style>
+				body input[type=checkbox], body input[type=radio] { opacity: 0 !important; visibility: hidden !important; -webkit-appearance: none !important; appearance: none !important; position: absolute; clip-path: inset(50%); max-width: 0; }
+				body svg { width: 100%; height: auto; max-width: 100%; }
+				body form { float: left; width: 66%; }
+				body table, body td, body th, body strong, body label { background: #222; color: #eee; }
+			</style>'; }, 99 );
+			add_action( 'woocommerce_before_quantity_input_field', static function () { echo '<span class="minus">-</span>'; } );
+			add_action( 'woocommerce_after_quantity_input_field', static function () { echo '<span class="plus">+</span>'; } );`, async () => {
+			configure( { checkout: { layout_mode: 'modern' } } );
+			const page = await toCheckout();
+			check( 'every choice at the checkout can be seen', await page.evaluate( () => [ ...document.querySelectorAll( '.kcp-page :is(.kcp-radio-card__input, .kcp-checkbox__input, .woocommerce-form__input-checkbox)' ) ].filter( ( node ) => node.closest( '[hidden], .kcp-login-panel, .create-account' ) === null ).map( ( node ) => {
+				const style = getComputedStyle( node );
+				return [ node.offsetWidth, node.offsetHeight, style.opacity, style.visibility, style.appearance ].join();
+			} ).filter( ( text ) => '18,18,1,visible,auto' !== text ) ), [] );
+			await page.goto( `${ base }/k-cart/`, { waitUntil: 'networkidle' } );
+			check( 'one plus and one minus', await page.evaluate( () => [ ...document.querySelectorAll( '.kcp-qty :is(.plus, .minus, button)' ) ].filter( ( node ) => node.getClientRects().length ).length ), 2 );
+			check( 'icons keep their size', await page.evaluate( () => [ ...document.querySelectorAll( '.kcp-page .kcp-icon' ) ].filter( ( node ) => node.getClientRects().length && Math.round( node.getBoundingClientRect().width ) !== Number( node.getAttribute( 'width' ) ) ).length ), 0 );
+			check( 'the list of products has its column', await page.evaluate( () => document.querySelector( '.kcp-cart__form' ).offsetWidth === document.querySelector( '.kcp-cart__form' ).parentNode.clientWidth ), true );
+			const pale = () => page.evaluate( () => [ ...document.querySelectorAll( '.kcp-page :is(td, th, td *, th *, .kcp-radio-card__price, .kcp-radio-card__price *)' ) ].filter( ( node ) => node.offsetWidth > 1 && 'rgb(238, 238, 238)' === getComputedStyle( node ).color ).map( ( node ) => node.className || node.tagName ) );
+			check( 'texts and prices in the colours of the design', await pale(), [] );
+			await page.goto( `${ base }/k-checkout/`, { waitUntil: 'networkidle' } );
+			check( 'at the checkout too', await pale(), [] );
+		} );
+
+		// WooCommerce takes the round button off an only payment method.
+		await withPlugin( "add_filter( 'woocommerce_available_payment_gateways', static fn( $all ) => array_intersect_key( $all, array( 'cod' => 1 ) ) );", async () => {
+			const page = await toCheckout();
+			check( 'an only payment method has no button to choose it', [ await page.locator( '[name=payment_method]' ).count(), await page.locator( '[name=payment_method]:visible' ).count() ], [ 1, 0 ] );
+		} );
+	},
+
+	async 'account: orders and downloads'() {
+		configure();
+		const made = JSON.parse( php( `
+			$file = wp_upload_bits( 'kcp-e2e.txt', null, 'E2E' );
+			$p = new WC_Product_Simple(); $p->set_name( 'E2E pattern' ); $p->set_regular_price( '10' ); $p->set_virtual( true ); $p->set_downloadable( true );
+			wc_get_container()->get( Automattic\\WooCommerce\\Internal\\ProductDownloads\\ApprovedDirectories\\Register::class )->add_approved_directory( wp_upload_dir()['baseurl'] );
+			$d = new WC_Product_Download(); $d->set_id( 'e2e' ); $d->set_name( 'Pattern.txt' ); $d->set_file( $file['url'] ); $p->set_downloads( array( 'e2e' => $d ) ); $p->save();
+			$o = wc_create_order( array( 'customer_id' => get_user_by( 'login', 'shopper' )->ID ) );
+			$o->add_product( wc_get_product( $p->get_id() ) ); $o->set_billing_email( 'shopper@example.com' ); $o->calculate_totals(); $o->save();
+			$o->update_status( 'completed' );
+			echo wp_json_encode( array( 'product' => $p->get_id(), 'order' => $o->get_id(), 'url' => $o->get_checkout_order_received_url() ) );` ) );
+
+		try {
+			const page = await signIn( await visitor(), 'shopper', 'shopperpass' );
+			await page.goto( `${ base }/k-myaccount/orders/`, { waitUntil: 'networkidle' } );
+			const row = page.locator( `.kcp-orders__row:has(a[href*="view-order/${ made.order }"])` );
+			check( 'each link says which order', [ await row.locator( '.kcp-orders__number' ).getAttribute( 'aria-label' ), await row.locator( '.button.view' ).getAttribute( 'aria-label' ) ].every( ( label ) => label.includes( String( made.order ) ) ), true );
+			check( 'one item', /for 1 item$/.test( ( await row.locator( '[data-title=Total]' ).innerText() ).trim() ), true );
+
+			for ( const [ name, url ] of [ [ 'order received', made.url ], [ 'downloads', `${ base }/k-myaccount/downloads/` ] ] ) {
+				await page.goto( url, { waitUntil: 'networkidle' } );
+				check( `${ name }: the file`, [ await page.locator( '.kcp-downloads .kcp-orders .kcp-button' ).count() > 0, await page.locator( '.kcp-downloads .kcp-button' ).first().innerText() ], [ true, 'Pattern.txt' ] );
+				await page.setViewportSize( { width: 360, height: 740 } );
+				check( `${ name }: on a phone`, await page.evaluate( () => document.documentElement.scrollWidth ), 360 );
+				await page.setViewportSize( { width: 1440, height: 1000 } );
+			}
+
+			await withOptions( { woocommerce_myaccount_downloads_endpoint: '', woocommerce_myaccount_edit_address_endpoint: '' }, async () => {
+				await page.goto( `${ base }/k-myaccount/`, { waitUntil: 'networkidle' } );
+				check( 'the dashboard has no links to pages that are switched off', await page.evaluate( () => [ ...document.querySelectorAll( '.kcp-dashboard__cards .kcp-card__link' ) ].map( ( node ) => node.href.match( /(orders|downloads|edit-address|edit-account)/ )[ 1 ] ) ), [ 'orders', 'edit-account' ] );
+			} );
+		} finally {
+			php( `wc_get_order( ${ made.order } )->delete( true ); wp_delete_post( ${ made.product }, true );` );
+		}
+	},
+
 	async 'cart: a quantity above the stock is explained'() {
 		configure();
 		php( `$p = wc_get_product( ${ scarce } ); $p->set_stock_quantity( 3 ); $p->set_stock_status( 'instock' ); $p->save();` );
@@ -2506,7 +3577,8 @@ const tests = {
 			await page.goto( `${ base }/?add-to-cart=${ scarce }` );
 			await page.goto( `${ base }/k-cart/` );
 			await page.fill( '.kcp-cart input.qty', '50' );
-			await Promise.all( [ page.waitForNavigation( { waitUntil: 'load' } ), page.keyboard.press( 'Tab' ) ] );
+			await page.keyboard.press( 'Tab' );
+			await page.waitForSelector( '.kcp-cart .woocommerce-error, .kcp-cart .is-error' );
 			check( 'the old quantity, and why', [ await page.inputValue( '.kcp-cart input.qty' ), await page.getByText( /There is not enough stock of .* to cover that quantity/ ).filter( { visible: true } ).count() ], [ '1', 1 ] );
 			await page.reload();
 			check( 'said once', await page.getByText( 'There is not enough stock' ).count(), 0 );
@@ -3271,18 +4343,180 @@ const tests = {
 			for ( const [ index, name ] of names.entries() ) {
 				await page.selectOption( `[name="kcp_page_${ name }"]`, String( ids[ index ] ) );
 			}
+			await page.selectOption( '[name="kcp_page_tracking"]', { label: await page.locator( `[name="kcp_page_tracking"] option[value="${ php( "echo get_page_by_path( 'k-track' )->ID;" ) }"]` ).innerText() } );
 			await page.check( '[name="kcp_assign_now"]' );
 			await Promise.all( [ page.waitForNavigation( { waitUntil: 'load' } ), page.click( 'form:has([value="kcp_save_pages"]) [type="submit"]' ) ] );
 			check( 'the shop uses the Kanzoo pages', [ shop(), await see() ], [ ids, [ true, 1, false ] ] );
 
+			const texts = () => php( "echo md5( wp_json_encode( array_map( static fn( $slug ) => get_page_by_path( $slug )->post_content, array( 'k-cart', 'k-checkout', 'k-myaccount', 'k-track' ) ) ) );" );
+			const own = texts();
+			const order = JSON.parse( php( `$o = wc_create_order(); $o->add_product( wc_get_product( ${ product } ) ); $o->calculate_totals(); $o->save(); echo wp_json_encode( array( $o->get_id(), $o->get_checkout_payment_url() ) );` ) );
+
 			wp( 'plugin', 'deactivate', 'kanzoo-commerce-pages' );
 			check( 'switched off: the pages of WooCommerce', [ shop(), await see() ], [ made, [ false, 1, false ] ] );
+			const guest = await visitor();
+			await guest.goto( `${ base }/?add-to-cart=${ product }` );
+			const old = {};
+			for ( const [ path, selector ] of Object.entries( { '/k-checkout/': 'form.checkout', '/k-track/': '[name=orderid]', [ order[ 1 ].replace( base, '' ) ]: '#order_review #place_order' } ) ) {
+				await guest.goto( base + path );
+				old[ path ] = [ await guest.locator( selector ).count(), ( await guest.locator( 'body' ).innerText() ).includes( '[kanzoo' ) ];
+			}
+			check( 'links to the Kanzoo pages, also to pay an order, still work', Object.values( old ), [ [ 1, false ], [ 1, false ], [ 1, false ] ] );
+
 			wp( 'plugin', 'activate', 'kanzoo-commerce-pages' );
-			check( 'switched on: the Kanzoo pages', [ shop(), await see() ], [ ids, [ true, 1, false ] ] );
+			check( 'switched on: the Kanzoo pages', [ shop(), await see(), texts() === own ], [ ids, [ true, 1, false ], true ] );
+			php( `wc_get_order( ${ order[ 0 ] } )->delete( true );` );
 		} finally {
 			php( "if ( ! class_exists( 'Kanzoo\\\\CommercePages\\\\Plugin' ) ) { require_once ABSPATH . 'wp-admin/includes/plugin.php'; activate_plugin( 'kanzoo-commerce-pages/kanzoo-commerce-pages.php' ); }" );
 			php( `foreach ( array( ${ made } ) as $id ) { wp_delete_post( $id, true ); } foreach ( array_combine( array( 'kcp_pages', 'kcp_pages_assigned', 'kcp_original_pages', 'kcp_activation_redirect', 'woocommerce_cart_page_id', 'woocommerce_checkout_page_id', 'woocommerce_myaccount_page_id' ), json_decode( base64_decode( '${ kept }' ), true ) ) as $name => $value ) { false === $value ? delete_option( $name ) : update_option( $name, $value, str_starts_with( $name, 'kcp_' ) ? false : null ); }` );
 		}
+	},
+
+	async 'settings: a file from another shop'() {
+		const own = picture();
+		const page = php( "echo wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'E2E returns' ) );" );
+		const other = php( "echo wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'E2E something else' ) );" );
+		const chosen = () => [ stored( 'checkout.logo_id' ), stored( 'legal.returns_page' ), stored( 'checkout.button_text' ) ];
+
+		try {
+			configure( { checkout: { logo_id: own, button_text: 'Theirs' }, legal: { returns_page: Number( page ) } } );
+			const file = JSON.parse( php( 'echo wp_json_encode( Kanzoo\\CommercePages\\Settings::export() );' ) );
+			const admin = await signIn( await visitor(), 'admin', 'admin' );
+			const send = async ( content ) => {
+				await openScreen( admin, 'tools' );
+				await admin.setInputFiles( '[name=kcp_import_file]', { name: 'settings.json', mimeType: 'application/json', buffer: Buffer.from( JSON.stringify( content ) ) } );
+				await Promise.all( [ admin.waitForNavigation( { waitUntil: 'load' } ), admin.click( 'form:has([name=kcp_import_file]) [type=submit]' ) ] );
+				return /comes from another shop/.test( await admin.locator( '.notice-success' ).first().innerText() );
+			};
+
+			configure( { checkout: { logo_id: 0 } } );
+			check( 'the file of this shop', [ await send( file ), chosen() ], [ false, [ own, Number( page ), 'Theirs' ] ] );
+
+			// In the other shop the same numbers belong to something else.
+			const foreign = { ...file, shop: 'another', settings: { ...file.settings, legal: { ...file.settings.legal, returns_page: Number( other ) } }, places: { 'checkout.logo_id': '2020/01/their-logo.png', 'legal.returns_page': 'their-returns' } };
+			configure( { checkout: { logo_id: 0, button_text: 'Mine' }, legal: { returns_page: Number( page ) } } );
+			check( 'the file of another: words yes, pages and pictures no', [ await send( foreign ), chosen() ], [ true, [ 0, Number( page ), 'Theirs' ] ] );
+			await Promise.all( [ admin.waitForNavigation( { waitUntil: 'load' } ), admin.click( '.notice .kcp-undo button' ) ] );
+			check( 'and it can be undone', chosen(), [ 0, Number( page ), 'Mine' ] );
+			delete foreign.places;
+			check( 'a file of an earlier version: what is chosen here stays, the rest comes back', [ await send( foreign ), chosen() ], [ true, [ own, Number( page ), 'Theirs' ] ] );
+
+			// Most shops have chosen no logo and no pages.
+			const plain = { ...file, settings: { ...file.settings, checkout: { ...file.settings.checkout, logo_id: 0, show_logo: false }, legal: { ...file.settings.legal, returns_page: 0, terms_page: 0, terms_source: 'woocommerce', secure_enable: false, secure_image_id: 0 } }, places: [] };
+			const all = () => [ ...chosen(), stored( 'checkout.show_logo' ), stored( 'legal.terms_page' ), stored( 'legal.terms_source' ), stored( 'legal.secure_enable' ), stored( 'legal.secure_image_id' ) ];
+			const mine = { checkout: { logo_id: own, show_logo: true, button_text: 'Mine' }, legal: { returns_page: Number( page ), terms_page: Number( page ), terms_source: 'custom', secure_enable: true, secure_image_id: own } };
+			configure( mine );
+			check( 'a shop that has chosen none takes none away', [ await send( { ...plain, shop: 'another' } ), all() ], [ true, [ own, Number( page ), 'Theirs', true, Number( page ), 'custom', true, own ] ] );
+			configure( mine );
+			check( 'a file of this shop does', [ await send( plain ), all() ], [ false, [ 0, 0, 'Theirs', false, 0, 'woocommerce', false, 0 ] ] );
+			configure( { legal: { returns_page: 0 } } );
+			const later = { ...file, settings: { ...file.settings, legal: { ...file.settings.legal, returns_page: Number( page ) } }, places: { ...file.places, 'legal.returns_page': 'its-earlier-address' } };
+			check( 'a page of this shop with another address since', [ await send( later ), stored( 'legal.returns_page' ) ], [ false, Number( page ) ] );
+			configure( { legal: { returns_page: 0 } } );
+			check( 'the same from another shop', [ await send( { ...later, shop: 'another' } ), stored( 'legal.returns_page' ) ], [ true, 0 ] );
+			configure( mine );
+			check( 'a file with only one setting says nothing about the others', [ await send( { plugin: file.plugin, version: file.version, places: [], settings: { checkout: { button_text: 'Theirs' } } } ), all() ], [ false, [ own, Number( page ), 'Theirs', true, Number( page ), 'custom', true, own ] ] );
+		} finally {
+			php( `wp_delete_post( ${ page }, true ); wp_delete_post( ${ other }, true );` );
+		}
+	},
+
+	async 'settings: menus that still lead to the earlier pages, and the status report of WooCommerce'() {
+		configure();
+		const kept = php( "echo base64_encode( wp_json_encode( get_option( 'kcp_original_pages' ) ) );" );
+		const made = JSON.parse( php( `
+			remove_action( 'transition_post_status', '_wp_auto_add_pages_to_menu' );
+			$page = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'E2E old checkout', 'post_content' => '[woocommerce_checkout]' ) );
+			update_option( 'kcp_original_pages', array( 'checkout' => $page ) );
+			$menu = wp_create_nav_menu( 'E2E menu' );
+			wp_update_nav_menu_item( $menu, 0, array( 'menu-item-title' => 'Order', 'menu-item-object' => 'page', 'menu-item-object-id' => $page, 'menu-item-type' => 'post_type', 'menu-item-status' => 'publish' ) );
+			$links = wp_create_nav_menu( 'E2E links' );
+			wp_update_nav_menu_item( $links, 0, array( 'menu-item-title' => 'Order', 'menu-item-url' => get_permalink( $page ), 'menu-item-type' => 'custom', 'menu-item-status' => 'publish' ) );
+			$block = wp_insert_post( wp_slash( array( 'post_type' => 'wp_navigation', 'post_status' => 'publish', 'post_title' => 'E2E blocks', 'post_content' => '<!-- wp:navigation-link {"label":"Order","type":"page","id":' . $page . ',"url":"/x/","kind":"post-type"} /-->' ) ) );
+			$fine = wp_insert_post( wp_slash( array( 'post_type' => 'wp_navigation', 'post_status' => 'publish', 'post_title' => 'E2E fine', 'post_content' => '<!-- wp:navigation-link {"label":"Order","type":"page","id":' . $page . '0,"url":"/x/","kind":"post-type"} /-->' ) ) );
+			echo wp_json_encode( compact( 'page', 'menu', 'links', 'block', 'fine' ) );` ) );
+		const warnings = () => JSON.parse( php( "echo wp_json_encode( array_values( array_filter( Kanzoo\\CommercePages\\System_Status::warnings()['rows'], static fn( $text ) => str_contains( $text, 'menu of your shop' ) ) ) );" ) );
+
+		try {
+			const seen = warnings();
+			check( 'one warning for the page, with the menus', [ seen.length, seen[ 0 ]?.includes( 'Checkout page: E2E links, E2E menu.' ) ], [ 1, true ] );
+			const page = await signIn( await visitor(), 'admin', 'admin' );
+			await openScreen( page, '' );
+			check( 'on the dashboard', ( await page.locator( 'body' ).innerText() ).includes( 'E2E links, E2E menu' ), true );
+			for ( const theme of usable( 'twentytwentytwo' ) ) {
+				wp( 'theme', 'activate', theme );
+				const blocks = warnings().join();
+				wp( 'theme', 'activate', 'twentytwentyone' );
+				check( 'a block theme has menus of its own', [ 'E2E blocks', 'E2E fine', 'E2E menu' ].map( ( name ) => blocks.includes( name ) ), [ true, false, false ] );
+			}
+			php( `wp_delete_nav_menu( ${ made.menu } ); wp_delete_nav_menu( ${ made.links } ); wp_delete_post( ${ made.block }, true );` );
+			check( 'none left, none told', warnings(), [] );
+
+			await page.goto( `${ base }/wp-admin/admin.php?page=wc-status`, { waitUntil: 'load' } );
+			const report = await page.locator( 'body' ).innerText();
+			check( 'WooCommerce finds the shortcodes', [ /WooCommerce pages/i.test( report ), /does not contain the/.test( report ) ], [ true, false ] );
+		} finally {
+			wp( 'theme', 'activate', 'twentytwentyone' );
+			php( `foreach ( array( ${ made.page }, ${ made.block }, ${ made.fine } ) as $id ) { wp_delete_post( $id, true ); } wp_delete_nav_menu( ${ made.menu } ); wp_delete_nav_menu( ${ made.links } ); $old = json_decode( base64_decode( '${ kept }' ), true ); false === $old ? delete_option( 'kcp_original_pages' ) : update_option( 'kcp_original_pages', $old, false );` );
+		}
+	},
+
+	async 'privacy: exports and erasures include what Kanzoo notes'() {
+		configure();
+		const result = JSON.parse( php( `
+			require_once WC_ABSPATH . 'includes/class-wc-privacy-erasers.php';
+			require_once WC_ABSPATH . 'includes/class-wc-privacy-exporters.php';
+			$make = static function ( $email ) {
+				$o = wc_create_order(); $o->set_billing_email( $email ); $o->set_billing_first_name( 'Jane' );
+				$o->update_meta_data( '_kcp_billing_full_name', 'Jane Middle Privacy' ); $o->update_meta_data( '_kcp_shipping_full_name', 'Jane Middle Privacy' );
+				$o->update_meta_data( '_kcp_marketing_optin', 'yes' ); $o->update_meta_data( '_kcp_legal_consent', array( 'accepted_at' => '2026-01-02T03:04:05+00:00', 'policies' => array( 'terms' => 'https://example.test/terms/' ) ) );
+				$o->save(); return $o->get_id();
+			};
+			$names = static fn( $id ) => array( wc_get_order( $id )->get_meta( '_kcp_billing_full_name' ), wc_get_order( $id )->get_meta( '_kcp_shipping_full_name' ) );
+			$one = $make( 'e2e-privacy@example.com' );
+			$export = array_column( array_merge( ...array_column( WC_Privacy_Exporters::order_data_exporter( 'e2e-privacy@example.com', 1 )['data'], 'data' ) ), 'value', 'name' );
+			WC_Privacy_Erasers::remove_order_personal_data( wc_get_order( $one ) );
+			// Erased by 1.5.0, and one of somebody else.
+			$old = $make( wp_privacy_anonymize_data( 'email' ) ); $erased = wc_get_order( $old ); $erased->update_meta_data( '_anonymized', 'yes' ); $erased->save(); $new = $make( 'e2e-other@example.com' );
+			wc_get_order( $old )->delete();
+			do_action( 'kcp_upgraded', '1.5.0', KCP_VERSION );
+			$is_planned = static fn() => (bool) wp_next_scheduled( 'kcp_clean_erased_orders', array( 1 ) );
+			$planned = array( $is_planned() );
+			Kanzoo\\CommercePages\\Deactivator::deactivate(); $planned[] = $is_planned();
+			Kanzoo\\CommercePages\\Activator::activate(); $planned[] = $is_planned();
+			do_action( 'kcp_clean_erased_orders', 1 );
+			wp_unschedule_hook( 'kcp_clean_erased_orders' );
+			$planned[] = false === get_option( 'kcp_clean_erased_orders' );
+			$user = get_user_by( 'login', 'shopper' )->ID; $had = get_user_meta( $user, 'kcp_marketing_optin', true ); update_user_meta( $user, 'kcp_marketing_optin', 'yes' ); update_user_meta( $user, 'billing_full_name', 'Jane Middle Privacy' );
+			$answer = array_column( apply_filters( 'woocommerce_privacy_export_customer_personal_data', array(), new WC_Customer( $user ) ), 'value', 'name' );
+			$gone = apply_filters( 'woocommerce_privacy_erase_personal_data_customer', array( 'messages' => array(), 'items_removed' => false ), new WC_Customer( $user ) );
+			$left = get_user_meta( $user, 'kcp_marketing_optin', true ); $had && update_user_meta( $user, 'kcp_marketing_optin', $had );
+			$out = array( array_intersect_key( $export, array_flip( array( 'Full name for billing', 'Full name for delivery', 'News by email', 'Store policies accepted' ) ) ), $names( $one ), $planned, $names( $old ), $names( $new ), $answer, $gone['items_removed'], $left . get_user_meta( $user, 'billing_full_name', true ) );
+			foreach ( array( $one, $old, $new ) as $id ) { wc_get_order( $id )->delete( true ); }
+			echo wp_json_encode( $out );` ) );
+		const BLANK = [ '[deleted]', '[deleted]' ];
+		const JANE = 'Jane Middle Privacy';
+		check( 'the export of an order', result[ 0 ], { 'Full name for billing': JANE, 'Full name for delivery': JANE, 'News by email': 'Opted in', 'Store policies accepted': '2026-01-02T03:04:05+00:00 https://example.test/terms/' } );
+		check( 'erased: no name is left', result[ 1 ], BLANK );
+		check( 'the update cleans up what was erased before, also in the trash, and nothing else', result.slice( 3, 5 ), [ BLANK, [ JANE, JANE ] ] );
+		check( 'it is planned, not while the plugin is off, planned again, and done', result[ 2 ], [ true, false, true, true ] );
+		check( 'the account', result.slice( 5 ), [ { 'Full name for billing': JANE, 'News by email': 'Opted in' }, true, '' ] );
+	},
+
+	async 'layout: the summary stops below a header that stays in view'() {
+		await withPlugin( "add_action( 'wp_footer', static function () { echo '<div id=\"e2e-header\" style=\"position:fixed;inset:0 0 auto;height:110px;background:#eee;z-index:9\"></div><div style=\"height:2000px\"></div>'; } );", async () => {
+			for ( const [ header_height, name ] of [ [ 0, 'as before' ], [ 110, 'below it' ] ] ) {
+				configure( { design: { header_height } } );
+				const page = await toCheckout();
+				// WooCommerce puts the focus on its message after half a second, which scrolls up again.
+				await settled( page );
+				await page.evaluate( () => window.scrollBy( 0, document.querySelector( '.kcp-summary--sticky' ).getBoundingClientRect().top + 150 ) );
+				await page.waitForTimeout( 300 );
+				const top = await page.evaluate( () => document.querySelector( '.kcp-summary--sticky' ).getBoundingClientRect().top );
+				check( name, [ top >= 110, top <= 24 + header_height + 1 ], [ header_height > 0, true ] );
+				await page.context().close();
+			}
+		} );
 	},
 
 	async 'settings: reset, and take it back'() {

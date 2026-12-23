@@ -53,10 +53,12 @@ final class Checkout {
 	 */
 	public function register(): void {
 		add_filter( 'woocommerce_checkout_fields', array( $this, 'filter_checkout_fields' ), 20 );
+		add_filter( 'woocommerce_checkout_fields', array( $this, 'note_early_fields' ), PHP_INT_MAX );
 		add_filter( 'woocommerce_checkout_posted_data', array( $this, 'mirror_billing_from_delivery' ), 20 );
 		add_action( 'woocommerce_before_checkout_process', array( $this, 'mirror_billing_country' ), 5 );
 		add_action( 'woocommerce_checkout_update_order_review', array( $this, 'mirror_billing_for_order_review' ), 5 );
 		add_action( 'woocommerce_after_checkout_validation', array( $this, 'report_copied_fields_once' ), 5, 2 );
+		add_filter( 'gettext_with_context_woocommerce', array( $this, 'name_fields_as_on_page' ), 10, 4 );
 		add_filter( 'woocommerce_ship_to_different_address_checked', array( $this, 'force_ship_to_different_address' ) );
 		add_filter( 'woocommerce_update_order_review_fragments', array( $this, 'add_review_fragments' ) );
 		add_filter( 'woocommerce_checkout_show_terms', array( $this, 'show_terms' ) );
@@ -64,6 +66,10 @@ final class Checkout {
 		add_filter( 'woocommerce_country_locale_field_selectors', array( $this, 'keep_country_first' ) );
 		add_filter( 'default_checkout_shipping_phone', array( $this, 'default_delivery_phone' ) );
 		add_action( 'woocommerce_before_checkout_form', array( $this, 'render_required_login' ) );
+
+		// Right after Template_Loader has found out that the request belongs to this checkout.
+		add_action( 'wp_loaded', array( $this, 'renew_fields' ), 6 );
+		add_action( 'wp', array( $this, 'renew_fields' ), 2 );
 
 		foreach ( self::PLACE_PARTS as $part ) {
 			add_filter( 'default_checkout_shipping_' . $part, array( $this, 'default_delivery_address' ), 5, 2 );
@@ -169,6 +175,73 @@ final class Checkout {
 	}
 
 	/**
+	 * Lets WooCommerce make the list of fields again, now with this checkout's settings.
+	 *
+	 * Payment plugins, or a shop that hides its shipping costs until there is an address, can ask
+	 * for the fields before this checkout is known, and WooCommerce keeps its first answer. Only
+	 * then: a few old plugins write their fields into that list themselves.
+	 *
+	 * @since 1.5.1
+	 *
+	 * @return void
+	 */
+	public function renew_fields(): void {
+		if ( $this->fields_read_early && $this->is_active() && function_exists( 'WC' ) ) {
+			$this->fields_read_early = false;
+
+			$checkout = \WC()->checkout();
+			$fields   = $checkout->checkout_fields;
+
+			// What a plugin has written into the list is in no filter. A new list would lose it, but
+			// the request that places the order would still ask for it.
+			$checkout->checkout_fields = is_array( $fields ) && $this->is_written_into( $fields )
+				? ( new Name_Mode() )->filter_fields( $this->filter_checkout_fields( $fields ) )
+				: null;
+		}
+	}
+
+	/**
+	 * Remembers the list of fields as WooCommerce's filters made it, before this checkout was active.
+	 *
+	 * @since 1.5.1
+	 *
+	 * @param mixed $fields Checkout fields.
+	 * @return mixed
+	 */
+	public function note_early_fields( $fields ) {
+		if ( ! $this->is_active() ) {
+			$this->early_fields = is_array( $fields ) ? $fields : array();
+		}
+
+		return $fields;
+	}
+
+	/**
+	 * Whether somebody has written into the list of fields since the filters made it.
+	 *
+	 * @since 1.5.1
+	 *
+	 * @param array<string,mixed> $fields The list as it is now.
+	 * @return bool
+	 */
+	private function is_written_into( array $fields ): bool {
+		$made = $this->early_fields;
+
+		// WooCommerce itself gives a field without a label its placeholder as one.
+		foreach ( $made as $set => $group ) {
+			foreach ( (array) $group as $key => $field ) {
+				if ( empty( $field['label'] ) && ! empty( $field['placeholder'] ) ) {
+					$made[ $set ][ $key ]['label']       = $field['placeholder'];
+					$made[ $set ][ $key ]['label_class'] = array( 'screen-reader-text' );
+				}
+			}
+		}
+
+		// Not strict: WooCommerce has sorted the fields since.
+		return $made != $fields; // phpcs:ignore Universal.Operators.StrictComparisons.LooseNotEqual
+	}
+
+	/**
 	 * Renders the checkout.
 	 *
 	 * @return string
@@ -180,6 +253,8 @@ final class Checkout {
 
 		$loader = Template_Loader::instance();
 		$loader->activate( 'checkout' );
+
+		$this->renew_fields();
 		$this->prepare_hooks();
 
 		ob_start();
@@ -237,6 +312,27 @@ final class Checkout {
 	}
 
 	/**
+	 * Whether WooCommerce made its list of fields while this checkout was not active.
+	 *
+	 * @var bool
+	 */
+	private bool $fields_read_early = false;
+
+	/**
+	 * That list, as the filters made it.
+	 *
+	 * @var array<string,mixed>
+	 */
+	private array $early_fields = array();
+
+	/**
+	 * What was taken off for this checkout: hook, callback and priority.
+	 *
+	 * @var array<int,array{0:string,1:callable,2:int}>
+	 */
+	private array $detached = array();
+
+	/**
 	 * Detaches the WooCommerce callbacks that Kanzoo replaces, and attaches its own.
 	 *
 	 * The actions themselves keep firing, so third-party callbacks are untouched — only
@@ -253,12 +349,15 @@ final class Checkout {
 
 		$checkout = \WC()->checkout();
 
-		remove_action( 'woocommerce_before_checkout_form', 'woocommerce_checkout_login_form', 10 );
-		remove_action( 'woocommerce_before_checkout_form', 'woocommerce_checkout_coupon_form', 10 );
-		remove_action( 'woocommerce_checkout_order_review', 'woocommerce_checkout_payment', 20 );
+		$this->detach( 'woocommerce_checkout_payment' );
+
+		// A shop that has switched Kanzoo's own form off keeps the one its theme has moved elsewhere.
+		$this->detach( 'woocommerce_checkout_login_form', Settings::flag( 'checkout', 'show_signin' ) ? '' : 'woocommerce_before_checkout_form' );
+		$this->detach( 'woocommerce_checkout_coupon_form', Settings::flag( 'checkout', 'show_coupon' ) ? '' : 'woocommerce_before_checkout_form' );
+
 		if ( ! $this->uses_woocommerce_addresses() ) {
-			remove_action( 'woocommerce_checkout_billing', array( $checkout, 'checkout_form_billing' ), 10 );
-			remove_action( 'woocommerce_checkout_shipping', array( $checkout, 'checkout_form_shipping' ), 10 );
+			$this->detach( array( $checkout, 'checkout_form_billing' ) );
+			$this->detach( array( $checkout, 'checkout_form_shipping' ) );
 
 			add_action( 'woocommerce_checkout_billing', array( $this, 'render_billing_section' ), 10 );
 			add_action( 'woocommerce_checkout_shipping', array( $this, 'render_delivery_section' ), 10 );
@@ -266,6 +365,29 @@ final class Checkout {
 
 		$this->hooks_prepared      = true;
 		$this->billing_hooks_fired = false;
+	}
+
+	/**
+	 * Takes one of WooCommerce's parts off the checkout, wherever a theme has moved it. The page
+	 * would have it twice.
+	 *
+	 * @since 1.5.1
+	 *
+	 * @param string|array<int,mixed> $callback Function that prints the part.
+	 * @param string                  $only     The only place to look at. Empty for everywhere.
+	 * @return void
+	 */
+	private function detach( string|array $callback, string $only = '' ): void {
+		$hooks = '' === $only ? array_keys( (array) ( $GLOBALS['wp_filter'] ?? array() ) ) : array( $only );
+
+		foreach ( $hooks as $hook ) {
+			$priority = has_action( (string) $hook, $callback );
+
+			if ( false !== $priority && ( '' === $only || 10 === $priority ) ) {
+				remove_action( (string) $hook, $callback, $priority );
+				$this->detached[] = array( (string) $hook, $callback, $priority );
+			}
+		}
 	}
 
 	/**
@@ -278,17 +400,14 @@ final class Checkout {
 			return;
 		}
 
-		$checkout = \WC()->checkout();
-
 		remove_action( 'woocommerce_checkout_billing', array( $this, 'render_billing_section' ), 10 );
 		remove_action( 'woocommerce_checkout_shipping', array( $this, 'render_delivery_section' ), 10 );
 
-		add_action( 'woocommerce_before_checkout_form', 'woocommerce_checkout_login_form', 10 );
-		add_action( 'woocommerce_before_checkout_form', 'woocommerce_checkout_coupon_form', 10 );
-		add_action( 'woocommerce_checkout_order_review', 'woocommerce_checkout_payment', 20 );
-		add_action( 'woocommerce_checkout_billing', array( $checkout, 'checkout_form_billing' ), 10 );
-		add_action( 'woocommerce_checkout_shipping', array( $checkout, 'checkout_form_shipping' ), 10 );
+		foreach ( $this->detached as list( $hook, $callback, $priority ) ) {
+			add_action( $hook, $callback, $priority );
+		}
 
+		$this->detached       = array();
 		$this->hooks_prepared = false;
 	}
 
@@ -881,16 +1000,16 @@ final class Checkout {
 	 */
 	private function posted_billing_choice(): ?bool {
 		// phpcs:disable WordPress.Security.NonceVerification -- presentation state only. WooCommerce verifies its own checkout nonce before any of this data is processed into an order.
-		if ( isset( $_POST['kcp_billing_same'] ) ) {
+		if ( isset( $_POST['kcp_billing_same'] ) && is_scalar( $_POST['kcp_billing_same'] ) ) {
 			return '0' === sanitize_text_field( wp_unslash( (string) $_POST['kcp_billing_same'] ) );
 		}
 
 		// woocommerce_update_order_review posts the serialised form as `post_data`.
-		if ( isset( $_POST['post_data'] ) ) {
+		if ( isset( $_POST['post_data'] ) && is_scalar( $_POST['post_data'] ) ) {
 			$parsed = array();
 			parse_str( sanitize_text_field( wp_unslash( (string) $_POST['post_data'] ) ), $parsed );
 
-			if ( isset( $parsed['kcp_billing_same'] ) ) {
+			if ( isset( $parsed['kcp_billing_same'] ) && is_scalar( $parsed['kcp_billing_same'] ) ) {
 				return '0' === (string) $parsed['kcp_billing_same'];
 			}
 		}
@@ -910,6 +1029,8 @@ final class Checkout {
 		$fields = is_array( $fields ) ? $fields : array();
 
 		if ( ! $this->is_active() ) {
+			$this->fields_read_early = true;
+
 			return $fields;
 		}
 
@@ -1146,6 +1267,30 @@ final class Checkout {
 				$errors->add( $twin, $message, array( 'id' => 'shipping_' . $match[1] ) );
 			}
 		}
+	}
+
+	/**
+	 * Calls a field in an error message what it is called on the page.
+	 *
+	 * WooCommerce puts "Billing" or "Shipping" before the name, after the two parts of its own
+	 * form. Here the customer has filled in one address, and no part of the page has these names.
+	 *
+	 * @since 1.5.1
+	 *
+	 * @param string $translation Translated text.
+	 * @param string $text        Text in English.
+	 * @param string $context     What the text is for.
+	 * @param string $domain      Text domain.
+	 * @return string
+	 */
+	public function name_fields_as_on_page( $translation, $text = '', $context = '', $domain = '' ): string {
+		unset( $domain );
+
+		if ( 'checkout-validation' !== $context || ! in_array( $text, array( 'Billing %s', 'Shipping %s' ), true ) || ! $this->billing_is_copied() ) {
+			return (string) $translation;
+		}
+
+		return '%s';
 	}
 
 	/**

@@ -203,7 +203,7 @@ final class Settings_Layout {
 				'title'  => __( 'Page width and spacing', 'kanzoo-commerce-pages' ),
 				'intro'  => __( 'How wide the pages are, how much room there is between things, and when a page changes to one column.', 'kanzoo-commerce-pages' ),
 				'closed' => true,
-				'keys'   => array( 'design.page_width_mode', 'design.container_width', 'design.mobile_breakpoint', 'design.column_gap', 'design.section_spacing', 'design.field_spacing', 'design.input_height', 'design.button_height' ),
+				'keys'   => array( 'design.page_width_mode', 'design.container_width', 'design.mobile_breakpoint', 'design.column_gap', 'design.header_height', 'design.section_spacing', 'design.field_spacing', 'design.input_height', 'design.button_height' ),
 			),
 			'text-fine'      => array(
 				'title'  => __( 'Text thickness and line spacing', 'kanzoo-commerce-pages' ),

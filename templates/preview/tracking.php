@@ -3,7 +3,7 @@
  * Order tracking preview with sample data.
  *
  * @package Kanzoo\CommercePages
- * @version 1.0.0
+ * @version 1.5.1
  */
 
 use Kanzoo\CommercePages\Preview;
@@ -16,7 +16,7 @@ $kcp_style  = (string) Settings::get( 'tracking', 'timeline_style', 'icons' );
 
 $kcp_events = array(
 	array( 'label' => __( 'Order placed', 'kanzoo-commerce-pages' ), 'icon' => 'bag', 'state' => 'done' ),
-	array( 'label' => __( 'Payment confirmed', 'kanzoo-commerce-pages' ), 'icon' => 'card', 'state' => 'done' ),
+	array( 'label' => __( 'Order confirmed', 'kanzoo-commerce-pages' ), 'icon' => 'check', 'state' => 'done' ),
 	array( 'label' => __( 'Preparing your order', 'kanzoo-commerce-pages' ), 'icon' => 'box', 'state' => 'current' ),
 	array( 'label' => __( 'On the way', 'kanzoo-commerce-pages' ), 'icon' => 'truck', 'state' => 'pending' ),
 	array( 'label' => __( 'Completed', 'kanzoo-commerce-pages' ), 'icon' => 'check', 'state' => 'pending' ),

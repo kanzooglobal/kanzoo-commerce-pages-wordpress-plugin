@@ -103,11 +103,33 @@ final class Template_Loader {
 		add_filter( 'wc_get_template_part', array( $this, 'filter_template_part' ), 20, 3 );
 		add_action( 'wp', array( $this, 'maybe_activate_for_ajax' ), 1 );
 		add_action( 'wp_loaded', array( $this, 'maybe_activate_for_checkout_post' ), 5 );
+		add_filter( 'woocommerce_checkout_fields', array( $this, 'follow_posted_form' ), PHP_INT_MIN );
 
 		// The first of these that a theme's own form has. All of them are inside the form.
 		add_action( 'woocommerce_checkout_before_customer_details', array( $this, 'mark_form' ), 0 );
 		add_action( 'woocommerce_checkout_billing', array( $this, 'mark_form' ), 0 );
 		add_action( 'woocommerce_checkout_order_review', array( $this, 'mark_form' ), 0 );
+	}
+
+	/**
+	 * Continues the Kanzoo checkout when a payment plugin checks its form in a request of its own.
+	 *
+	 * WooCommerce's own requests are known by name. Others, such as the one that starts a PayPal
+	 * payment, bring the same form with Kanzoo's mark in it, and expect the fields that are on the
+	 * page.
+	 *
+	 * @since 1.5.1
+	 *
+	 * @param array<string,mixed> $fields Checkout fields.
+	 * @return array<string,mixed>
+	 */
+	public function follow_posted_form( $fields ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- routing check only; the payment plugin verifies its own request.
+		if ( isset( $_POST[ self::FORM_FIELD ] ) && ! $this->is_active( 'checkout' ) && $this->is_ajax_request() && function_exists( 'WC' ) && WC()->session ) {
+			$this->resume_checkout( array() );
+		}
+
+		return $fields;
 	}
 
 	/**
@@ -173,6 +195,7 @@ final class Template_Loader {
 				'cart/cart-shipping.php'       => 'common/cart-shipping',
 				'order/order-details.php'      => 'common/order-details',
 				'order/order-details-item.php' => 'common/order-details-item',
+				'order/order-downloads.php'    => 'common/order-downloads',
 			),
 			'cart'     => array(
 				'cart/cart.php'                 => 'cart/cart',
@@ -197,6 +220,7 @@ final class Template_Loader {
 				'myaccount/view-order.php'    => 'my-account/view-order',
 				'order/order-details.php'     => 'common/order-details',
 				'order/order-details-item.php' => 'common/order-details-item',
+				'order/order-downloads.php'    => 'common/order-downloads',
 				'cart/cart-shipping.php'      => 'common/cart-shipping',
 			),
 			'tracking' => array(
@@ -204,6 +228,7 @@ final class Template_Loader {
 				'order/tracking.php'           => 'order-tracking/tracking',
 				'order/order-details.php'      => 'common/order-details',
 				'order/order-details-item.php' => 'common/order-details-item',
+				'order/order-downloads.php'    => 'common/order-downloads',
 			),
 		);
 

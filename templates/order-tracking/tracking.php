@@ -7,7 +7,7 @@
  * so no order data is exposed without that check.
  *
  * @package Kanzoo\CommercePages
- * @version 1.0.0
+ * @version 1.5.1
  *
  * @var WC_Order $order Verified order.
  */
@@ -162,7 +162,7 @@ $kcp_status   = $kcp_tracking instanceof \Kanzoo\CommercePages\Tracking\Tracking
 			<ol class="kcp-notes">
 				<?php foreach ( $kcp_notes as $kcp_note ) : ?>
 					<li class="kcp-notes__item">
-						<p class="kcp-notes__date"><?php echo esc_html( date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $kcp_note->date_created ) ) ); ?></p>
+						<p class="kcp-notes__date"><?php echo esc_html( wc_format_datetime( wc_string_to_datetime( (string) $kcp_note->date_created ), get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) ); ?></p>
 						<div class="kcp-notes__text"><?php echo wp_kses_post( wpautop( wptexturize( $kcp_note->content ) ) ); ?></div>
 					</li>
 				<?php endforeach; ?>

@@ -32,6 +32,137 @@ final class Compatibility {
 		add_filter( 'the_content', array( $this, 'maybe_replace_content' ), 8 );
 		add_action( 'template_redirect', array( $this, 'prime_contexts' ), 5 );
 		add_action( 'wp', array( $this, 'announce_page' ), 5 );
+		add_filter( 'wp_speculation_rules_href_exclude_paths', array( $this, 'load_shop_pages_when_asked' ) );
+
+		// At the checkout before WooCommerce sends a customer without products to the cart. On the
+		// cart page after the gateways.
+		add_action( 'template_redirect', array( $this, 'recognise_customer_at_checkout' ), 9 );
+		add_filter( 'woocommerce_rest_prepare_system_status', array( $this, 'name_shortcodes_in_status' ) );
+		add_action( 'template_redirect', array( $this, 'recognise_customer_in_cart' ), 99 );
+	}
+
+	/**
+	 * Tells WooCommerce's status report that the pages have a shortcode: ours.
+	 *
+	 * It looks for its own, and its remark sends everybody who is asked for help the wrong way.
+	 *
+	 * @since 1.5.1
+	 *
+	 * @param mixed $response Answer of the REST API. The status screen reads it as well.
+	 * @return mixed
+	 */
+	public function name_shortcodes_in_status( $response ) {
+		if ( ! $response instanceof \WP_REST_Response || ! is_array( $response->data ) || ! is_array( $response->data['pages'] ?? null ) ) {
+			return $response;
+		}
+
+		foreach ( Page_Manager::contexts() as $context => $config ) {
+			$used = '' !== $config['wc_option'] ? absint( get_option( $config['wc_option'], 0 ) ) : 0;
+
+			if ( $used < 1 || ! Assets::has_kanzoo_shortcode( $used, $config['shortcode'] ) ) {
+				continue;
+			}
+
+			foreach ( $response->data['pages'] as $index => $page ) {
+				if ( is_array( $page ) && absint( $page['page_id'] ?? 0 ) === $used && ! empty( $page['shortcode_required'] ) ) {
+					$response->data['pages'][ $index ]['shortcode']         = '[' . $config['shortcode'] . ']';
+					$response->data['pages'][ $index ]['shortcode_present'] = true;
+				}
+			}
+		}
+
+		return $response;
+	}
+
+	/**
+	 * Lets a customer who comes back to the checkout form be recognised.
+	 *
+	 * @since 1.5.1
+	 *
+	 * @return void
+	 */
+	public function recognise_customer_at_checkout(): void {
+		if ( is_checkout() && ! is_wc_endpoint_url() ) {
+			$this->recognise_returning_customer( 'checkout' );
+		}
+	}
+
+	/**
+	 * Lets a customer who comes back to the cart be recognised.
+	 *
+	 * @since 1.5.1
+	 *
+	 * @return void
+	 */
+	public function recognise_customer_in_cart(): void {
+		if ( is_cart() ) {
+			$this->recognise_returning_customer( 'cart' );
+		}
+	}
+
+	/**
+	 * Lets a customer who comes back from a payment provider be recognised.
+	 *
+	 * Many providers send the customer back with a form. Browsers leave the cookies out of a form
+	 * from another website when they are older than two minutes, so the shop would say that the
+	 * cart is empty and could not cancel the order. Asked for the same address in the ordinary
+	 * way, the browser sends them.
+	 *
+	 * Never on the pages where gateways read what the provider has sent: paying for an order, and
+	 * the order received page.
+	 *
+	 * @param string $context Page the customer is on: cart or checkout.
+	 * @return void
+	 */
+	private function recognise_returning_customer( string $context ): void {
+		$server = array_map( static fn( $value ): string => is_string( $value ) ? $value : '', array_intersect_key( $_SERVER, array_flip( array( 'REQUEST_METHOD', 'HTTP_SEC_FETCH_SITE', 'REQUEST_URI' ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared with fixed words; the address goes through wp_safe_redirect().
+
+		if ( 'POST' !== ( $server['REQUEST_METHOD'] ?? '' ) || 'cross-site' !== ( $server['HTTP_SEC_FETCH_SITE'] ?? '' ) || is_user_logged_in() || headers_sent() ) {
+			return;
+		}
+
+		if ( ! Page_Manager::shows_kanzoo( (int) get_queried_object_id(), $context ) ) {
+			return;
+		}
+
+		// A session, or something to say, means that WooCommerce or the gateway knows the customer.
+		if ( ! method_exists( \WC()->session ?? '', 'has_session' ) || \WC()->session->has_session() || wc_notice_count() > 0 ) {
+			return;
+		}
+
+		if ( wp_safe_redirect( wp_unslash( $server['REQUEST_URI'] ?? '/' ), 303 ) ) {
+			exit;
+		}
+	}
+
+	/**
+	 * Keeps browsers from loading the cart, the checkout and the account ahead of time.
+	 *
+	 * Since WordPress 6.8 a browser may fetch a page when a link to it is pressed or only pointed
+	 * at. These pages would then show the cart as it was before the last change.
+	 *
+	 * @since 1.5.1
+	 *
+	 * @param string[] $paths Address patterns that are not loaded ahead.
+	 * @return string[]
+	 */
+	public function load_shop_pages_when_asked( $paths ): array {
+		$paths = is_array( $paths ) ? $paths : array();
+
+		if ( ! Page_Manager::shop_shows_kanzoo() ) {
+			return $paths;
+		}
+
+		foreach ( array( 'cart', 'checkout', 'myaccount' ) as $page ) {
+			$path = untrailingslashit( (string) wp_parse_url( wc_get_page_permalink( $page, home_url( '/' ) ), PHP_URL_PATH ) );
+
+			if ( '' !== $path && untrailingslashit( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ) ) !== $path ) {
+				$paths[] = $path;
+				$paths[] = $path . '/*';
+			}
+		}
+
+		return $paths;
 	}
 
 	/**
@@ -53,6 +184,7 @@ final class Compatibility {
 		$checkout = Assets::has_kanzoo_shortcode( $page_id, 'kanzoo_checkout' );
 		$cart     = Assets::has_kanzoo_shortcode( $page_id, 'kanzoo_cart' );
 		$account  = Assets::has_kanzoo_shortcode( $page_id, 'kanzoo_my_account' );
+		$tracking = Assets::has_kanzoo_shortcode( $page_id, 'kanzoo_order_tracking' );
 
 		if ( $checkout ) {
 			add_filter( 'woocommerce_is_checkout', '__return_true' );
@@ -67,10 +199,30 @@ final class Compatibility {
 			add_filter( 'woocommerce_is_account_page', '__return_true' );
 		}
 
-		if ( ( $checkout || $cart || $account ) && is_callable( array( 'WC_Cache_Helper', 'set_nocache_constants' ) ) ) {
-			// These pages show one visitor's cart and addresses. WooCommerce keeps page caches
-			// away from the pages it knows about; this does the same for the others.
-			\WC_Cache_Helper::set_nocache_constants();
+		if ( $checkout || $cart || $account || $tracking ) {
+			self::keep_out_of_page_cache();
+		}
+	}
+
+	/**
+	 * Tells page caches not to keep this page for the next visitor.
+	 *
+	 * These pages show one visitor's cart, addresses or order, or hold a form that only this
+	 * visitor can send. WooCommerce keeps page caches away from the pages it knows about; this
+	 * does the same for the others.
+	 *
+	 * @since 1.5.1
+	 *
+	 * @return void
+	 */
+	public static function keep_out_of_page_cache(): void {
+		if ( ! is_callable( array( 'WC_Cache_Helper', 'set_nocache_constants' ) ) ) {
+			return;
+		}
+
+		\WC_Cache_Helper::set_nocache_constants();
+
+		if ( ! headers_sent() ) {
 			nocache_headers();
 		}
 	}

@@ -7,7 +7,7 @@
  * so gateway supplied confirmation content still appears.
  *
  * @package Kanzoo\CommercePages
- * @version 1.3.5
+ * @version 1.5.1
  *
  * @var WC_Order|false $order Order.
  */
@@ -55,19 +55,25 @@ defined( 'ABSPATH' ) || exit;
 
 			if ( $order->has_status( 'cancelled' ) ) {
 				$kcp_open_text = __( 'This order has been cancelled.', 'kanzoo-commerce-pages' );
+			} elseif ( $order->has_status( 'refunded' ) ) {
+				$kcp_open_text = __( 'This order has been refunded.', 'kanzoo-commerce-pages' );
 			} elseif ( $order->needs_payment() ) {
 				$kcp_open_text = __( 'We have not received the payment for it yet.', 'kanzoo-commerce-pages' );
 			}
+
+			// On hold can be a bank transfer, a payment that is being checked or an order that the shop
+			// confirms by telephone. Received is true for all of them, and WooCommerce sends its email.
+			$kcp_open = '' !== $kcp_open_text || $order->has_status( 'on-hold' );
 			?>
 
-			<div class="kcp-thankyou__head<?php echo '' !== $kcp_open_text ? ' kcp-thankyou__head--open' : ''; ?>">
-				<div class="kcp-thankyou__icon" aria-hidden="true"><?php echo kcp_icon( '' !== $kcp_open_text ? 'clock' : 'check', 32 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static inline SVG. ?></div>
+			<div class="kcp-thankyou__head<?php echo $kcp_open ? ' kcp-thankyou__head--open' : ''; ?>">
+				<div class="kcp-thankyou__icon" aria-hidden="true"><?php echo kcp_icon( $kcp_open ? 'clock' : 'check', 32 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static inline SVG. ?></div>
 				<h1 class="kcp-thankyou__title woocommerce-notice woocommerce-notice--success woocommerce-thankyou-order-received">
 					<?php
 					echo wp_kses_post(
 						apply_filters(
 							'woocommerce_thankyou_order_received_text',
-							'' !== $kcp_open_text ? __( 'Thank you. Your order has been received.', 'kanzoo-commerce-pages' ) : __( 'Thank you. Your order is confirmed.', 'kanzoo-commerce-pages' ),
+							$kcp_open ? __( 'Thank you. Your order has been received.', 'kanzoo-commerce-pages' ) : __( 'Thank you. Your order is confirmed.', 'kanzoo-commerce-pages' ),
 							$order
 						)
 					);

@@ -22,11 +22,18 @@ defined( 'ABSPATH' ) || exit;
 final class Shortcodes {
 
 	/**
-	 * Contexts already rendered during this request, used to block duplicates.
+	 * Contexts already rendered during this request, for each stage of it. Used to block duplicates.
 	 *
-	 * @var array<string,int>
+	 * @var array<string,array<string,bool>>
 	 */
 	private array $rendered = array();
+
+	/**
+	 * Pages that a theme or a plugin has read before they are printed.
+	 *
+	 * @var array<string,string>
+	 */
+	private array $read_before = array();
 
 	/**
 	 * Checkout controller.
@@ -264,7 +271,16 @@ final class Shortcodes {
 	 * @return string
 	 */
 	private function render( string $context, array $overrides, callable $renderer ): string {
-		$this->rendered[ $context ] = ( $this->rendered[ $context ] ?? 0 ) + 1;
+		$copy  = $context . wp_json_encode( $overrides );
+		$stage = $this->stage();
+
+		$this->rendered[ $stage ][ $context ] = true;
+
+		if ( isset( $this->read_before[ $copy ] ) ) {
+			return $this->read_before[ $copy ];
+		}
+
+		Compatibility::keep_out_of_page_cache();
 
 		$group = 'account' === $context ? 'account' : $context;
 
@@ -277,7 +293,56 @@ final class Shortcodes {
 			Settings::clear_overrides( $group );
 		}
 
+		if ( 'page' !== $stage ) {
+			// Messages of WooCommerce are printed only once, so the page gets this very copy.
+			$this->read_before[ $copy ] = $html;
+		}
+
 		return $html;
+	}
+
+	/**
+	 * Which stage of the request this is.
+	 *
+	 * Some themes and SEO plugins run the shortcodes of a page before it is shown, for example to
+	 * make a description for the head. That must not count as the one time the page is shown, so
+	 * every stage counts for itself. Block themes, templates of the block editor and some page
+	 * builders make the whole page before the head.
+	 *
+	 * @return string `early`, `template` (the page is perhaps being made), `head` or `page`.
+	 */
+	private function stage(): string {
+		if ( doing_action( 'wp_head' ) ) {
+			return 'head';
+		}
+
+		if ( did_action( 'wp_head' ) > 0 || wp_doing_ajax() || is_admin() || Preview::is_preview() ) {
+			return 'page';
+		}
+
+		if ( did_filter( 'template_include' ) > 0 ) {
+			return wp_is_block_theme() ? 'page' : 'template';
+		}
+
+		return 'early';
+	}
+
+	/**
+	 * Stands in for a shortcode that is on the page a second time.
+	 *
+	 * There can be only one form with these fields. Page builders let a shop make one section for
+	 * phones and one for computers, each with the shortcode. A small script puts the form in the
+	 * place that is seen.
+	 *
+	 * @param string $context Context key.
+	 * @return string
+	 */
+	private function second_place( string $context ): string {
+		Assets::enqueue_place_script();
+
+		return sprintf( '<div class="kcp-place" data-kcp-place="%s">', esc_attr( $context ) )
+			. $this->admin_only_warning( __( 'This shortcode is on the page more than once. Visitors see it only once, in the first place that is visible on their screen.', 'kanzoo-commerce-pages' ) )
+			. '</div>';
 	}
 
 	/**
@@ -297,14 +362,10 @@ final class Shortcodes {
 			return '';
 		}
 
-		if ( 'checkout' === $context && ( $this->rendered['checkout'] ?? 0 ) > 0 ) {
-			return $this->admin_only_warning(
-				__( 'Only one checkout form can run on a page. The additional [kanzoo_checkout] shortcode was skipped.', 'kanzoo-commerce-pages' )
-			);
-		}
+		$stage = $this->stage();
 
-		if ( in_array( $context, array( 'cart', 'account', 'tracking' ), true ) && ( $this->rendered[ $context ] ?? 0 ) > 0 ) {
-			return '';
+		if ( 'head' !== $stage && isset( $this->rendered[ $stage ][ $context ] ) ) {
+			return $this->second_place( $context );
 		}
 
 		return null;

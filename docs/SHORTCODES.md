@@ -25,8 +25,9 @@ endpoints. On block themes WooCommerce shows its own order received page instead
 [kanzoo_checkout layout="split" sticky_summary="yes"]
 ```
 
-Only one checkout form may run on a page. A second `[kanzoo_checkout]` renders nothing, and
-shop managers see an explanatory notice that customers do not.
+A page can hold only one form of each kind. When the same shortcode is on the page twice, for example in one
+section for phones and one for computers, the form appears once, in the first of the places that is visible on
+the screen. Shop managers see a notice about it that customers do not.
 
 ## `[kanzoo_cart]`
 

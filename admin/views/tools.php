@@ -46,7 +46,7 @@ $kcp_reasons  = array(
 
 	<div class="kcp-panel">
 		<h2><?php esc_html_e( 'Export settings', 'kanzoo-commerce-pages' ); ?></h2>
-		<p class="description"><?php esc_html_e( 'Downloads a JSON file with every design and behaviour setting. Page ids are intentionally excluded so an export can be moved between sites safely.', 'kanzoo-commerce-pages' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Downloads a file with every design and behaviour setting. You can use it in another shop. That shop keeps its own cart, checkout and account pages, and its own pictures and policy pages.', 'kanzoo-commerce-pages' ); ?></p>
 
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="kcp_export_settings" />

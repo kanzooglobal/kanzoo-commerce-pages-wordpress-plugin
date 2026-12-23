@@ -14,6 +14,7 @@ require __DIR__ . '/wordpress-core.php';
 // Real hook dispatcher (the smoke-test stubs are no-ops, which hides this bug).
 // ---------------------------------------------------------------------------
 $GLOBALS['kcp_hooks'] = array();
+$GLOBALS['wp_filter'] = &$GLOBALS['kcp_hooks'];
 
 function add_action( $hook, $cb, $priority = 10, $args = 1 ) {
 	$GLOBALS['kcp_hooks'][ $hook ][ $priority ][] = $cb;

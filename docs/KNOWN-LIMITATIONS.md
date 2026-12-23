@@ -19,9 +19,14 @@ WordPress 7.2 and WooCommerce 11.4.1, and places orders with Cash on Delivery. S
 is also measured on Storefront, Hello Elementor with Elementor pages, and the WordPress default
 themes. See `docs/TESTING.md`.
 
-**Not** tested: real online payment gateways (including SSLCommerz, Stripe and PayPal), page builders
-other than Elementor, commercial themes (including XStore), and currency switchers. Place a test
-order on a staging site with your own combination before going live.
+For 1.5.1 the plugins of SSLCommerz (6.3.1), Stripe (11.3.0) and PayPal (4.2.3) were installed and tried as
+well, with made-up credentials and with stand-ins for the providers' servers and scripts. That shows whether
+their choices, fields, buttons, redirects and returns work on these pages. **No real payment was made**, and none
+of the providers was contacted.
+
+**Not** tested: real payments, page builders other than Elementor, commercial themes (including XStore; a test
+theme with the habits of such themes was used), and the currency switchers that are sold (small stand-ins that
+work the same way were used). Place a test order on a staging site with your own combination before going live.
 
 ## 3. No PHPUnit suite
 
@@ -148,9 +153,29 @@ On phones the order summary is shown above the form, but in the page it comes af
 Edge from version 137 on follow what is shown. In Safari and Firefox a customer with a keyboard or a screen
 reader still meets the summary after the order button. Nothing is out of reach.
 
-## 20. Switched off, a page builder page shows the shortcode as text
+## 20. Switched off, a page builder page can show the shortcode as text
 
 The plugin does not write into the layout of a page builder. While it is switched off, a shop whose
 checkout is such a page uses the WooCommerce checkout it had before, or else any other published page with
 WooCommerce's checkout on it. When there is none, the page shows `[kanzoo_checkout]` as text and nobody can order, so choose another checkout page in
 WooCommerce first.
+
+## 21. Themes that build columns around WooCommerce's checkout
+
+A theme can open a box at one of WooCommerce's places in the checkout form and close it at another, to make
+columns of its own. Where the two places are in different columns of the Kanzoo page, the browser closes the box
+early, and the columns get out of place. Take these two actions off in the child theme, or choose one column under
+Checkout.
+
+## 22. A cart page in two browser tabs
+
+The cart follows the last change. When a product is taken out in one tab, the other tab still shows it until
+something is changed there; the page then loads again with a message.
+
+## 23. A section for phones and one for computers
+
+With the same shortcode in both, the form moves when the window is made wider or narrower across the point where the
+sections change. Card fields that a payment provider shows in a frame are then loaded again and are empty.
+On a phone or a computer whose window keeps its size nothing moves. One shortcode in one section is the better
+choice: the pages fit every screen by themselves. While the plugin is switched off, only the first of the two
+sections shows WooCommerce's checkout.

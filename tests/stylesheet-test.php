@@ -167,6 +167,9 @@ $cases = array(
 	'a state of a pseudo-element'   => array( '.kcp-a::-webkit-scrollbar-thumb:hover{top:0}', ".kcp-a::-webkit-scrollbar-thumb:hover,.kcp-a$else::-webkit-scrollbar-thumb:hover{top:0}" ),
 	'an unfinished rule survives'   => array( '.kcp-a{color:red', ".kcp-a,.kcp-a$else{color:red" ),
 	'nothing at all'                => array( '', '' ),
+	'own tick boxes win'            => array( '.kcp-page input[type="checkbox"]{appearance:none;opacity : .9 ;color:red}.kcp-page p{opacity:.5}', ".kcp-page input[type=\"checkbox\"]$in{appearance:none !important;opacity : .9 !important;color:red}.kcp-page p$in{opacity:.5}" ),
+	'also in a media query'         => array( '@media print{.kcp-page .kcp-radio-card__input{appearance:none!important;visibility:hidden}}', "@media print{.kcp-page .kcp-radio-card__input$in{appearance:none!important;visibility:hidden !important}}" ),
+	'not those of the whole shop'   => array( 'input[type=radio],.kcp-page .x{opacity:0}', "input[type=radio],input[type=radio]$else,.kcp-page .x$in{opacity:0}" ),
 );
 
 foreach ( $cases as $label => $case ) {

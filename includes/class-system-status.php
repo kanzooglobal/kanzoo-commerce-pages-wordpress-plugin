@@ -444,6 +444,15 @@ final class System_Status {
 			$warnings[] = __( 'Your shop does not use the Kanzoo pages at the moment, so customers see other cart and checkout pages. To change that, open the Pages screen and choose “Use the Kanzoo pages in the shop”.', 'kanzoo-commerce-pages' );
 		}
 
+		foreach ( Requirements::woocommerce_active() ? Page_Manager::menus_to_earlier_pages() : array() as $label => $menus ) {
+			$warnings[] = sprintf(
+				/* translators: 1: page label, 2: names of menus. */
+				__( 'A menu of your shop still leads to the earlier %1$s page: %2$s. Customers who come that way see WooCommerce’s version. Open Appearance → Menus (with a block theme: Appearance → Editor → Navigation) and choose the Kanzoo page instead.', 'kanzoo-commerce-pages' ),
+				$label,
+				implode( ', ', $menus )
+			);
+		}
+
 		if ( ! CSS_Generator::cache_writable() ) {
 			$warnings[] = __( 'The uploads directory is not writable, so the generated stylesheet is printed inline instead of being cached.', 'kanzoo-commerce-pages' );
 		}

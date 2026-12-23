@@ -20,17 +20,32 @@ $GLOBALS['kcp_actions'] = array();
 $GLOBALS['kcp_shortcodes'] = array();
 
 class WP_Error {
-	private $code;
-	private $message;
+	public $errors = array();
 	public function __construct( $code = '', $message = '' ) {
-		$this->code    = $code;
-		$this->message = $message;
+		if ( $code ) {
+			$this->add( $code, $message );
+		}
 	}
-	public function get_error_message() {
-		return $this->message;
+	public function add( $code, $message ) {
+		$this->errors[ $code ][] = $message;
+	}
+	public function remove( $code ) {
+		unset( $this->errors[ $code ] );
+	}
+	public function get_error_codes() {
+		return array_keys( $this->errors );
 	}
 	public function get_error_code() {
-		return $this->code;
+		return $this->get_error_codes()[0] ?? '';
+	}
+	public function get_error_messages( $code = '' ) {
+		return $code ? $this->errors[ $code ] ?? array() : array_merge( array(), ...array_values( $this->errors ) );
+	}
+	public function get_error_message( $code = '' ) {
+		return $this->get_error_messages( $code )[0] ?? '';
+	}
+	public function get_error_data( $code = '' ) {
+		return null;
 	}
 }
 class WP_Post {
@@ -286,3 +301,5 @@ function wc_get_order_statuses() { return array( 'wc-pending' => 'Pending', 'wc-
 function get_woocommerce_currency() { return 'USD'; }
 function get_woocommerce_currency_symbol() { return '$'; }
 
+
+require_once __DIR__ . '/wordpress-more.php';

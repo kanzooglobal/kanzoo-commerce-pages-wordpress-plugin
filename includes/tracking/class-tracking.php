@@ -124,7 +124,7 @@ final class Tracking {
 					'label' => $terminal[ $status ]['label'],
 					'icon'  => $terminal[ $status ]['icon'],
 					'state' => 'current',
-					'date'  => $modified,
+					'date'  => 'refunded' === $status ? $this->refund_date( $order ) : $modified,
 				),
 			);
 
@@ -132,60 +132,76 @@ final class Tracking {
 			return (array) apply_filters( 'kcp_order_tracking_timeline_events', $events, $order );
 		}
 
-		$sequence = array(
-			array(
-				'key'   => 'placed',
+		$steps = array(
+			'placed'     => array(
 				'label' => __( 'Order placed', 'kanzoo-commerce-pages' ),
 				'icon'  => 'bag',
 				'date'  => $created,
 			),
-			array(
-				'key'   => 'confirmed',
+			'confirmed'  => array(
 				'label' => __( 'Payment confirmed', 'kanzoo-commerce-pages' ),
 				'icon'  => 'card',
 				'date'  => $paid,
 			),
-			array(
-				'key'   => 'processing',
+			'processing' => array(
 				'label' => __( 'Preparing your order', 'kanzoo-commerce-pages' ),
 				'icon'  => 'box',
 				'date'  => null,
 			),
-			array(
-				'key'   => 'shipped',
+			'shipped'    => array(
 				'label' => __( 'On the way', 'kanzoo-commerce-pages' ),
 				'icon'  => 'truck',
 				'date'  => null,
 			),
-			array(
-				'key'   => 'completed',
+			'completed'  => array(
 				'label' => __( 'Completed', 'kanzoo-commerce-pages' ),
 				'icon'  => 'check',
-				'date'  => 'completed' === $status ? $modified : null,
+				'date'  => 'completed' === $status ? ( $order->get_date_completed() ?? $modified ) : null,
 			),
 		);
 
-		$reached = array(
-			'pending'    => 0,
-			'on-hold'    => 0,
-			'processing' => 2,
-			'completed'  => 4,
-		);
+		$waiting = in_array( $status, array( 'pending', 'on-hold' ), true );
+		$current = $status;
 
-		$index = $reached[ $status ] ?? 1;
+		if ( $waiting ) {
+			$current = $paid ? 'confirmed' : 'placed';
+		} elseif ( ! in_array( $status, array( 'processing', 'completed' ), true ) && has_filter( 'kcp_order_tracking_timeline_events' ) ) {
+			// Code of the shop was written for the list as it has always been, and changes it itself.
+			$current = 'confirmed';
+		} elseif ( ! in_array( $status, array( 'processing', 'completed' ), true ) ) {
+			// A status of the shop's own. Its name says more than a guess at the steps before it.
+			unset( $steps['processing'], $steps['shipped'] );
 
-		if ( $paid && $index < 1 ) {
-			$index = 1;
+			$steps = array_merge(
+				array_slice( $steps, 0, 2, true ),
+				array(
+					$status => array(
+						'label' => wc_get_order_status_name( $status ),
+						'icon'  => 'box',
+						'date'  => null,
+					),
+				),
+				array_slice( $steps, 2, null, true )
+			);
 		}
 
-		foreach ( $sequence as $position => $event ) {
-			if ( $position < $index ) {
-				$sequence[ $position ]['state'] = 'done';
-			} elseif ( $position === $index ) {
-				$sequence[ $position ]['state'] = 'current';
-			} else {
-				$sequence[ $position ]['state'] = 'pending';
+		if ( ! $paid && ! $waiting ) {
+			// Paid on delivery: the shop goes on with the order and has no money yet.
+			$steps['confirmed']['label'] = __( 'Order confirmed', 'kanzoo-commerce-pages' );
+			$steps['confirmed']['icon']  = 'check';
+		}
+
+		$sequence = array();
+		$state    = 'done';
+
+		foreach ( $steps as $key => $step ) {
+			if ( $key === $current ) {
+				$sequence[] = array_merge( array( 'key' => $key ), $step, array( 'state' => 'current' ) );
+				$state      = 'pending';
+				continue;
 			}
+
+			$sequence[] = array_merge( array( 'key' => (string) $key ), $step, array( 'state' => $state ) );
 		}
 
 		/**
@@ -200,6 +216,19 @@ final class Tracking {
 		 * @param \WC_Order                      $order    Order.
 		 */
 		return (array) apply_filters( 'kcp_order_tracking_timeline_events', $sequence, $order );
+	}
+
+	/**
+	 * Returns when the money was given back.
+	 *
+	 * @param \WC_Order $order Order.
+	 * @return \WC_DateTime|null
+	 */
+	private function refund_date( \WC_Order $order ): ?\WC_DateTime {
+		$refunds = $order->get_refunds();
+		$last    = $refunds ? reset( $refunds ) : null;
+
+		return $last instanceof \WC_Order_Refund ? $last->get_date_created() : $order->get_date_modified();
 	}
 
 	/**

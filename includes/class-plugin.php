@@ -85,6 +85,11 @@ final class Plugin {
 
 		$this->booted = true;
 
+		if ( function_exists( 'wp_prime_option_caches' ) ) {
+			// Every page asks for these, and most of them are not loaded by WordPress itself.
+			wp_prime_option_caches( array( 'kcp_version', 'kcp_flush_rewrite_rules', Settings::OPTION, Settings::OPTION_MODE, Settings::OPTION_PAGES ) );
+		}
+
 		load_plugin_textdomain( 'kanzoo-commerce-pages', false, dirname( KCP_PLUGIN_BASENAME ) . '/languages' );
 
 		$requirements = new Requirements();
@@ -143,6 +148,7 @@ final class Plugin {
 		$this->services['tracking']        = new Tracking();
 		$this->services['assets']          = new Assets();
 		$this->services['compatibility']   = new Compatibility();
+		$this->services['privacy']         = new Privacy();
 		$this->services['preview']         = new Preview();
 		$this->services['ajax']            = new Ajax();
 		$this->services['frontend']        = new Frontend();
@@ -169,6 +175,7 @@ final class Plugin {
 		$this->services['cart']->register();
 		$this->services['account']->register();
 		$this->services['compatibility']->register();
+		$this->services['privacy']->register();
 		$this->services['ajax']->register();
 		$this->services['preview']->register();
 

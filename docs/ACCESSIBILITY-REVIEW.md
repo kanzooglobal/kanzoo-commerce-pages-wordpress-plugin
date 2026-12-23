@@ -44,11 +44,14 @@ with a screen reader on a live install, which is listed as a required manual tes
 
 * A single polite `aria-live` region (`#kcp-live-region`) announces: totals updated, item
   removed, coupon result, processing, and "please review the highlighted fields".
+* After a product is taken out of the cart, also the last one, WooCommerce's message with *Undo* stays on the page and
+  gets the focus. The result of a tracking search gets it as well.
 * Collapsible regions use `aria-expanded` + `aria-controls` on a real `<button>`, with the
   target toggled by the `hidden` attribute: the mobile order summary, the inline sign-in
   panel, the account navigation dropdown and the shipping calculator.
 * The login/register tabs implement the ARIA tabs pattern: `role="tablist"`, `role="tab"`,
-  `aria-selected`, roving `tabindex`, and Left/Right arrow key navigation.
+  `aria-selected`, roving `tabindex`, and Left/Right arrow key navigation. After a mistake while registering, that
+  tab is in front. Without JavaScript both forms are shown.
 
 ### Motion, targets, contrast
 
@@ -72,6 +75,7 @@ with a screen reader on a live install, which is listed as a required manual tes
   the exception.
 * On touch screens fields use at least 16px text, so that a phone does not zoom into the page, and
   links, checkboxes and small buttons react on an area larger than they look.
+* The button that shows a password is a real `<button>`, and its name says what it does next: show or hide.
 * The discount code being typed, and the focus, survive a refresh of the totals.
 * Without JavaScript the checkout still works: WooCommerce's native submit path is intact, the
   billing mirror runs server side, and the mobile summary renders expanded because the

@@ -81,9 +81,9 @@ final class Assets {
 			$post = get_post();
 
 			if ( $post instanceof \WP_Post ) {
-				$content  = (string) $post->post_content;
-				$builder  = self::builder_content( $post );
-				$map      = array(
+				$content = (string) $post->post_content;
+				$builder = self::builder_content( $post );
+				$map     = array(
 					'kanzoo_checkout'       => 'checkout',
 					'kanzoo_cart'           => 'cart',
 					'kanzoo_my_account'     => 'account',
@@ -417,6 +417,22 @@ final class Assets {
 		);
 
 		wp_localize_script( $handle, 'KanzooCommercePages', $this->script_data() );
+
+		// Fields for a password: to log in, to register, and to change it in the account.
+		if ( 'account' === $context || ( 'checkout' === $context && ! is_user_logged_in() ) ) {
+			wp_enqueue_script( 'kcp-password', $this->asset_url( 'public/js/kcp-password', 'js' ), array( $handle ), KCP_VERSION, true );
+		}
+	}
+
+	/**
+	 * Enqueues the script for a page that has the same shortcode in two places.
+	 *
+	 * @since 1.5.1
+	 *
+	 * @return void
+	 */
+	public static function enqueue_place_script(): void {
+		wp_enqueue_script( 'kcp-place', ( new self() )->asset_url( 'public/js/kcp-place', 'js' ), array(), KCP_VERSION, true );
 	}
 
 	/**
@@ -428,28 +444,33 @@ final class Assets {
 		$checkout = Settings::group( 'checkout' );
 
 		$data = array(
-			'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
-			'nonce'     => wp_create_nonce( 'kcp_frontend' ),
+			'ajaxUrl'    => admin_url( 'admin-ajax.php' ),
+			'cartUrl'    => class_exists( '\\WC_AJAX' ) ? \WC_AJAX::get_endpoint( '%%endpoint%%' ) : '',
+			'nonce'      => wp_create_nonce( 'kcp_frontend' ),
 			'accountUrl' => esc_url_raw( (string) wc_get_page_permalink( 'myaccount' ) ),
 			'breakpoint' => absint( Settings::get( 'design', 'mobile_breakpoint', 900 ) ),
-			'checkout'  => array(
+			'checkout'   => array(
 				'mobileSummary' => (string) ( $checkout['mobile_summary'] ?? 'collapsed' ),
 				'buttonText'    => Settings::text( 'checkout', 'button_text' ),
 			),
-			'cart'      => array(
+			'cart'       => array(
 				'ajaxUpdates' => Settings::flag( 'cart', 'ajax_updates' ),
 				'qtyStyle'    => (string) Settings::get( 'cart', 'qty_style', 'stepper' ),
 			),
-			'i18n'      => array(
-				'processing'      => __( 'Processing…', 'kanzoo-commerce-pages' ),
-				'updating'        => __( 'Updating…', 'kanzoo-commerce-pages' ),
-				'summaryShow'     => __( 'Show order summary', 'kanzoo-commerce-pages' ),
-				'summaryHide'     => __( 'Hide order summary', 'kanzoo-commerce-pages' ),
-				'errorGeneric'    => __( 'Something went wrong. Please try again.', 'kanzoo-commerce-pages' ),
-				'totalsUpdated'   => __( 'Order totals updated.', 'kanzoo-commerce-pages' ),
-				'itemRemoved'     => __( 'Item removed from your cart.', 'kanzoo-commerce-pages' ),
-				'reviewErrors'    => __( 'Please review the highlighted fields.', 'kanzoo-commerce-pages' ),
-				'confirmRemove'   => __( 'Remove this item from your cart?', 'kanzoo-commerce-pages' ),
+			'i18n'       => array(
+				'processing'    => __( 'Processing…', 'kanzoo-commerce-pages' ),
+				'updating'      => __( 'Updating…', 'kanzoo-commerce-pages' ),
+				'summaryShow'   => __( 'Show order summary', 'kanzoo-commerce-pages' ),
+				'summaryHide'   => __( 'Hide order summary', 'kanzoo-commerce-pages' ),
+				'errorGeneric'  => __( 'Something went wrong. Please try again.', 'kanzoo-commerce-pages' ),
+				'totalsUpdated' => __( 'Order totals updated.', 'kanzoo-commerce-pages' ),
+				'itemRemoved'   => __( 'Item removed from your cart.', 'kanzoo-commerce-pages' ),
+				'reviewErrors'  => __( 'Please review the highlighted fields.', 'kanzoo-commerce-pages' ),
+				'enterCoupon'   => __( 'Please enter a coupon code.', 'kanzoo-commerce-pages' ),
+				'totalsLost'    => __( 'The total could not be updated. Please check your internet connection. This page keeps trying.', 'kanzoo-commerce-pages' ),
+				'showPassword'  => __( 'Show password', 'kanzoo-commerce-pages' ),
+				'hidePassword'  => __( 'Hide password', 'kanzoo-commerce-pages' ),
+				'confirmRemove' => __( 'Remove this item from your cart?', 'kanzoo-commerce-pages' ),
 			),
 		);
 
@@ -488,28 +509,41 @@ final class Assets {
 	 * @return void
 	 */
 	private function enqueue_google_font(): void {
+		$url = self::google_font_url();
+
+		if ( '' !== $url ) {
+			wp_enqueue_style( 'kcp-webfont', $url, array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- Google Fonts versions the URL itself.
+		}
+	}
+
+	/**
+	 * Returns the address of the chosen Google Font.
+	 *
+	 * @since 1.5.1
+	 *
+	 * @return string Empty when no Google Font is chosen or the shop owner did not agree to it.
+	 */
+	public static function google_font_url(): string {
 		$design = Settings::group( 'design' );
 
 		if ( empty( $design['google_font_enable'] ) || 'webfont' !== ( $design['font_family'] ?? '' ) ) {
-			return;
+			return '';
 		}
 
 		$family = trim( (string) ( $design['google_font_family'] ?? '' ) );
 		if ( '' === $family ) {
-			return;
+			return '';
 		}
 
 		$weights = self::font_weights( (string) ( $design['google_font_weights'] ?? '' ) );
 
-		$url = add_query_arg(
+		return add_query_arg(
 			array(
 				'family'  => rawurlencode( $family ) . ':wght@' . implode( ';', $weights ),
 				'display' => 'swap',
 			),
 			'https://fonts.googleapis.com/css2'
 		);
-
-		wp_enqueue_style( 'kcp-webfont', $url, array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- Google Fonts versions the URL itself.
 	}
 
 	/**

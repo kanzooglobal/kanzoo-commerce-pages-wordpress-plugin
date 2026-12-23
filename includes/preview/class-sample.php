@@ -127,7 +127,6 @@ final class Sample {
 
 		$order->set_currency( get_woocommerce_currency() );
 		$order->set_date_created( $now - 2 * DAY_IN_SECONDS );
-		$order->set_date_paid( $now - 2 * DAY_IN_SECONDS + 5 * MINUTE_IN_SECONDS );
 		$order->set_date_modified( $now - DAY_IN_SECONDS );
 		$order->set_status( 'processing' );
 		$order->set_customer_id( get_current_user_id() );

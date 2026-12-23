@@ -166,7 +166,7 @@ if ( ! function_exists( 'kcp_icon' ) ) {
 		$classes = trim( 'kcp-icon kcp-icon--' . sanitize_html_class( $name ) . ' ' . $class );
 
 		return sprintf(
-			'<svg class="%1$s" width="%2$d" height="%2$d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">%3$s</svg>',
+			'<svg class="%1$s" style="--kcp-icon-size:%2$dpx" width="%2$d" height="%2$d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">%3$s</svg>',
 			esc_attr( $classes ),
 			$size,
 			$paths[ $name ]

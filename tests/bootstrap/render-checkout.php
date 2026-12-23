@@ -107,6 +107,14 @@ $_POST                  = (array) ( $GLOBALS['kcp_scenario']['post'] ?? array() 
 
 do_action( 'woocommerce_checkout_process' );
 
+// WooCommerce shows each of these as a notice.
+$errors = new WP_Error();
+do_action( 'woocommerce_after_checkout_validation', array(), $errors );
+
+foreach ( $errors->get_error_messages() as $message ) {
+	wc_add_notice( $message, 'error' );
+}
+
 $kcp_notices = $GLOBALS['kcp_notices'];
 
 // Templates the theme has a copy of: name => code. Only the code matters here, so not while drawing

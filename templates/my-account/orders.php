@@ -6,7 +6,7 @@
  * are preserved so order action buttons added by other plugins keep working.
  *
  * @package Kanzoo\CommercePages
- * @version 1.0.0
+ * @version 1.5.1
  *
  * @var WC_Order_Query|stdClass $customer_orders Orders result set.
  * @var bool                    $has_orders      Whether there are orders.
@@ -44,7 +44,8 @@ do_action( 'woocommerce_before_account_orders', $has_orders );
 								<?php do_action( 'woocommerce_my_account_my_orders_column_' . $kcp_column_id, $kcp_order ); ?>
 
 							<?php elseif ( 'order-number' === $kcp_column_id ) : ?>
-								<a href="<?php echo esc_url( $kcp_order->get_view_order_url() ); ?>" class="kcp-orders__number">
+								<?php /* translators: %s: order number. */ ?>
+								<a href="<?php echo esc_url( $kcp_order->get_view_order_url() ); ?>" class="kcp-orders__number" aria-label="<?php echo esc_attr( sprintf( __( 'View order number %s', 'kanzoo-commerce-pages' ), $kcp_order->get_order_number() ) ); ?>">
 									<?php echo esc_html( _x( '#', 'hash before order number', 'kanzoo-commerce-pages' ) . $kcp_order->get_order_number() ); ?>
 								</a>
 
@@ -58,11 +59,12 @@ do_action( 'woocommerce_before_account_orders', $has_orders );
 
 							<?php elseif ( 'order-total' === $kcp_column_id ) : ?>
 								<?php
+								$kcp_count = $kcp_order->get_item_count() - $kcp_order->get_item_count_refunded();
 								printf(
 									/* translators: 1: formatted order total, 2: item count. */
-									esc_html__( '%1$s for %2$s items', 'kanzoo-commerce-pages' ),
+									esc_html( _n( '%1$s for %2$s item', '%1$s for %2$s items', (int) ceil( $kcp_count ), 'kanzoo-commerce-pages' ) ),
 									wp_kses_post( $kcp_order->get_formatted_order_total() ),
-									esc_html( (string) $kcp_order->get_item_count() )
+									esc_html( (string) $kcp_count )
 								);
 								?>
 
@@ -73,7 +75,11 @@ do_action( 'woocommerce_before_account_orders', $has_orders );
 								if ( ! empty( $kcp_actions ) ) {
 									foreach ( $kcp_actions as $kcp_key => $kcp_action ) {
 										$kcp_classes = 'woocommerce-button button kcp-button kcp-button--small ' . sanitize_html_class( $kcp_key );
-										echo '<a href="' . esc_url( $kcp_action['url'] ) . '" class="' . esc_attr( $kcp_classes ) . '">' . esc_html( $kcp_action['name'] ) . '</a>';
+										$kcp_label   = ! empty( $kcp_action['aria-label'] )
+											? (string) $kcp_action['aria-label']
+											/* translators: 1: what the button does, for example "View" or "Cancel", 2: order number. */
+											: sprintf( __( '%1$s order %2$s', 'kanzoo-commerce-pages' ), $kcp_action['name'], $kcp_order->get_order_number() );
+										echo '<a href="' . esc_url( $kcp_action['url'] ) . '" class="' . esc_attr( $kcp_classes ) . '" aria-label="' . esc_attr( $kcp_label ) . '">' . esc_html( $kcp_action['name'] ) . '</a>';
 									}
 								}
 								?>

@@ -513,7 +513,8 @@ foreach ( array( 'yes', 'no' ) as $reminder ) {
 			$label  = "WooCommerce's reminder $reminder, Kanzoo's " . ( $signin ? 'yes' : 'no' ) . ', new customers ' . $signup;
 
 			kcp_assert( ! empty( $locked['has_open_login'] ) && empty( $locked['has_checkout_form'] ), $label . ': the login form is open', (string) ( $locked['error'] ?? '' ) );
-			$link   = 'no' === $reminder && ! $signin ? ( 'yes' === $signup ? 'Create an account' : 'My account' ) : '';
+			// Without it, a new customer would be at a dead end.
+			$link   = 'yes' === $signup ? 'Create an account' : ( 'no' === $reminder && ! $signin ? 'My account' : '' );
 			kcp_assert( ( $locked['account_link'] ?? null ) === $link, $label . ': ' . ( $link ? 'and a link to the account page' : 'and no other button' ), (string) ( $locked['account_link'] ?? '' ) );
 		}
 	}

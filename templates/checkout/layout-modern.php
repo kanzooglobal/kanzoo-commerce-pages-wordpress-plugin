@@ -10,7 +10,7 @@
  * `yourtheme/kanzoo-commerce-pages/checkout/layout-modern.php`.
  *
  * @package Kanzoo\CommercePages
- * @version 1.3.5
+ * @version 1.5.1
  *
  * @var WC_Checkout                                 $checkout   Checkout instance.
  * @var Kanzoo\CommercePages\Checkout\Checkout|null $controller Checkout controller.
@@ -106,6 +106,16 @@ $kcp_wc_address = $kcp_controller instanceof \Kanzoo\CommercePages\Checkout\Chec
 					<?php endif; ?>
 				</div>
 				<?php woocommerce_checkout_payment(); ?>
+
+				<?php
+				// On a narrow page the summary starts closed and stands far above. The panel with the
+				// payment logos belongs next to the button there. The stylesheet shows one of the two.
+				if ( 'static' !== (string) ( $kcp_settings['mobile_summary'] ?? 'collapsed' ) ) {
+					echo '<div class="kcp-secure-narrow">';
+					kcp_get_template( 'checkout/section-secure' );
+					echo '</div>';
+				}
+				?>
 			</section>
 
 			<?php do_action( 'kcp_after_payment_methods' ); ?>

@@ -121,6 +121,7 @@ can never change them.
 | Greatest page width | 720 to 1800, standard 1160. A theme with a narrower page wins over this number. A few themes, such as Twenty Twenty-One, set the width of every page themselves; then this changes nothing. Not used while the page is as wide as the theme allows. | `design.container_width` |
 | Change to one column below this width | 480 to 1000, standard 900. Counts the room your theme gives the page, not the size of the screen. A sidebar makes that room smaller. | `design.mobile_breakpoint` |
 | Space between the two columns | 0 to 160, standard 64. Modern Checkout and cart only. On most pages it stops growing at about 70. | `design.column_gap` |
+| Height of a header that stays in view | 0 to 300, standard 0. For themes whose header stays at the top while scrolling. The order summary and the cart totals then stop below it. Leave it at 0 when nothing is covered. | `design.header_height` |
 | Space between the parts of the checkout | 8 to 96, standard 32. Checkout only. | `design.section_spacing` |
 | Space between fields | 4 to 40, standard 12. | `design.field_spacing` |
 | Height of fields | 34 to 72, standard 48. At the checkout a field is never lower than about 48, because its name stands inside it. | `design.input_height` |
@@ -190,7 +191,7 @@ can never change them.
 
 | Setting | What to know | Stored as |
 | --- | --- | --- |
-| Show a panel with your payment logos | Standard: off. A title, a picture and one sentence. Modern Checkout shows it in the order summary, Classic Checkout under the payment methods. | `legal.secure_enable` |
+| Show a panel with your payment logos | Standard: off. A title, a picture and one sentence. Modern Checkout shows it in the order summary, and on phones under the order button. Classic Checkout shows it under the payment methods. | `legal.secure_enable` |
 | Title of the panel | Used when “Show a panel with your payment logos” is on. | `legal.secure_heading` |
 | Picture with payment logos | One picture from your media library with the logos of the payment methods your shop really accepts. Used when “Show a panel with your payment logos” is on. | `legal.secure_image_id` |
 | Width of the picture | 80 to 900, standard 320. A smaller picture is enlarged to this width and can look blurred. Used when the panel with payment logos is on and has a picture. | `legal.secure_image_width` |
@@ -443,7 +444,8 @@ Legal screen.
 * **Regenerate missing pages** makes deleted Kanzoo pages again and puts a removed shortcode back.
 * **Clear generated CSS cache** is for when a cache serves an old stylesheet.
 * **Export and import settings.** A file from an older version is brought up to date while it is imported.
-  Pages are not in the file, so it can be used in another shop.
+  The cart, checkout, account and tracking pages are not in the file, so it can be used in another shop. Pictures and
+  policy pages of another shop are taken over only when this shop has the same ones; the message says where to look.
 * **Undo the last large change** — see above.
 
 ## Presets

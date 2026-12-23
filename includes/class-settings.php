@@ -24,6 +24,14 @@ final class Settings {
 	public const OPTION_BACKUP   = 'kcp_settings_backup';
 
 	/**
+	 * The setting that shows a picture, for pictures that have one.
+	 */
+	private const SWITCHES = array(
+		'checkout.logo_id'      => 'show_logo',
+		'legal.secure_image_id' => 'secure_enable',
+	);
+
+	/**
 	 * Runtime cache of the merged settings tree.
 	 *
 	 * @var array<string,array<string,mixed>>|null
@@ -369,8 +377,13 @@ final class Settings {
 	 */
 	public static function flush(): void {
 		self::$cache = null;
-		update_option( self::OPTION_CSS_VER, (string) time(), false );
-		CSS_Generator::clear_cache();
+
+		// The new version has a file of its own. Pages in a page cache still use the earlier one,
+		// for a while that starts now and not on the day the file was written.
+		CSS_Generator::retire();
+
+		// Never the same twice, also for two changes in one second: each version is a file.
+		update_option( self::OPTION_CSS_VER, (string) max( time(), (int) self::css_version() + 1 ), false );
 	}
 
 	/**
@@ -394,23 +407,53 @@ final class Settings {
 			'plugin'    => 'kanzoo-commerce-pages',
 			'version'   => KCP_VERSION,
 			'exported'  => gmdate( 'c' ),
+			// Tells a file of this shop from one of another, without showing the address.
+			'shop'      => md5( home_url() ),
 			// Not self::all(): what code on this site changes at run time is not the shop's choice.
 			'settings'  => self::stored(),
 			'page_mode' => get_option( self::OPTION_MODE, 'assign' ),
+			// So that another site can tell whether its page or picture of that number is the same one.
+			'places'    => self::places( self::stored() ),
 		);
+	}
+
+	/**
+	 * Returns where the chosen pages and pictures are found.
+	 *
+	 * @param array<string,array<string,mixed>> $settings Settings tree.
+	 * @return array<string,string> "group.key" => path of the page or file. Only what is chosen and exists.
+	 */
+	private static function places( array $settings ): array {
+		$places = array();
+
+		foreach ( Defaults::schema() as $group => $fields ) {
+			foreach ( $fields as $key => $field ) {
+				$id = in_array( $field['type'], array( 'page', 'attachment' ), true ) ? absint( $settings[ $group ][ $key ] ?? 0 ) : 0;
+
+				if ( $id > 0 ) {
+					$places[ $group . '.' . $key ] = 'page' === $field['type'] ? (string) get_page_uri( $id ) : (string) get_post_meta( $id, '_wp_attached_file', true );
+				}
+			}
+		}
+
+		return array_filter( $places );
 	}
 
 	/**
 	 * Validates and applies an import payload.
 	 *
 	 * Page assignments are intentionally excluded so importing a design file can never
-	 * repoint a live shop at another site's page IDs.
+	 * repoint a live shop at another site's page IDs. For the same reason a policy page or a
+	 * picture of another shop is taken over only when this one has the same under that number.
 	 *
-	 * @param string $json Raw JSON.
+	 * @param string            $json  Raw JSON.
+	 * @param array<int,string> $check Receives the pages and pictures ("group.key") the owner should
+	 *                                 look at: those that were left as they are, or are not certain.
 	 * @return true|\WP_Error
 	 */
-	public static function import( string $json ): bool|\WP_Error {
-		$data = json_decode( $json, true );
+	public static function import( string $json, array &$check = array() ): bool|\WP_Error {
+		$data  = json_decode( $json, true );
+		$check = array();
 
 		if ( ! is_array( $data ) ) {
 			return new \WP_Error( 'kcp_import_invalid', __( 'The uploaded file is not valid JSON.', 'kanzoo-commerce-pages' ) );
@@ -442,6 +485,58 @@ final class Settings {
 					if ( isset( $clean[ $group ][ $key ], $migrated[ $group ][ $key ] ) ) {
 						$clean[ $group ][ $key ] = $migrated[ $group ][ $key ];
 					}
+				}
+			}
+		}
+
+		$theirs = is_array( $data['places'] ?? null ) ? $data['places'] : array();
+		$here   = self::places( $clean );
+		$is_own = md5( home_url() ) === ( $data['shop'] ?? '' );
+		$is_old = ! isset( $data['places'] );
+
+		foreach ( Defaults::schema() as $group => $fields ) {
+			foreach ( $fields as $key => $field ) {
+				$path = $group . '.' . $key;
+				$was  = $data['settings'][ $group ][ $key ] ?? null;
+
+				if ( ! in_array( $field['type'], array( 'page', 'attachment' ), true ) || null === $was ) {
+					continue;
+				}
+
+				$was = absint( is_scalar( $was ) ? $was : 0 );
+				$own = absint( $stored[ $group ][ $key ] ?? 0 );
+
+				if ( $own === $was ) {
+					continue;
+				}
+
+				if ( $was < 1 ) {
+					// Nothing chosen in another shop is no reason to lose what is chosen here.
+					$fits = $is_own;
+				} elseif ( $is_own ) {
+					// The page may have got another address since.
+					$fits = isset( $here[ $path ] ) && 'trash' !== get_post_status( $was );
+				} elseif ( $is_old && $own < 1 && isset( $here[ $path ] ) ) {
+					// A backup of this shop from before 1.5.1, or a file of another: it does not say.
+					$fits    = true;
+					$check[] = $path;
+				} else {
+					$fits = isset( $theirs[ $path ], $here[ $path ] ) && $theirs[ $path ] === $here[ $path ];
+				}
+
+				if ( $fits ) {
+					continue;
+				}
+
+				$clean[ $group ][ $key ] = $own;
+				$check[]                 = $path;
+
+				// "Another page" without that page would be no link at all.
+				$source = str_replace( '_page', '_source', $key );
+				$source = $source === $key ? ( $own > 0 ? self::SWITCHES[ $path ] ?? '' : '' ) : $source;
+
+				if ( isset( $fields[ $source ] ) ) {
+					$clean[ $group ][ $source ] = $stored[ $group ][ $source ] ?? $fields[ $source ]['default'];
 				}
 			}
 		}

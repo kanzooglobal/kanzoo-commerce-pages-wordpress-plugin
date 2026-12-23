@@ -183,7 +183,10 @@
 			var source = document.querySelector( '.kcp-summary__total td' );
 
 			if ( target && source ) {
-				target.innerHTML = source.innerHTML;
+				// The amount only. Other plugins add a sentence to the total, and the bar has one line.
+				var amount = source.querySelector( '.woocommerce-Price-amount' );
+
+				target.innerHTML = amount ? amount.outerHTML : source.innerHTML;
 			}
 		},
 
@@ -313,11 +316,6 @@
 		 */
 		applyBillingChoice: function ( separate, moveFocus ) {
 			var fields = document.querySelector( '[data-kcp-billing-fields]' );
-			var inputs = document.querySelectorAll( '[data-kcp-billing-same]' );
-
-			Array.prototype.forEach.call( inputs, function ( input ) {
-				input.setAttribute( 'aria-expanded', separate ? 'true' : 'false' );
-			} );
 
 			if ( ! fields ) {
 				return;
@@ -646,7 +644,7 @@
 			var code = input ? input.value.trim() : '';
 
 			if ( ! code ) {
-				this.feedback( i18n.reviewErrors || '', 'error' );
+				this.feedback( i18n.enterCoupon || '', 'error' );
 				if ( input ) {
 					input.focus();
 				}
@@ -805,6 +803,77 @@
 		 * WooCommerce events
 		 * --------------------------------------------------------------- */
 
+		/**
+		 * Asks for the totals again when an answer was lost.
+		 *
+		 * WooCommerce leaves its grey layer over the payment methods and the order button then,
+		 * and nothing takes it away until the customer changes the address once more.
+		 */
+		refreshAgain: function () {
+			var self = this;
+			var box = document.getElementById( 'payment' );
+
+			this.lost = ( this.lost || 0 ) + 1;
+
+			if ( this.lost > 12 ) {
+				return;
+			}
+
+			if ( 2 === this.lost && box && i18n.totalsLost ) {
+				this.lostNotice = document.createElement( 'div' );
+				this.lostNotice.className = 'woocommerce-error';
+				this.lostNotice.setAttribute( 'role', 'alert' );
+				this.lostNotice.textContent = i18n.totalsLost;
+				box.parentNode.insertBefore( this.lostNotice, box );
+			}
+
+			window.clearTimeout( this.lostTimer );
+			this.lostTimer = window.setTimeout( function () {
+				self.askAgain();
+			}, Math.min( 15000, 2000 * this.lost ) );
+
+			if ( ! this.hearsOnline ) {
+				this.hearsOnline = true;
+				window.addEventListener( 'online', function () {
+					if ( self.lost ) {
+						self.askAgain();
+					}
+				} );
+			}
+		},
+
+		/**
+		 * Asks now, or later when an order is on its way at this moment.
+		 */
+		askAgain: function () {
+			var self = this;
+
+			window.clearTimeout( this.lostTimer );
+
+			if ( $( 'form.checkout' ).is( '.processing' ) ) {
+				this.lostTimer = window.setTimeout( function () {
+					self.askAgain();
+				}, 2000 );
+				return;
+			}
+
+			$( document.body ).trigger( 'update_checkout' );
+		},
+
+		/**
+		 * The totals are up to date again.
+		 */
+		refreshed: function () {
+			this.lost = 0;
+			window.clearTimeout( this.lostTimer );
+
+			if ( this.lostNotice && this.lostNotice.parentNode ) {
+				this.lostNotice.parentNode.removeChild( this.lostNotice );
+			}
+
+			this.lostNotice = null;
+		},
+
 		bindWooEvents: function () {
 			var self = this;
 
@@ -817,8 +886,15 @@
 				self.statesReady = true;
 			} );
 
+			$( document ).on( 'ajaxError', function ( event, xhr, options, reason ) {
+				if ( 'abort' !== reason && options && -1 !== String( options.url ).indexOf( 'update_order_review' ) ) {
+					self.refreshAgain();
+				}
+			} );
+
 			$( document.body ).on( 'updated_checkout', function () {
 				self.form = document.querySelector( 'form.checkout' );
+				self.refreshed();
 				self.keepCoupon();
 				self.keepConsent();
 				self.refreshSummaryTotal();

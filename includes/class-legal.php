@@ -41,10 +41,46 @@ final class Legal {
 	 * @return void
 	 */
 	public function register(): void {
-		add_action( 'woocommerce_checkout_process', array( $this, 'validate_consent' ) );
+		add_action( 'woocommerce_after_checkout_validation', array( $this, 'validate_consent' ), 10, 2 );
 		add_action( 'woocommerce_checkout_create_order', array( $this, 'record_consent' ), 10, 2 );
 		add_filter( 'woocommerce_get_privacy_policy_text', array( $this, 'filter_privacy_policy_text' ), 20, 2 );
 		add_action( 'woocommerce_review_order_before_submit', array( $this, 'render_in_theme_checkout' ), 5 );
+		add_action( 'woocommerce_admin_order_data_after_billing_address', array( $this, 'render_admin_note' ), 11 );
+	}
+
+	/**
+	 * Shows on the order screen what the customer accepted, and when.
+	 *
+	 * @since 1.5.1
+	 *
+	 * @param \WC_Order $order Order.
+	 * @return void
+	 */
+	public function render_admin_note( $order ): void {
+		$stored = $order instanceof \WC_Order ? $order->get_meta( self::CONSENT_META ) : null;
+		$time   = is_array( $stored ) ? strtotime( (string) ( $stored['accepted_at'] ?? '' ) ) : false;
+
+		if ( ! $time ) {
+			return;
+		}
+
+		$names = array(
+			'terms'   => __( 'Terms & Conditions', 'kanzoo-commerce-pages' ),
+			'privacy' => __( 'Privacy Policy', 'kanzoo-commerce-pages' ),
+			'returns' => __( 'Return & Refund Policy', 'kanzoo-commerce-pages' ),
+		);
+		$links = array();
+
+		foreach ( (array) ( $stored['policies'] ?? array() ) as $key => $url ) {
+			$links[] = sprintf( '<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>', esc_url( (string) $url ), esc_html( $names[ $key ] ?? (string) $key ) );
+		}
+
+		printf(
+			'<p class="form-field form-field-wide"><strong>%1$s</strong> %2$s%3$s</p>',
+			esc_html__( 'Store policies accepted:', 'kanzoo-commerce-pages' ),
+			esc_html( wp_date( get_option( 'date_format' ) . ', ' . get_option( 'time_format' ), $time ) ),
+			$links ? ' (' . wp_kses_post( implode( ', ', $links ) ) . ')' : ''
+		);
 	}
 
 	/**
@@ -83,7 +119,7 @@ final class Legal {
 			return $text;
 		}
 
-		if ( '' === $this->message() ) {
+		if ( '' === $this->message() && ! $this->is_said_by_woocommerce() ) {
 			return $text;
 		}
 
@@ -112,6 +148,68 @@ final class Legal {
 		}
 
 		return (bool) wc_terms_and_conditions_checkbox_enabled();
+	}
+
+	/**
+	 * Whether WooCommerce's box already asks for a policy, with a link to the same page.
+	 *
+	 * A shop can link to other terms here than those that WooCommerce asks for.
+	 *
+	 * @since 1.5.1
+	 *
+	 * @param string                         $key    Policy key.
+	 * @param array{label:string,url:string} $policy Policy.
+	 * @return bool
+	 */
+	private function asked_by_woocommerce( string $key, array $policy ): bool {
+		return 'terms' === $key && $this->woocommerce_terms_active() && get_permalink( wc_terms_and_conditions_page_id() ) === $policy['url'];
+	}
+
+	/**
+	 * Whether the standard sentence is left out only because WooCommerce's box names all of it.
+	 *
+	 * The sentence still stands in for WooCommerce's privacy text then, as the setting says.
+	 *
+	 * @since 1.5.1
+	 *
+	 * @return bool
+	 */
+	private function is_said_by_woocommerce(): bool {
+		$policies = $this->policies();
+
+		return Settings::flag( 'legal', 'show_message' ) && $policies && '' === $this->own_sentence() && ! $this->left_to_name( $policies );
+	}
+
+	/**
+	 * The policies that WooCommerce's box does not name.
+	 *
+	 * @since 1.5.1
+	 *
+	 * @param array<string,array{label:string,url:string}> $policies Resolved policies.
+	 * @return array<string,array{label:string,url:string}>
+	 */
+	private function left_to_name( array $policies ): array {
+		return array_filter( $policies, fn( array $policy, string $key ): bool => ! $this->asked_by_woocommerce( $key, $policy ), ARRAY_FILTER_USE_BOTH );
+	}
+
+	/**
+	 * Returns the sentence that the owner has written, if any.
+	 *
+	 * @since 1.5.1
+	 *
+	 * @return string
+	 */
+	private function own_sentence(): string {
+		// Wording from the pre-1.3.0 settings is honoured so existing stores keep their text.
+		foreach ( array( array( 'legal', 'message' ), array( 'checkout', 'privacy_text' ), array( 'checkout', 'terms_text' ) ) as list( $group, $key ) ) {
+			$text = trim( (string) Settings::get( $group, $key, '' ) );
+
+			if ( '' !== $text ) {
+				return $text;
+			}
+		}
+
+		return '';
 	}
 
 	/**
@@ -324,6 +422,11 @@ final class Legal {
 		// A sentence of the owner's own can leave a policy out.
 		if ( $has_links ) {
 			foreach ( $policies as $key => $policy ) {
+				if ( $this->asked_by_woocommerce( $key, $policy ) ) {
+					// Its box has the link.
+					continue;
+				}
+
 				if ( ! str_contains( $message, esc_url( $policy['url'] ) ) ) {
 					unset( $linked[ $key ] );
 					/* translators: 1: policy name, 2: a word in curly brackets, for example {privacy}. */
@@ -385,6 +488,8 @@ final class Legal {
 			$reason = __( '“Show a sentence with links to your policies” is switched off. Updating from a version before 1.3.0 leaves it off on purpose, so an update never adds words to a checkout that was already live. Tick it below to turn it on.', 'kanzoo-commerce-pages' );
 		} elseif ( ! $policies ) {
 			$reason = __( 'The sentence is switched on, but none of your policies has a published page, so there is nothing to link to.', 'kanzoo-commerce-pages' );
+		} elseif ( $this->is_said_by_woocommerce() ) {
+			$reason = __( 'WooCommerce’s own box already links to your terms, and there is no other published policy to name.', 'kanzoo-commerce-pages' );
 		} elseif ( ! $has_links ) {
 			$reason = __( 'Your own sentence has no link to a published policy page. Write {terms}, {privacy} and {returns} in it where the links should appear.', 'kanzoo-commerce-pages' );
 		}
@@ -392,7 +497,7 @@ final class Legal {
 		return array(
 			'shows'      => '' === $reason,
 			'reason'     => $reason,
-			'instead'    => '' === $message ? $this->woocommerce_privacy_note() : '',
+			'instead'    => '' === $message && ! $this->is_said_by_woocommerce() ? $this->woocommerce_privacy_note() : '',
 			'policies'   => $linked,
 			'unresolved' => $unresolved,
 			'consent'    => $consent,
@@ -433,24 +538,21 @@ final class Legal {
 			return '';
 		}
 
-		$custom = trim( (string) Settings::get( 'legal', 'message', '' ) );
-
-		// Wording from the pre-1.3.0 settings is honoured so existing stores keep their text.
-		if ( '' === $custom ) {
-			$custom = trim( (string) Settings::get( 'checkout', 'privacy_text', '' ) );
-		}
-
-		if ( '' === $custom ) {
-			$custom = trim( (string) Settings::get( 'checkout', 'terms_text', '' ) );
-		}
+		$custom = $this->own_sentence();
 
 		if ( '' !== $custom ) {
 			$filled = $this->fill( wp_kses_post( $custom ), $policies );
 		} else {
+			$named = $this->left_to_name( $policies );
+
+			if ( ! $named ) {
+				return '';
+			}
+
 			$filled = sprintf(
 				/* translators: %s: list of policy links, for example "Terms & Conditions, Privacy Policy and Return & Refund Policy". */
 				__( 'By placing your order, you confirm that you have read and agree to our %s.', 'kanzoo-commerce-pages' ),
-				$this->join( $policies )
+				$this->join( $named )
 			);
 		}
 
@@ -515,13 +617,18 @@ final class Legal {
 	/**
 	 * Server side validation of the consent checkbox.
 	 *
-	 * Runs on `woocommerce_checkout_process` so the failure surfaces as a normal
-	 * WooCommerce checkout error and the order is never created. This does not rely on
+	 * Runs with WooCommerce's own checks of the form, so the failure surfaces as a normal
+	 * checkout error and the order is never created. Payment plugins that check the form before
+	 * they open their window, such as PayPal, stop there as well. This does not rely on
 	 * JavaScript in any way.
 	 *
+	 * @param array<string,mixed> $data   Posted checkout data.
+	 * @param mixed               $errors Errors that WooCommerce shows.
 	 * @return void
 	 */
-	public function validate_consent(): void {
+	public function validate_consent( $data, $errors ): void {
+		unset( $data );
+
 		// Another checkout form in the shop has no such box to tick.
 		if ( ! $this->consent_required() || ! Template_Loader::instance()->is_active( 'checkout' ) ) {
 			return;
@@ -530,8 +637,8 @@ final class Legal {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies the checkout nonce before this action fires.
 		$accepted = ! empty( $_POST[ self::CONSENT_FIELD ] );
 
-		if ( ! $accepted ) {
-			wc_add_notice( $this->consent_error(), 'error' );
+		if ( ! $accepted && $errors instanceof \WP_Error ) {
+			$errors->add( 'kcp_legal_consent', $this->consent_error() );
 		}
 	}
 
@@ -541,8 +648,8 @@ final class Legal {
 	 * Storing the policy URLs alongside the timestamp means the shop can later show which
 	 * version of its policies an order was placed against.
 	 *
-	 * @param \WC_Order            $order Order being created.
-	 * @param array<string,mixed>  $data  Posted checkout data.
+	 * @param \WC_Order           $order Order being created.
+	 * @param array<string,mixed> $data  Posted checkout data.
 	 * @return void
 	 */
 	public function record_consent( $order, $data ): void {

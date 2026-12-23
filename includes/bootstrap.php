@@ -17,7 +17,7 @@ namespace Kanzoo\CommercePages;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION     = '1.5.0';
+const VERSION     = '1.5.1';
 const DB_VERSION  = '1';
 const PLUGIN_FILE = KCP_PLUGIN_FILE;
 

@@ -8,7 +8,7 @@
  * `woocommerce_after_cart_contents`. The design is applied entirely in CSS.
  *
  * @package Kanzoo\CommercePages
- * @version 1.0.0
+ * @version 1.5.1
  */
 
 use Kanzoo\CommercePages\Settings;
@@ -91,7 +91,8 @@ do_action( 'woocommerce_before_cart' );
 								if ( ! $kcp_permalink ) {
 									echo wp_kses_post( $kcp_thumbnail );
 								} else {
-									printf( '<a href="%s">%s</a>', esc_url( $kcp_permalink ), wp_kses_post( $kcp_thumbnail ) );
+									// The name beside it is the same link, so the picture is not one more stop for the Tab key.
+									printf( '<a href="%s" tabindex="-1" aria-hidden="true">%s</a>', esc_url( $kcp_permalink ), wp_kses_post( $kcp_thumbnail ) );
 								}
 								?>
 							</td>
@@ -132,7 +133,7 @@ do_action( 'woocommerce_before_cart' );
 								<?php endif; ?>
 							</td>
 
-							<td class="product-price kcp-cart-item__price" data-title="<?php esc_attr_e( 'Price', 'kanzoo-commerce-pages' ); ?>">
+							<td class="product-price kcp-cart-item__price" data-title="<?php esc_attr_e( 'Price', 'kanzoo-commerce-pages' ); ?>" data-kcp-item-price>
 								<?php echo wp_kses_post( apply_filters( 'woocommerce_cart_item_price', WC()->cart->get_product_price( $kcp_product ), $kcp_item, $kcp_item_key ) ); ?>
 							</td>
 

@@ -78,6 +78,13 @@
 			for ( const part of parts.filter( ( rect ) => rect.width >= 2 ) ) {
 				for ( const [ x, y ] of [ [ 0.5, 0.5 ], [ 0.12, 0.5 ], [ 0.88, 0.5 ], [ 0.5, 0.2 ], [ 0.5, 0.8 ] ] ) {
 					const hit = document.elementFromPoint( part.left + part.width * x, part.top + part.height * y );
+					// The button that shows a password stands in the field, where the text leaves room for it.
+					const eye = hit?.closest( '.kcp-password > button' );
+
+					if ( eye && eye.parentElement === element.parentElement && parseFloat( getComputedStyle( element ).paddingInlineEnd ) >= eye.offsetWidth ) {
+						continue;
+					}
+
 					const own = ! hit || element.contains( hit ) || hit.contains( element ) || hit.closest( 'label' )?.control === element || element.closest( 'label' )?.contains( hit ) || hit.closest( '.blockUI, #wpadminbar, .select2-container' );
 
 					if ( ! own ) {

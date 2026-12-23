@@ -25,7 +25,7 @@ function kcp_uninstall_site(): void {
 
 	if ( empty( $uploads['error'] ) ) {
 		$dir   = trailingslashit( $uploads['basedir'] ) . 'kanzoo-commerce-pages';
-		$files = glob( trailingslashit( $dir ) . 'kcp-design-*.css' );
+		$files = glob( trailingslashit( $dir ) . 'kcp-design-*' );
 
 		if ( is_array( $files ) ) {
 			foreach ( $files as $file ) {
@@ -33,6 +33,8 @@ function kcp_uninstall_site(): void {
 			}
 		}
 	}
+
+	wp_unschedule_hook( 'kcp_clean_erased_orders' );
 
 	if ( ! $optin ) {
 		return;
@@ -45,6 +47,7 @@ function kcp_uninstall_site(): void {
 		'kcp_original_pages',
 		'kcp_page_mode',
 		'kcp_content_paused',
+		'kcp_clean_erased_orders',
 		'kcp_left_pages',
 		'kcp_css_version',
 		'kcp_version',

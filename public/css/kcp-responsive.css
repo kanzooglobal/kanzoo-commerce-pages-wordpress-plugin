@@ -63,6 +63,7 @@
 	}
 
 	.kcp-page:not(#kcp):not(#k) .kcp-checkout__aside--top .kcp-summary__toggle {
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: 12px;
@@ -83,6 +84,15 @@
 	 * button hidden.
 	 */
 	.kcp-checkout__aside--top:not(#kcp):not(#k) .kcp-summary--collapsed:not(.is-open) .kcp-summary__content {
+		display: none;
+	}
+
+	/* See templates/checkout/layout-modern.php. */
+	.kcp-secure-narrow:not(#kcp):not(#k) {
+		display: block;
+	}
+
+	.kcp-checkout__aside--top:not(#kcp):not(#k) .kcp-secure {
 		display: none;
 	}
 

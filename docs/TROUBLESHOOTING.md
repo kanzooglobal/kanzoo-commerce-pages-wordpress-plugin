@@ -90,6 +90,12 @@ shortcode, or assign a different page. System Status flags this.
 4. If the uploads directory is not writable the CSS is printed inline instead — that works, but
    System Status will tell you so you can fix the permissions.
 
+## Tick boxes, plus and minus buttons or the summary look wrong in my theme
+
+* Themes that draw their own tick boxes hide the real ones. Since 1.5.1 the real ones are shown on Kanzoo pages.
+* Does the order summary slide behind a header that stays in view? Enter the height of that header under Design →
+  *Height of a header that stays in view*.
+
 ## Checkout totals do not update
 
 The totals refresh is WooCommerce's `update_order_review` AJAX, not the plugin's. Check the
@@ -98,6 +104,12 @@ browser console and network tab:
 * A JavaScript error from another plugin will stop the WooCommerce checkout script.
 * A 403 usually means an expired nonce — reload the page.
 * If `wc-checkout` is not enqueued, another plugin has dequeued it.
+
+## "We have not received a payment for order #… yet"
+
+The customer started an order, and the payment provider has not reported a payment. After a cancelled payment that is
+right. When the customer has paid, the report is late or did not arrive: look at the order in WooCommerce and at the
+provider's own list. Developers can change or remove the sentence with `kcp_unpaid_order_message`.
 
 ## Shipping methods do not appear
 

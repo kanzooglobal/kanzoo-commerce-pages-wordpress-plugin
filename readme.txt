@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.1
 WC requires at least: 8.0
 WC tested up to: 11.4
-Stable tag: 1.5.0
+Stable tag: 1.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -121,6 +121,23 @@ and customer data are never deleted in any case.
 5. The design screen with the live preview.
 
 == Changelog ==
+
+= 1.5.1 =
+* Fixed: when one answer of the shop got lost on a bad connection, the checkout totals stayed grey and the
+  order button did nothing.
+* Fixed: themes that move the payment box had two order buttons, and themes or SEO plugins that read the page
+  early left the checkout, cart or account page empty.
+* Fixed: tick boxes, such as the one for the terms, could not be seen in some themes.
+* Fixed: quick changes of a quantity, or going to the checkout right after one, could order the old quantity.
+* Fixed: removing a product was sent twice, and "Undo?" was often missing.
+* Fixed: amounts were cut off on phones when a payment method has a long name, such as SSLCommerz's.
+* Fixed: tracking said "Payment confirmed" for orders that are paid on delivery.
+* Fixed: on some servers every Kanzoo page was a "critical error".
+* Fixed: pages from a page cache lost their colours after a setting was saved.
+* Fixed: a settings file from another shop put the wrong logo and policy pages in place.
+* Added: a button to show the password, the accepted policies on the order screen, and a setting for headers
+  that stay in view.
+* The full list is in CHANGELOG.md.
 
 = 1.5.0 =
 * Changed: the settings are in sections, in plain words, the most used ones first. Settings that have no
@@ -273,6 +290,11 @@ and customer data are never deleted in any case.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.5.1 =
+Repairs for the checkout on bad connections, for themes that move the payment box or hide tick boxes, for quick
+changes in the cart and for page caches. No setting changes by updating. Clear your page cache afterwards, and
+export your settings again if you keep a copy of them.
 
 = 1.5.0 =
 The settings are arranged anew in plain words; no setting changes by updating. The Pages screen, which was

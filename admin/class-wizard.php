@@ -118,6 +118,7 @@ final class Wizard {
 			Page_Manager::assign_to_woocommerce();
 
 			$message = 'pages_refused' !== $message ? Tools::after_assigning( $pages, $message ) : $message;
+			$message = 'wizard_done' === $message && Page_Manager::menus_to_earlier_pages() ? 'wizard_done_menu' : $message;
 		}
 
 		update_option( 'kcp_wizard_complete', 'yes', false );

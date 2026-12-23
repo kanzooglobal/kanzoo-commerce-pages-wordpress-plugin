@@ -5,14 +5,16 @@
  * Overrides WooCommerce `checkout/cart-errors.php`.
  *
  * @package Kanzoo\CommercePages
- * @version 1.3.5
+ * @version 1.5.1
  */
 
 defined( 'ABSPATH' ) || exit;
 
-// Prints the reasons. WooCommerce hooks its own notices here.
 do_action( 'woocommerce_cart_has_errors' );
+
+// The reasons, unless a plugin has printed them just now. WooCommerce throws them away after this.
 ?>
+<div class="woocommerce-notices-wrapper"><?php wc_print_notices(); ?></div>
 <div class="kcp-empty kcp-empty--errors">
 	<div class="kcp-empty__icon" aria-hidden="true">
 		<?php echo kcp_icon( 'alert', 40 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static inline SVG. ?>

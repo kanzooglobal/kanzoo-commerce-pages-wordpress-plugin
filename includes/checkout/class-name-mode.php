@@ -256,7 +256,7 @@ final class Name_Mode {
 
 		// A failed submission re-renders the form; keep exactly what was typed.
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- repopulating a form field, sanitised immediately.
-		if ( isset( $_POST[ $input ] ) ) {
+		if ( isset( $_POST[ $input ] ) && is_scalar( $_POST[ $input ] ) ) {
 			return sanitize_text_field( wp_unslash( (string) $_POST[ $input ] ) );
 		}
 

@@ -7,12 +7,17 @@
  * order id against the billing email exactly as it normally does.
  *
  * @package Kanzoo\CommercePages
- * @version 1.0.0
+ * @version 1.5.1
  */
 
 use Kanzoo\CommercePages\Settings;
 
 defined( 'ABSPATH' ) || exit;
+
+// phpcs:disable WordPress.Security.NonceVerification.Recommended -- repopulating a public lookup form.
+$kcp_order_id = isset( $_REQUEST['orderid'] ) && is_scalar( $_REQUEST['orderid'] ) ? sanitize_text_field( wp_unslash( (string) $_REQUEST['orderid'] ) ) : '';
+$kcp_email    = isset( $_REQUEST['order_email'] ) && is_scalar( $_REQUEST['order_email'] ) ? sanitize_email( wp_unslash( (string) $_REQUEST['order_email'] ) ) : '';
+// phpcs:enable WordPress.Security.NonceVerification.Recommended
 ?>
 <div class="kcp-tracking__form-wrap">
 	<div class="kcp-tracking__intro">
@@ -29,15 +34,19 @@ defined( 'ABSPATH' ) || exit;
 
 	<form action="" method="post" class="woocommerce-form woocommerce-form-track-order track_order kcp-form kcp-tracking__form">
 
+		<?php do_action( 'woocommerce_order_tracking_form_start' ); ?>
+
 		<p class="form-row form-row-wide kcp-field">
 			<label for="orderid"><?php esc_html_e( 'Order ID', 'kanzoo-commerce-pages' ); ?></label>
-			<input class="input-text" type="text" name="orderid" id="orderid" autocomplete="off" placeholder="<?php esc_attr_e( 'Found in your order confirmation email', 'kanzoo-commerce-pages' ); ?>" value="<?php echo isset( $_REQUEST['orderid'] ) ? esc_attr( sanitize_text_field( wp_unslash( (string) $_REQUEST['orderid'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- repopulating a public lookup field. ?>" />
+			<input class="input-text" type="text" name="orderid" id="orderid" autocomplete="off" placeholder="<?php esc_attr_e( 'Found in your order confirmation email', 'kanzoo-commerce-pages' ); ?>" value="<?php echo esc_attr( $kcp_order_id ); ?>" />
 		</p>
 
 		<p class="form-row form-row-wide kcp-field">
 			<label for="order_email"><?php esc_html_e( 'Billing email', 'kanzoo-commerce-pages' ); ?></label>
-			<input class="input-text" type="email" name="order_email" id="order_email" autocomplete="email" placeholder="<?php esc_attr_e( 'Email you used during checkout', 'kanzoo-commerce-pages' ); ?>" value="<?php echo isset( $_REQUEST['order_email'] ) ? esc_attr( sanitize_email( wp_unslash( (string) $_REQUEST['order_email'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- repopulating a public lookup field. ?>" />
+			<input class="input-text" type="email" name="order_email" id="order_email" autocomplete="email" placeholder="<?php esc_attr_e( 'Email you used during checkout', 'kanzoo-commerce-pages' ); ?>" value="<?php echo esc_attr( $kcp_email ); ?>" />
 		</p>
+
+		<?php do_action( 'woocommerce_order_tracking_form' ); ?>
 
 		<div class="clear"></div>
 
@@ -47,6 +56,8 @@ defined( 'ABSPATH' ) || exit;
 			</button>
 			<?php wp_nonce_field( 'woocommerce-order_tracking', 'woocommerce-order-tracking-nonce' ); ?>
 		</p>
+
+		<?php do_action( 'woocommerce_order_tracking_form_end' ); ?>
 
 	</form>
 </div>

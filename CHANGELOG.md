@@ -4,6 +4,121 @@ All notable changes to Kanzoo Commerce Pages are documented here. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.1] — 2026-12-23
+
+A version of repairs, found by trying the plugin with the real SSLCommerz, Stripe and PayPal plugins (their
+servers were played by a stand-in: no real payment was made), with currency switchers, on slow connections, with
+themes that work like the big shop themes, without a mouse, and as a new shop owner. Updating changes no setting.
+
+### Fixed: taking orders
+
+- **The totals could stay grey, and the order button dead**, when one answer of the shop got lost on the way, for
+  example on a train. The checkout now asks again by itself and says so when it takes longer.
+- **Two order buttons**, and two boxes to log in or for a coupon, in themes that move WooCommerce's payment box
+  or forms to another place. Where such a theme puts the delivery address beside the billing address, no order
+  went through at all.
+- **An empty checkout, cart or account page** when a theme or an SEO plugin reads the page before it is shown, for
+  example to make a description of it.
+- A field that a plugin writes into WooCommerce's own list of fields was missing on the page, but the order was refused
+  without it, when another plugin such as Stripe asked for the checkout early.
+- **A page with one section for phones and one for computers**, each with the shortcode, was empty on one of
+  them. The form is now in the place that can be seen.
+- **"Full name" was not on the page**, or asked for a first name that was not there, when a payment plugin or
+  WooCommerce's setting *Hide shipping costs until an address is entered* asked for the fields early.
+- **The box to accept the terms, and other tick boxes, could not be seen** in themes that hide the real box and
+  draw their own.
+- Customers who come back from a payment provider after a while found an empty cart. And when the payment has
+  not arrived, the cart and the checkout now say so.
+- Your own *I agree* box is checked before a payment window such as PayPal's opens, not after the customer has
+  approved the payment there.
+- The reasons why the cart cannot be ordered were missing on the page that says so.
+- The terms were asked for twice when WooCommerce already had a box for the same page. A box for another page
+  than WooCommerce's stays. With that box and no other policy to name, no sentence about privacy is added.
+- Error messages call a field what it is called on the page, and no longer "Shipping Street address" when
+  there is only one address.
+
+### Fixed: cart
+
+- **Two quick changes of a quantity could overwrite each other**, and *Proceed to checkout* right after a change
+  could order the old quantity. The same goes for a coupon, a way of delivery or the cross of a product right after a
+  change.
+- **Changing a quantity ignored the rules of other plugins**, such as a minimum or a pack size, and left a coupon
+  in place that no longer counted. Prices that change with the quantity were not updated in the other rows.
+- **Removing a product was sent twice.** Depending on which was faster, "Undo?" was missing or the whole page was
+  loaded again. After the last product the empty cart appears at once, with *Undo*. The minus button at one, and
+  a zero, do the same as the cross.
+- Without a connection the browser's error page appeared instead of the cart. The cart now stays, with the old
+  quantity and a message.
+- An emptied quantity box took the product out of the cart. Its quantity now comes back.
+- The plus and minus of a theme stood beside those of Kanzoo and did not update the cart.
+- The shipping calculator showed fields without a frame in some themes, and the cart did not say for which place
+  a delivery price is.
+- Pictures in the mini cart kept their full size in some themes.
+
+### Fixed: order received, tracking and account
+
+- **Amounts were cut off on phones** when a payment method has a long name without spaces, such as the standard
+  name of SSLCommerz. Classic Checkout was wider than the screen for the same reason, and so were cart and checkout
+  with such a name for a way of delivery.
+- **The logo of SSLCommerz**, and others with a width in percent, was a few pixels small.
+- A badge that a theme puts below the order button stuck to it.
+- **Tracking said "Payment confirmed" for orders that are paid on delivery.** It now says "Order confirmed". A
+  status of your own is shown by its name.
+- An order on hold is "received" and not "confirmed", and a refunded order says so.
+- The list of orders did not take refunded products off the number of products, and said "1 items".
+- Downloads of an order are shown as cards that fit on a phone.
+- With log in and register as two tabs, a mistake while registering led to the other tab. Without JavaScript the
+  second form could not be opened at all.
+- Where customers need an account to order but cannot make one at the checkout, the checkout has a button "Create an
+  account" to the account page. Before, only the login form stood there.
+
+### Fixed: speed and caches
+
+- **On some servers every Kanzoo page was a "critical error"**: where the files of WordPress belong to another
+  user, saving the design file failed. Importing settings did not work there either.
+- **Pages from a page cache lost their colours** after a setting was saved. The earlier design file now stays for
+  30 days.
+- Behind a proxy that adds https, the browser refused the design file.
+- The tracking page and pages with the shortcode in a synced pattern were kept by page caches. *If the tracking
+  form stands on every page of your shop, for example in the footer, page caches now leave all of them out;
+  link to a tracking page instead.*
+- Browsers may load a page before a link is clicked. They no longer do that with cart, checkout and account, which
+  then showed an old cart.
+- Five questions to the database on every page of the shop are now one.
+
+### Fixed: for the shop owner
+
+- **A settings file from another shop** put the wrong logo and policy pages in place, because it only had their
+  numbers. Pages and pictures are now taken over only when they are the same here; otherwise yours stay, and the
+  message says so. *A file that was saved before this version does not say which shop it is from: after importing one, look
+  at the logo, the pictures and the policy pages. Export your settings again after updating.*
+- After the setup wizard, a menu could still lead to the earlier cart or checkout. The wizard and System Status now
+  say so.
+- Switching the plugin off turned links to the Kanzoo pages, also in emails that were already sent, into pages with a
+  shortcode as text. They show WooCommerce's pages while the plugin is off. What you change in such a page in the
+  meantime stays when the plugin is switched on again.
+- Switched on or off for a whole network, the plugin changed only the first site.
+- WooCommerce's status report said that the pages do not contain the right shortcode.
+- WordPress's tools to export and to erase personal data left out what Kanzoo notes: the full name, the answer about
+  news and the accepted policies. After updating, the notes of orders that were erased earlier are erased as well,
+  also of those in the trash.
+- The Google font was missing in the preview.
+
+### Added
+
+- The order screen shows which policies the customer accepted, and when.
+- A button to show the password while typing it, on the login, register and account pages.
+- *Design → Height of a header that stays in view*: the order summary then stops below it and not behind it.
+- On phones, the panel with the payment logos stands at the order button. Before, it was in the closed order summary
+  far above.
+- `kcp_unpaid_order_message`, a filter for the sentence about a payment that has not arrived.
+
+### Accessibility
+
+- After a quantity, a removal or a tracking search the keyboard stays where the customer was, and screen readers are
+  told what happened. The same links in a list of orders say which order they are for. The buttons in the quantity
+  box show the keyboard focus. Muted labels have enough contrast.
+
 ## [1.5.0] — 2026-12-23
 
 The settings screens are arranged anew, in plain words, and every setting on them does something.

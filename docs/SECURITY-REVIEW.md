@@ -10,7 +10,7 @@ penetration test on a live install.
 | --- | --- |
 | Public shortcode rendering | No request input is trusted; all order and cart data comes from WooCommerce APIs for the current session |
 | Order tracking lookup | Delegated to `WC_Shortcode_Order_Tracking`, which pairs the order id with the billing email. No order data is rendered before that check passes |
-| Frontend AJAX (`kcp_update_quantity`, `kcp_remove_item`, `kcp_cart_fragments`) | `check_ajax_referer( 'kcp_frontend', 'nonce' )`, then the cart item key is verified to exist in the *current session's* cart before anything is mutated |
+| Frontend AJAX (`kcp_update_quantity`, `kcp_remove_item`, `kcp_cart_fragments`), since 1.5.1 also as `?wc-ajax=`, with the same checks | `check_ajax_referer( 'kcp_frontend', 'nonce' )`, then the cart item key is verified to exist in the *current session's* cart before anything is mutated |
 | Admin screens | `current_user_can( 'manage_woocommerce' )` on every render and every action |
 | Admin actions (`admin-post.php`) | Capability check plus `check_admin_referer()` with a per-action nonce |
 | Settings save | WordPress Settings API with `option_page_capability_*` raised to `manage_woocommerce`, plus a typed sanitise callback |
@@ -68,6 +68,11 @@ Stored CSS is the classic stored-XSS risk in a design plugin, so it is handled i
   the secret key of a guest order (the order received page). The tracking form asks for the order
   number and email address only, so it never shows a guest the address. The shop owner can hide
   addresses entirely on the tracking page.
+* What the plugin notes about a person is part of WordPress's tools to export and to erase personal data since
+  1.5.1: the full name and the answer about news with the order and the account, and the accepted policies with the
+  order.
+* A customer who comes back from a payment provider by a form from another website is asked to load the same address
+  again (`wp_safe_redirect()`, 303) when there is no session. Nothing from that form is read.
 * Errors are never surfaced raw to customers. Gateway failures and AJAX failures produce
   friendly messages; debug detail goes to the WooCommerce logger only under `WP_DEBUG`.
 
@@ -76,10 +81,13 @@ Stored CSS is the classic stored-XSS risk in a design plugin, so it is handled i
 * No arbitrary file uploads. Images are selected through the WordPress media library and only
   the attachment id is stored.
 * Settings import accepts one file, requires `is_uploaded_file()`, caps the size at 500 KB,
-  requires a `.json` extension via `wp_check_filetype()`, reads it through `WP_Filesystem` and
-  then validates the decoded structure against the schema.
-* Generated CSS is written through `WP_Filesystem` to a dedicated uploads subdirectory with an
-  `index.html` guard; file names are `sanitize_file_name()`d.
+  requires a `.json` extension via `wp_check_filetype()`, reads that uploaded file and
+  then validates the decoded structure against the schema. A page or picture in it is used only when this
+  site has the same one under that number. Files from before 1.5.1 cannot tell; from those, one is used only where
+  this site has chosen none, and the owner is asked to look at it.
+* Generated CSS is written directly, as WordPress stores uploads, to a dedicated uploads subdirectory with an
+  `index.html` guard; file names are `sanitize_file_name()`d, and the contents are the CSS that the plugin
+  itself has generated. `WP_Filesystem` asks for FTP details on some servers and is not made for a page view.
 * `Template_Loader::locate()` strips `..` and null bytes before resolving a template path.
 
 ## Database
